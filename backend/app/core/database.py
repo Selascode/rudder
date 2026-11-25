@@ -1,0 +1,181 @@
+"""Accès PostgreSQL multi-rôles (RG_06).
+
+Un engine asynchrone et un pool dédiés par rôle applicatif :
+  * ``app_user``        : API métier et worker IA, strictement soumis à FORCE RLS ;
+  * ``auth_user``       : routes publiques (inscription, login, lien public) via
+                          fonctions SECURITY DEFINER ;
+  * ``backoffice_user`` : M7/M8, conteneur isolé.
+
+Le rôle propriétaire (``DATABASE_URL_OWNER``) n'est JAMAIS utilisé ici : il est
+réservé à Alembic (``alembic/env.py``).
+
+Contexte tenant : à chaque transaction ``app_user``, ``set_config(..., true)``
+positionne ``app.entreprise_id`` et ``app.utilisateur_id`` (lus par
+``app_entreprise_id()`` / ``app_utilisateur_id()`` du MPD). Le paramètre ``true``
+rend la valeur locale à la transaction : rien ne fuit vers la requête suivante
+qui réutilise la même connexion du pool. Les services ne doivent donc jamais
+appeler ``session.commit()`` eux-mêmes : sortir de la transaction ferait perdre
+le contexte (comportement fail-closed : plus aucune ligne visible).
+"""
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import Depends, HTTPException, status
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
+
+from app.core.config import DatabaseUrlVar, get_settings
+
+
+class DbRole(StrEnum):
+    APP = "app_user"
+    AUTH = "auth_user"
+    BACKOFFICE = "backoffice_user"
+
+
+_URL_VAR: dict[DbRole, DatabaseUrlVar] = {
+    DbRole.APP: "DATABASE_URL_APP",
+    DbRole.AUTH: "DATABASE_URL_AUTH",
+    DbRole.BACKOFFICE: "DATABASE_URL_BACKOFFICE",
+}
+
+_POOL_SIZE: dict[DbRole, int] = {DbRole.APP: 10, DbRole.AUTH: 5, DbRole.BACKOFFICE: 2}
+
+_engines: dict[DbRole, AsyncEngine] = {}
+_sessionmakers: dict[DbRole, async_sessionmaker[AsyncSession]] = {}
+
+_SET_TENANT_CONTEXT = text(
+    "SELECT set_config('app.entreprise_id', :entreprise_id, true), "
+    "set_config('app.utilisateur_id', :utilisateur_id, true)"
+)
+
+
+def get_engine(role: DbRole) -> AsyncEngine:
+    """Engine du rôle, créé à la première demande.
+
+    Lève ``MissingSettingError`` si l'URL du rôle est absente du conteneur
+    (ex. back-office dans le conteneur API public).
+    """
+    engine = _engines.get(role)
+    if engine is None:
+        url = get_settings().database_url(_URL_VAR[role])
+        engine = create_async_engine(
+            url,
+            pool_size=_POOL_SIZE[role],
+            max_overflow=_POOL_SIZE[role],
+            pool_pre_ping=True,
+            connect_args={"server_settings": {"application_name": f"rudder-api:{role}"}},
+        )
+        _engines[role] = engine
+    return engine
+
+
+def get_sessionmaker(role: DbRole) -> async_sessionmaker[AsyncSession]:
+    maker = _sessionmakers.get(role)
+    if maker is None:
+        maker = async_sessionmaker(get_engine(role), expire_on_commit=False)
+        _sessionmakers[role] = maker
+    return maker
+
+
+async def dispose_engines() -> None:
+    for engine in _engines.values():
+        await engine.dispose()
+    _engines.clear()
+    _sessionmakers.clear()
+
+
+# ---------------------------------------------------------------------------
+# Transactions par rôle
+# ---------------------------------------------------------------------------
+
+
+@asynccontextmanager
+async def tenant_transaction(
+    entreprise_id: UUID, utilisateur_id: UUID | None = None
+) -> AsyncIterator[AsyncSession]:
+    """Transaction ``app_user`` avec contexte tenant injecté (RG_06).
+
+    COMMIT à la sortie normale, ROLLBACK sur exception.
+    """
+    if not isinstance(entreprise_id, UUID):
+        raise TypeError("entreprise_id doit être un UUID")
+    if utilisateur_id is not None and not isinstance(utilisateur_id, UUID):
+        raise TypeError("utilisateur_id doit être un UUID ou None")
+
+    async with get_sessionmaker(DbRole.APP)() as session, session.begin():
+        await session.execute(
+            _SET_TENANT_CONTEXT,
+            {
+                "entreprise_id": str(entreprise_id),
+                # '' -> NULL via NULLIF dans app_utilisateur_id() : acteur SYSTEME
+                "utilisateur_id": str(utilisateur_id) if utilisateur_id else "",
+            },
+        )
+        yield session
+
+
+@asynccontextmanager
+async def auth_transaction() -> AsyncIterator[AsyncSession]:
+    """Transaction ``auth_user`` (aucun accès direct aux tables, fonctions dédiées)."""
+    async with get_sessionmaker(DbRole.AUTH)() as session, session.begin():
+        yield session
+
+
+@asynccontextmanager
+async def backoffice_transaction() -> AsyncIterator[AsyncSession]:
+    """Transaction ``backoffice_user`` (M7/M8 uniquement, conteneur isolé)."""
+    async with get_sessionmaker(DbRole.BACKOFFICE)() as session, session.begin():
+        yield session
+
+
+# ---------------------------------------------------------------------------
+# Dépendances FastAPI
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class TenantContext:
+    entreprise_id: UUID
+    utilisateur_id: UUID
+
+
+async def get_tenant_context() -> TenantContext:
+    """Contexte tenant issu du JWT.
+
+    Fail-closed tant que m1_auth n'a pas branché le décodage du jeton : toute
+    route métier répond 401 plutôt que de s'exécuter sans tenant.
+    """
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Authentification requise",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+
+async def get_tenant_db(
+    ctx: Annotated[TenantContext, Depends(get_tenant_context)],
+) -> AsyncIterator[AsyncSession]:
+    """Session ``app_user`` dans une transaction portant le contexte tenant."""
+    async with tenant_transaction(ctx.entreprise_id, ctx.utilisateur_id) as session:
+        yield session
+
+
+async def get_auth_db() -> AsyncIterator[AsyncSession]:
+    async with auth_transaction() as session:
+        yield session
+
+
+async def get_backoffice_db() -> AsyncIterator[AsyncSession]:
+    async with backoffice_transaction() as session:
+        yield session

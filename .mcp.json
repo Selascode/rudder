@@ -9,11 +9,12 @@
       "args": ["-y", "@playwright/mcp@latest"]
     },
     "postgres": {
-      "command": "uvx",
-      "args": ["postgres-mcp", "--access-mode=restricted"],
-      "env": {
-        "DATABASE_URI": "postgresql://rudder_owner:owner_pass_local@localhost:5432/rudder"
-      }
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-postgres",
+        "postgresql://rudder_owner:owner_pass_local@localhost:5432/rudder"
+      ]
     }
   }
 }

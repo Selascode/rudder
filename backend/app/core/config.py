@@ -1,0 +1,111 @@
+"""Configuration Rudder, alignée strictement sur les noms de variables de `.env.example`.
+
+Les noms d'attributs reprennent exactement ceux des variables d'environnement
+(sensibles à la casse). Les variables non consommées par le backend (POSTGRES_*,
+VITE_*, ...) sont ignorées (`extra="ignore"`).
+"""
+
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from pydantic import SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_BACKEND_DIR = Path(__file__).resolve().parents[2]
+_REPO_ROOT = _BACKEND_DIR.parent
+
+DatabaseUrlVar = Literal[
+    "DATABASE_URL_OWNER",
+    "DATABASE_URL_APP",
+    "DATABASE_URL_AUTH",
+    "DATABASE_URL_BACKOFFICE",
+]
+
+
+class MissingSettingError(RuntimeError):
+    """Variable d'environnement requise par un composant mais absente du conteneur."""
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        # .env racine (développement local), surchargé par backend/.env s'il existe.
+        # En conteneur, les variables d'environnement réelles priment sur ces fichiers.
+        env_file=(_REPO_ROOT / ".env", _BACKEND_DIR / ".env"),
+        env_file_encoding="utf-8",
+        case_sensitive=True,
+        extra="ignore",
+        env_ignore_empty=True,
+    )
+
+    # --- Application ---
+    APP_NAME: str = "Rudder"
+    APP_ENV: str = "development"
+    DEBUG: bool = False
+    API_BASE_URL: str | None = None
+    FRONTEND_URL: str | None = None
+    CORS_ORIGINS: str = ""
+
+    # --- Sécurité & Authentification (M1) ---
+    JWT_SECRET_KEY: SecretStr | None = None
+    JWT_ALGORITHM: str = "HS256"
+    JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
+    JWT_REFRESH_TOKEN_EXPIRE_DAYS: int = 30
+    PUBLIC_LINK_TOKEN_PEPPER: SecretStr | None = None
+
+    # --- PostgreSQL : une URL par rôle (RG_06) ---
+    # Owner (Alembic) et back-office : absents du conteneur API public en production.
+    DATABASE_URL_OWNER: SecretStr | None = None
+    DATABASE_URL_APP: SecretStr
+    DATABASE_URL_AUTH: SecretStr
+    DATABASE_URL_BACKOFFICE: SecretStr | None = None
+
+    # --- Stockage objet S3 ---
+    S3_ENDPOINT_URL: str | None = None
+    S3_REGION: str = "fr-par"
+    S3_ACCESS_KEY: SecretStr | None = None
+    S3_SECRET_KEY: SecretStr | None = None
+    S3_BUCKET_NAME: str | None = None
+    S3_PREFIX_AUDIOS: str = "audios/"
+    S3_PREFIX_PDFS: str = "pdfs/"
+    S3_PREFIX_MEDIAS: str = "medias/"
+
+    # --- Emails transactionnels ---
+    MAIL_PROVIDER: str = "smtp"
+    SMTP_HOST: str | None = None
+    SMTP_PORT: int = 1025
+    SMTP_USER: str | None = None
+    SMTP_PASSWORD: SecretStr | None = None
+    MAIL_FROM_EMAIL: str | None = None
+    MAIL_FROM_NAME: str = "Rudder"
+    SCW_TEM_API_KEY: SecretStr | None = None
+    SCW_PROJECT_ID: str | None = None
+
+    # --- Pipeline IA UE (M2) ---
+    AI_PROVIDER_BASE_URL: str | None = None
+    AI_API_KEY: SecretStr | None = None
+    AI_STT_MODEL: str | None = None
+    AI_LLM_MODEL: str | None = None
+
+    # --- Jobs & conformité RGPD (M8) ---
+    RGPD_AUDIO_RETENTION_DAYS: int = 7
+    WORKER_POLL_INTERVAL_SECONDS: int = 5
+
+    @property
+    def cors_origins_list(self) -> list[str]:
+        return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
+
+    def database_url(self, var: DatabaseUrlVar) -> str:
+        """URL de connexion du rôle demandé ; erreur explicite si absente du conteneur."""
+        value: SecretStr | None = getattr(self, var)
+        if value is None:
+            raise MissingSettingError(
+                f"{var} n'est pas défini : la connexion PostgreSQL correspondante n'est pas "
+                f"disponible dans ce conteneur (APP_ENV={self.APP_ENV})."
+            )
+        return value.get_secret_value()
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()  # type: ignore[call-arg]  # champs requis lus depuis l'environnement

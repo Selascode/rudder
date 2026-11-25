@@ -7,7 +7,9 @@
       "Bash(git reset --hard*)",
       "Bash(git clean -fd*)",
       "Read(.env)",
-      "Read(.env.*)"
+      "Read(.env.local)",
+      "Read(.env.production)",
+      "Read(.env.staging)"
     ]
   }
 }

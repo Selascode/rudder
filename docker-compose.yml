@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: owner_pass_local
       POSTGRES_DB: rudder
     ports:
-      - "5432:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./docker/postgres/init-roles.sql:/docker-entrypoint-initdb.d/01-init-roles.sql:ro
@@ -19,7 +19,7 @@ services:
       retries: 5
 
   minio:
-    image: minio/minio:latest
+    image: cgr.dev/chainguard/minio:latest
     container_name: rudder_s3
     restart: unless-stopped
     command: server /data --console-address ":9001"
