@@ -4,11 +4,13 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, status
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 from app.core.config import get_settings
 from app.core.database import DbRole, dispose_engines, get_engine
+from app.modules.m1_auth import router as m1_auth_router
 
 logger = logging.getLogger(__name__)
 
@@ -22,6 +24,18 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title=get_settings().APP_NAME, lifespan=lifespan)
+
+# credentials=True : le refresh token voyage en cookie HttpOnly (origines explicites uniquement).
+if get_settings().cors_origins_list:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=get_settings().cors_origins_list,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
+
+app.include_router(m1_auth_router)
 
 
 @app.get("/health", tags=["socle"])
