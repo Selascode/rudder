@@ -26,6 +26,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
@@ -35,6 +36,7 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from app.core.config import DatabaseUrlVar, get_settings
+from app.core.security import InvalidTokenError, decode_access_token
 
 
 class DbRole(StrEnum):
@@ -148,18 +150,39 @@ async def backoffice_transaction() -> AsyncIterator[AsyncSession]:
 class TenantContext:
     entreprise_id: UUID
     utilisateur_id: UUID
+    role: str
 
 
-async def get_tenant_context() -> TenantContext:
-    """Contexte tenant issu du JWT.
+_bearer_scheme = HTTPBearer(auto_error=False, description="Access token JWT (POST /auth/login)")
 
-    Fail-closed tant que m1_auth n'a pas branché le décodage du jeton : toute
-    route métier répond 401 plutôt que de s'exécuter sans tenant.
-    """
-    raise HTTPException(
+
+def _unauthorized() -> HTTPException:
+    return HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Authentification requise",
         headers={"WWW-Authenticate": "Bearer"},
+    )
+
+
+async def get_tenant_context(
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer_scheme)],
+) -> TenantContext:
+    """Contexte tenant extrait de l'access token JWT (``Authorization: Bearer``).
+
+    Fail-closed : jeton absent, malformé, expiré ou de mauvais type => 401, la route
+    métier n'est jamais exécutée sans tenant. Les identifiants viennent exclusivement
+    du JWT signé, jamais d'un en-tête ou d'un corps de requête.
+    """
+    if credentials is None:
+        raise _unauthorized()
+    try:
+        claims = decode_access_token(credentials.credentials)
+    except InvalidTokenError:
+        raise _unauthorized() from None
+    return TenantContext(
+        entreprise_id=claims.entreprise_id,
+        utilisateur_id=claims.utilisateur_id,
+        role=claims.role,
     )
 
 

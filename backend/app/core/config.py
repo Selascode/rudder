@@ -49,9 +49,13 @@ class Settings(BaseSettings):
     # --- Sécurité & Authentification (M1) ---
     JWT_SECRET_KEY: SecretStr | None = None
     JWT_ALGORITHM: str = "HS256"
-    JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
+    JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 15
     JWT_REFRESH_TOKEN_EXPIRE_DAYS: int = 30
+    # Attribut `Secure` du cookie de refresh : False en local HTTP, True en production HTTPS.
+    REFRESH_COOKIE_SECURE: bool = False
     PUBLIC_LINK_TOKEN_PEPPER: SecretStr | None = None
+    # Secret dédié au hachage des IP (consentements RGPD), distinct des autres peppers.
+    IP_HASH_PEPPER: SecretStr | None = None
 
     # --- PostgreSQL : une URL par rôle (RG_06) ---
     # Owner (Alembic) et back-office : absents du conteneur API public en production.
