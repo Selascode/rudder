@@ -1,0 +1,60 @@
+# --- Environnement & Secrets (CRITIQUE) ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+
+# --- Python / FastAPI / Alembic ---
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+
+# --- Frontend (React / Vite / Node) ---
+node_modules/
+frontend/dist/
+frontend/dev-dist/
+frontend/.vite/
+*.local
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+
+# --- Docker & Bases locales ---
+.docker/
+*.sql.dump
+*.sqlite3
+postgres_data/
+minio_data/
+
+# --- Claude Code (fichiers personnels locaux uniquement) ---
+.claude/settings.local.json
+CLAUDE.local.md
+
+# --- Tests E2E (Playwright) ---
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# --- IDE & Système ---
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
