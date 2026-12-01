@@ -472,6 +472,89 @@ async def test_forgot_password_reponse_neutre(
 
 
 # ---------------------------------------------------------------------------
+# Renvoi de l'email de vérification (E24 / D14, migration 0003, DEC-013)
+# ---------------------------------------------------------------------------
+
+
+async def _vieillir_jetons(email: str) -> None:
+    """Recule la création des jetons du compte au-delà du délai minimal de renvoi (60 s)."""
+    await _sql_backoffice(
+        "UPDATE jeton_authentification SET created_at = created_at - interval '2 minutes' "
+        "WHERE utilisateur_id IN (SELECT id FROM utilisateur WHERE lower(email) = :e)",
+        e=email.lower(),
+    )
+
+
+async def _renvoyer(client: AsyncClient, email: str) -> Response:
+    return await client.post("/auth/resend-verification", json={"email": email})
+
+
+async def test_renvoi_verification_invalide_l_ancien_lien(
+    client: AsyncClient, outbox: OutboxEmailSender, registre: RegistreComptes
+) -> None:
+    email, ancien = await _inscrire(client, outbox, registre)
+    await _vieillir_jetons(email)
+
+    resp = await _renvoyer(client, email)
+    assert resp.status_code == 200
+    assert outbox.nombre(email) == 2
+    nouveau = outbox.dernier_jeton(email)
+    assert nouveau != ancien
+
+    # L'ancien lien est désactivé dès l'émission du suivant ; le nouveau fonctionne.
+    assert (await client.post("/auth/verify-email", json={"token": ancien})).status_code == 400
+    assert (await client.post("/auth/verify-email", json={"token": nouveau})).status_code == 200
+    assert (await _login(client, email)).status_code == 200
+
+
+async def test_renvoi_verification_respecte_le_delai_minimal(
+    client: AsyncClient, outbox: OutboxEmailSender, registre: RegistreComptes
+) -> None:
+    email, premier = await _inscrire(client, outbox, registre)
+    # Moins de 60 s après l'inscription : aucun nouveau jeton, aucun email.
+    assert (await _renvoyer(client, email)).status_code == 200
+    assert outbox.nombre(email) == 1
+    # Le premier lien reste valable tant qu'aucun renvoi n'a abouti.
+    await _vieillir_jetons(email)
+    assert (await _renvoyer(client, email)).status_code == 200
+    assert outbox.nombre(email) == 2
+    # Nouveau renvoi immédiat : de nouveau refusé silencieusement.
+    assert (await _renvoyer(client, email)).status_code == 200
+    assert outbox.nombre(email) == 2
+    assert (await client.post("/auth/verify-email", json={"token": premier})).status_code == 400
+
+
+async def test_renvoi_verification_reponse_identique_dans_tous_les_cas(
+    client: AsyncClient, outbox: OutboxEmailSender, registre: RegistreComptes
+) -> None:
+    inconnu = registre.nouvel_email()
+    verifie = (await _compte_verifie(client, outbox, registre)).email
+    cloture, _ = await _inscrire(client, outbox, registre)
+    await _vieillir_jetons(cloture)
+    await _sql_backoffice(
+        "UPDATE entreprise SET statut_abonnement = 'CLOTURE', cloture_le = now() "
+        "WHERE id IN (SELECT entreprise_id FROM utilisateur WHERE lower(email) = :e)",
+        e=cloture.lower(),
+    )
+    trop_tot, _ = await _inscrire(client, outbox, registre)
+    normal, _ = await _inscrire(client, outbox, registre)
+    await _vieillir_jetons(normal)
+
+    avant = {e: outbox.nombre(e) for e in (inconnu, verifie, cloture, trop_tot, normal)}
+    reponses = {e: await _renvoyer(client, e) for e in avant}
+
+    # Code HTTP et corps strictement identiques : aucun cas n'est distinguable.
+    attendu = (reponses[normal].status_code, reponses[normal].content)
+    assert attendu[0] == 200
+    for email, resp in reponses.items():
+        assert (resp.status_code, resp.content) == attendu, email
+    # Seul le cas normal déclenche un email.
+    assert outbox.nombre(normal) == avant[normal] + 1
+    for email in (inconnu, verifie, cloture, trop_tot):
+        assert outbox.nombre(email) == avant[email], email
+
+
+# ---------------------------------------------------------------------------
 # Sessions : refresh (rotation), logout, JWT invalides
 # ---------------------------------------------------------------------------
 

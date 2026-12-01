@@ -19,6 +19,7 @@ from app.modules.m1_auth.schemas import (
     LoginRequest,
     MessageResponse,
     RegisterRequest,
+    ResendVerificationRequest,
     ResetPasswordRequest,
     TokenResponse,
     VerifyEmailRequest,
@@ -110,6 +111,20 @@ async def logout(refresh_cookie: RefreshCookie = None) -> Response:
     response = Response(status_code=status.HTTP_204_NO_CONTENT)
     response.delete_cookie(REFRESH_COOKIE_NAME, **_cookie_attributes())
     return response
+
+
+@router.post("/resend-verification", response_model=MessageResponse)
+async def resend_verification(
+    data: ResendVerificationRequest, background: BackgroundTasks, sender: Sender
+) -> MessageResponse:
+    raw_token = await service.resend_verification(data.email)
+    if raw_token is not None:
+        background.add_task(send_safely, sender, verification_email(data.email, raw_token))
+    # Réponse strictement identique quel que soit l'état du compte (anti-énumération).
+    return MessageResponse(
+        message="Si un compte en attente de vérification existe pour cet email, "
+        "un nouveau lien a été envoyé."
+    )
 
 
 @router.post("/forgot-password", response_model=MessageResponse)

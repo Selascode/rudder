@@ -96,6 +96,33 @@ async def creer_jeton_auth(
     return _uuid(resultat)
 
 
+async def renouveler_jeton_auth(
+    s: AsyncSession,
+    utilisateur_id: UUID,
+    type_jeton: str,
+    token_hash: str,
+    duree: timedelta,
+    delai_min: timedelta,
+) -> UUID | None:
+    """Invalide les jetons actifs du type et en crée un nouveau (migration 0003).
+
+    ``None`` si l'utilisateur n'est pas éligible ou si le précédent jeton est trop récent.
+    """
+    resultat = (
+        await s.execute(
+            text("SELECT renouveler_jeton_auth(:uid, :type, :hash, :duree, :delai)"),
+            {
+                "uid": utilisateur_id,
+                "type": type_jeton,
+                "hash": token_hash,
+                "duree": duree,
+                "delai": delai_min,
+            },
+        )
+    ).scalar_one()
+    return None if resultat is None else _uuid(resultat)
+
+
 async def consommer_jeton_auth(
     s: AsyncSession, token_hash: str, type_jeton: str, nouveau_password_hash: str | None = None
 ) -> UUID:

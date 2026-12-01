@@ -39,6 +39,7 @@ from app.modules.m1_auth.constants import (
     JETON_VERIFICATION_EMAIL,
     POLITIQUE_CONFIDENTIALITE_VERSION,
     REINITIALISATION_MDP_DUREE,
+    RENVOI_VERIFICATION_DELAI_MIN,
     ROLE_PROPRIETAIRE,
     STATUT_CLOTURE,
     USER_AGENT_MAX_LENGTH,
@@ -225,6 +226,30 @@ async def forgot_password(email: str) -> str | None:
             REINITIALISATION_MDP_DUREE,
         )
     return raw_token
+
+
+async def resend_verification(email: str) -> str | None:
+    """Retourne un nouveau jeton BRUT de vérification, ou ``None``.
+
+    ``None`` : compte inconnu, déjà vérifié, clôturé, ou renvoi demandé moins de
+    ``RENVOI_VERIFICATION_DELAI_MIN`` après le précédent jeton. L'appelant répond
+    identiquement dans tous les cas (anti-énumération). Le jeton précédent, s'il était
+    encore valide, est invalidé dans la même transaction (cf. DEC-013).
+    """
+    async with auth_transaction() as s:
+        user = await repo.utilisateur_par_email(s, email)
+        if user is None or user["email_verifie"] or user["statut_abonnement"] == STATUT_CLOTURE:
+            return None
+        raw_token = generate_token()
+        jeton_id = await repo.renouveler_jeton_auth(
+            s,
+            user["id"],
+            JETON_VERIFICATION_EMAIL,
+            sha256_hex(raw_token),
+            VERIFICATION_EMAIL_DUREE,
+            RENVOI_VERIFICATION_DELAI_MIN,
+        )
+    return raw_token if jeton_id is not None else None
 
 
 async def reset_password(token: str, nouveau_mot_de_passe: str) -> None:
