@@ -65,9 +65,9 @@ Le tableau est trié par étape, puis par module. Les mentions *(V2)* désignent
 | E15 — Devis accepté | mobile | [45-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=45-2) | US-18 ; « Planifier le chantier » : à rattacher | m5 | 3 |
 | E15 bis — Devis non accepté | mobile | [46-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=46-2) | US-18, US-19, US-20 ; relances = US-37 *(V2)* | m5 | 3 |
 | D06 — Devis (liste et suivi) | PC | [60-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=60-2) | US-33, US-18, US-19, US-20 ; « Relancer le client » = US-37 *(V2)* | m5 | 3 |
-| E12 — Aperçu du devis | mobile | [43-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=43-2) | US-29, US-31, US-07 | m6 | 3 |
-| E13 — Envoyer le devis | mobile | [43-129](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=43-129) | US-32 | m6 | 3 |
-| D05 — Aperçu, envoi et signature | PC | [59-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=59-2) | US-29, US-31, US-32 ; signature = US-38 *(V2)*, relances = US-37 *(V2)* | m6 | 3 |
+| E12 — Aperçu du devis | mobile | [43-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=43-2) | US-29, US-31, US-07, US-44 (mention « Données personnelles » ajoutée au PDF) | m6 | 3 |
+| E13 — Envoyer le devis | mobile | [43-129](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=43-129) | US-32, US-44 (encart « Information RGPD incluse » ajouté) | m6 | 3 |
+| D05 — Aperçu, envoi et signature | PC | [59-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=59-2) | US-29, US-31, US-32, US-44 (mention PDF et encart RGPD ajoutés) ; signature = US-38 *(V2)*, relances = US-37 *(V2)* | m6 | 3 |
 | E14 — Signature du devis | mobile | [43-210](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=43-210) | US-38 *(V2)*, US-37 *(V2)* | à rattacher (aucun module V1) | V2 |
 | E14 bis — Signature, relances modifiables | mobile | [47-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=47-2) | US-38 *(V2)*, US-37 *(V2)* | à rattacher (aucun module V1) | V2 |
 | E08 — Capture vocale | mobile | [30-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=30-2) | US-08, US-09, US-10 (état « En attente d'envoi ») | m2 | 4 |
@@ -116,8 +116,7 @@ Ces écrans n'ont aucune user story correspondante dans `docs/01_User_Stories_V1
 
 Comparaison avec le récapitulatif des 26 US V1 Must (`docs/01_User_Stories_V1.md` §4), après ajout des écrans du 2026-12-01.
 
-**Sans aucun écran :**
-- **US-44 — Informer les clients finaux** : aucune mention RGPD destinée au client final, ni contact pour exercer ses droits, sur l'aperçu (E12, D05) ou à l'envoi (E13). Il faudrait modifier ces écrans existants, ce qui n'a pas été fait.
+**Sans écran dédié :**
 - **US-45 — Durée de conservation des audios** : traitement automatique (m8). La durée est affichée dans E27 et E29 ; aucun écran dédié n'est nécessaire.
 
 **Couvertes par les écrans ajoutés :**
@@ -127,7 +126,8 @@ Comparaison avec le récapitulatif des 26 US V1 Must (`docs/01_User_Stories_V1.m
 - US-42 : E27, E28, D17, D18 ;
 - US-43 : E29, D19 ;
 - US-47 : B02, B03 ;
-- US-49 : B01.
+- US-49 : B01 ;
+- US-44 : E12, E13, D05 (écrans existants complétés le 2026-12-01 : mention « Données personnelles » codée en dur dans le PDF, encart dans l'envoi, RG_07).
 
 **Déjà couvertes** : US-04, 05, 06, 08, 09, 10, 13, 14, 15, 23, 24, 25, 29, 30, 31, 32 et 33.
 

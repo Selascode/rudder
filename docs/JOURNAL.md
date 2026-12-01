@@ -26,3 +26,8 @@
 - Décision : DEC-012 (la maquette fait foi).
 - Constats : le fichier Figma n'a ni composant ni bibliothèque utilisable (bibliothèque d'équipe vide) ; textes alignés sur le backend M1 (mot de passe de 10 caractères minimum, liens valables 24 h et 1 h, sessions révoquées) et sur le MPD (statuts ACTIF / SUSPENDU / CLOTURE, acteurs du journal).
 - Reste : US-44 (mention RGPD client), endpoint de renvoi de l'email de vérification, puis init Vite / Tailwind / PWA.
+
+## 2026-12-01 — chore/socle-frontend (US-44 dans la maquette)
+- Fait : doc 05 commité ; E12, E13 et D05 complétés pour US-44 (paragraphe « Données personnelles » dans le PDF : responsable, finalité, hébergement UE, conservation, droits, contact, CNIL ; encart « Information RGPD incluse » à l'envoi). Le champ « Message » est raccourci pour garder la mise en page.
+- Décision : l'avatar « CL » de D10 est conservé tel quel, à la demande du porteur de projet.
+- Reste : endpoint de renvoi de l'email de vérification (E24 / D14), init Vite / Tailwind / PWA.

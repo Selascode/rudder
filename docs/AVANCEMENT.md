@@ -11,6 +11,7 @@
 - [x] `docs/MAQUETTES.md` : inventaire des écrans Figma rattachés aux US, modules et étapes.
 - [x] Maquette = vérité visuelle (DEC-012) : doc 05 réécrit (palette par rôle, typographie mobile et PC, rayons, tokens CSS), CLAUDE.md §1 aligné.
 - [x] 21 écrans générés dans Figma : E23–E30, E10 bis 2 et 3 (mobile), D13–D20 (PC), B01–B03 (page `05 Back-office`). Couvrent US-01, 02, 16, 42, 43, 47 et 49.
+- [x] US-44 : E12, E13 et D05 complétés (mention « Données personnelles » dans le PDF, encart « Information RGPD incluse » à l'envoi). Toutes les US V1 Must ont un écran, sauf US-45 (traitement automatique).
 
 ## Prochaine tâche
 Init frontend : Vite + React + TypeScript + Tailwind + `vite-plugin-pwa`, avec les tokens du doc 05 §7.
@@ -18,10 +19,9 @@ Init frontend : Vite + React + TypeScript + Tailwind + `vite-plugin-pwa`, avec l
 ## Points bloquants / à trancher
 - **Maquette Figma, points ouverts** :
   - aucune variable ni aucun style ;
-  - avatar « CL » de D10 en blanc sur menthe ;
+  - avatar « CL » de D10 en blanc sur menthe (conservé tel quel, décision du 2026-12-01) ;
   - état survol du primaire non dessiné ;
   - teintes ponctuelles à confirmer (doc 05 §2).
-- **US-44 sans écran** : la mention RGPD destinée au client final suppose de modifier E12, E13 et D05.
 - **E24 / D14 « Recevoir un nouveau lien »** : M1 n'a pas d'endpoint de renvoi de l'email de vérification (DEC-006).
 - **Logos** : le dépôt contient du PNG ; l'icône fait 400×400, alors que la PWA exige du 512×512. Source vectorielle à fournir.
 - **Écrans sans US** : E06 et ses équivalents (gestion des accès), E07 / D02 (tableau de bord), E22 / D09 (planning).
