@@ -17,9 +17,37 @@ npm ci                       # installation reproductible (package-lock.json)
 npm run dev                  # http://localhost:5173 (origine autorisée par CORS_ORIGINS côté API)
 npm run typecheck            # tsc -b, mode strict
 npm run build                # typecheck + build de production (dist/, service worker inclus)
-npm run preview              # sert dist/ pour tester la PWA installée
+npm run preview              # sert dist/ pour tester la PWA installée (proxy /api inclus)
+npm test                     # Vitest + Testing Library
+npm run api:types            # régénère src/api/schema.d.ts depuis backend/openapi.json
 npm run generate-pwa-assets  # régénère les icônes depuis public/assets/logo-rudder-icon.svg
 ```
+
+## Développement local : proxy API
+
+En développement (`npm run dev`) et en prévisualisation (`npm run preview`), Vite redirige
+**`/api/*` vers l'API** (`http://localhost:8000` par défaut) en retirant le préfixe `/api`.
+La PWA et l'API partagent donc la même origine : aucune configuration CORS n'est nécessaire,
+et le cookie de refresh n'est jamais traité comme un cookie tiers.
+
+- **Préfixe côté code** : `VITE_API_BASE_URL`, qui vaut `/api` par défaut (`src/config.ts`).
+- **Cookie de refresh** : l'API le pose avec `Path=/auth`. Le proxy le réécrit en
+  `Path=/api/auth` (`cookiePathRewrite`) ; sans cela, le navigateur ne le renverrait pas
+  à `/api/auth/refresh`.
+- **API lancée hors Docker** (par exemple `uv run uvicorn app.main:app --port 8001`) :
+  `API_PROXY_TARGET=http://localhost:8001 npm run dev`.
+- **Service worker** : il ignore `/api/*` (`navigateFallbackDenylist`).
+- **En production**, le reverse proxy devra servir l'API sous `/api` avec la même
+  réécriture du chemin du cookie, ou bien l'API devra poser directement `Path=/api/auth`
+  (DEC-015).
+
+### Tester le parcours d'inscription
+
+1. `docker compose up -d --build api`, pour une image d'API à jour.
+2. `cd frontend && npm run dev`, puis ouvrir http://localhost:5173/inscription.
+3. Ouvrir l'email reçu dans Mailpit (http://localhost:8025) et cliquer sur le lien
+   `/verification-email?token=…`.
+4. Se connecter sur http://localhost:5173/connexion.
 
 ## Charte et tokens
 

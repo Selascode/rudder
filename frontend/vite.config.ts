@@ -9,7 +9,8 @@ import type { ProxyOptions } from 'vite'
 // posé par l'API avec Path=/auth, est réécrit en /api/auth pour suivre le préfixe.
 const proxyApi: Record<string, ProxyOptions> = {
   '/api': {
-    target: 'http://localhost:8000',
+    // API_PROXY_TARGET : pour viser un uvicorn lancé hors Docker (ex. http://localhost:8001).
+    target: process.env.API_PROXY_TARGET ?? 'http://localhost:8000',
     changeOrigin: true,
     rewrite: (chemin) => chemin.replace(/^\/api/, ''),
     cookiePathRewrite: { '/auth': '/api/auth' },

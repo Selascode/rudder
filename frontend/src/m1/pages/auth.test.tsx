@@ -1,0 +1,120 @@
+import { screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { api } from '../../api/client'
+import { rendreApplication, reponseApi } from '../../test/rendu'
+
+vi.mock('../../api/client', () => ({ api: { POST: vi.fn(), GET: vi.fn() } }))
+const POST = vi.mocked(api.POST)
+const GET = vi.mocked(api.GET)
+
+beforeEach(() => {
+  POST.mockReset()
+  GET.mockReset()
+})
+
+describe('E02 — Inscription', () => {
+  it('bloque un formulaire invalide sans appeler l’API', async () => {
+    rendreApplication('/inscription')
+    await userEvent.type(screen.getByLabelText('Email professionnel'), 'pas-un-email')
+    await userEvent.type(screen.getByLabelText('Mot de passe'), 'court')
+    await userEvent.click(screen.getByRole('button', { name: 'Créer mon compte' }))
+    expect(await screen.findByText('Saisissez une adresse email valide.')).toBeInTheDocument()
+    expect(screen.getByText('10 caractères minimum.')).toBeInTheDocument()
+    expect(screen.getByText('Acceptez les conditions pour créer votre compte.')).toBeInTheDocument()
+    expect(POST).not.toHaveBeenCalled()
+  })
+
+  it('envoie les deux acceptations et mène à E23', async () => {
+    POST.mockResolvedValue(reponseApi(201, { message: 'ok' }) as never)
+    const { routeur } = rendreApplication('/inscription')
+    await userEvent.type(screen.getByLabelText('Prénom'), 'Camille')
+    await userEvent.type(screen.getByLabelText('Email professionnel'), 'camille@exemple.fr')
+    await userEvent.type(screen.getByLabelText('Mot de passe'), 'motdepasse-solide-1')
+    await userEvent.click(screen.getByRole('checkbox'))
+    await userEvent.click(screen.getByRole('button', { name: 'Créer mon compte' }))
+    await waitFor(() => expect(routeur.state.location.pathname).toBe('/verification-envoyee'))
+    expect(POST).toHaveBeenCalledWith('/auth/register', {
+      body: {
+        email: 'camille@exemple.fr',
+        password: 'motdepasse-solide-1',
+        prenom: 'Camille',
+        nom: null,
+        accepte_cgu: true,
+        accepte_politique_confidentialite: true,
+      },
+    })
+    expect(routeur.state.location.search).toBe('?email=camille%40exemple.fr')
+  })
+
+  it('affiche l’erreur 409 sous le champ email', async () => {
+    POST.mockResolvedValue(reponseApi(409, { detail: 'Un compte existe déjà pour cet email' }) as never)
+    rendreApplication('/inscription')
+    await userEvent.type(screen.getByLabelText('Email professionnel'), 'camille@exemple.fr')
+    await userEvent.type(screen.getByLabelText('Mot de passe'), 'motdepasse-solide-1')
+    await userEvent.click(screen.getByRole('checkbox'))
+    await userEvent.click(screen.getByRole('button', { name: 'Créer mon compte' }))
+    expect(await screen.findByText('Un compte existe déjà pour cet email')).toBeInTheDocument()
+  })
+})
+
+describe('E01 — Connexion', () => {
+  it('enregistre le jeton et ouvre l’accueil', async () => {
+    POST.mockResolvedValue(reponseApi(200, { access_token: 'jeton', token_type: 'bearer' }) as never)
+    GET.mockResolvedValue(reponseApi(200, { utilisateur: { prenom: 'Camille' }, entreprise: { nom_commercial: null } }) as never)
+    // Session déjà « connectée » : la fausse session ne change pas d'état à l'appel de connecter().
+    const { routeur, session } = rendreApplication('/connexion', { statut: 'connecte' })
+    await userEvent.type(screen.getByLabelText('Email'), 'camille@exemple.fr')
+    await userEvent.type(screen.getByLabelText('Mot de passe'), 'motdepasse-solide-1')
+    await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }))
+    await waitFor(() => expect(session.connecter).toHaveBeenCalledWith('jeton'))
+    expect(routeur.state.location.pathname).toBe('/accueil')
+    expect(await screen.findByRole('heading', { name: 'Bonjour Camille' })).toBeInTheDocument()
+  })
+
+  it('propose un nouveau lien si l’email n’est pas vérifié (403)', async () => {
+    POST.mockResolvedValue(reponseApi(403, { detail: 'Adresse email non vérifiée' }) as never)
+    rendreApplication('/connexion')
+    await userEvent.type(screen.getByLabelText('Email'), 'camille@exemple.fr')
+    await userEvent.type(screen.getByLabelText('Mot de passe'), 'motdepasse-solide-1')
+    await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }))
+    const lien = await screen.findByRole('link', { name: 'Recevoir un nouveau lien' })
+    expect(lien).toHaveAttribute('href', '/lien-expire?email=camille%40exemple.fr')
+  })
+
+  it('reste générique sur des identifiants faux (401)', async () => {
+    POST.mockResolvedValue(reponseApi(401, { detail: 'Identifiants invalides' }) as never)
+    rendreApplication('/connexion')
+    await userEvent.type(screen.getByLabelText('Email'), 'camille@exemple.fr')
+    await userEvent.type(screen.getByLabelText('Mot de passe'), 'mauvais')
+    await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }))
+    expect(await screen.findByText('Email ou mot de passe incorrect.')).toBeInTheDocument()
+  })
+})
+
+describe('Vérification de l’email', () => {
+  it('n’envoie le jeton qu’une seule fois, même en StrictMode', async () => {
+    POST.mockResolvedValue(reponseApi(200, { message: 'ok' }) as never)
+    rendreApplication('/verification-email?token=abc')
+    expect(await screen.findByRole('link', { name: 'Se connecter' })).toBeInTheDocument()
+    expect(POST).toHaveBeenCalledTimes(1)
+    expect(POST).toHaveBeenCalledWith('/auth/verify-email', { body: { token: 'abc' } })
+  })
+
+  it('renvoie vers E24 si le lien est expiré', async () => {
+    POST.mockResolvedValue(reponseApi(400, { detail: 'Lien expiré ou invalide' }) as never)
+    const { routeur } = rendreApplication('/verification-email?token=perime')
+    await waitFor(() => expect(routeur.state.location.pathname).toBe('/lien-expire'))
+  })
+})
+
+describe('E24 — Lien expiré', () => {
+  it('affiche la réponse neutre de l’API après le renvoi', async () => {
+    POST.mockResolvedValue(reponseApi(200, { message: 'Si un compte en attente de vérification existe pour cet email, un nouveau lien a été envoyé.' }) as never)
+    rendreApplication('/lien-expire?email=camille%40exemple.fr')
+    expect(screen.getByLabelText('Adresse du compte')).toHaveValue('camille@exemple.fr')
+    await userEvent.click(screen.getByRole('button', { name: 'Recevoir un nouveau lien' }))
+    expect(await screen.findByText(/un nouveau lien a été envoyé/)).toBeInTheDocument()
+    expect(POST).toHaveBeenCalledWith('/auth/resend-verification', { body: { email: 'camille@exemple.fr' } })
+  })
+})

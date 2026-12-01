@@ -1,0 +1,31 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render } from '@testing-library/react'
+import { StrictMode } from 'react'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { vi } from 'vitest'
+import { ContexteSession, type Session } from '../auth/contexte'
+import { routes } from '../routes'
+
+/** Monte l'application (routes réelles) sur `chemin`, avec une session simulée. */
+export function rendreApplication(chemin: string, session: Partial<Session> = {}) {
+  const fausseSession: Session = { statut: 'deconnecte', connecter: vi.fn(), deconnecter: vi.fn(), ...session }
+  const routeur = createMemoryRouter(routes, { initialEntries: [chemin] })
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
+  render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <ContexteSession.Provider value={fausseSession}>
+          <RouterProvider router={routeur} />
+        </ContexteSession.Provider>
+      </QueryClientProvider>
+    </StrictMode>,
+  )
+  return { routeur, session: fausseSession }
+}
+
+/** Réponse de openapi-fetch simulée. */
+export const reponseApi = (statut: number, corps: unknown) => ({
+  data: statut < 300 ? corps : undefined,
+  error: statut >= 300 ? corps : undefined,
+  response: new Response(null, { status: statut }),
+})
