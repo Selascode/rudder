@@ -17,7 +17,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
 from app.core import database
-from app.core.config import MissingSettingError, Settings
+from app.core.config import DatabaseUrlVar, MissingSettingError, Settings
 from app.core.database import DbRole, get_sessionmaker
 
 INSUFFICIENT_PRIVILEGE = "42501"
@@ -158,9 +158,10 @@ def test_config_api_refuse_owner_et_backoffice(monkeypatch: pytest.MonkeyPatch) 
     monkeypatch.setenv("DATABASE_URL_AUTH", "postgresql+asyncpg://auth_user:x@db:5432/rudder")
     settings_api = Settings(_env_file=None)
 
-    for var in ("DATABASE_URL_OWNER", "DATABASE_URL_BACKOFFICE"):
+    urls_interdites: tuple[DatabaseUrlVar, ...] = ("DATABASE_URL_OWNER", "DATABASE_URL_BACKOFFICE")
+    for var in urls_interdites:
         with pytest.raises(MissingSettingError, match=var):
-            settings_api.database_url(var)  # type: ignore[arg-type]
+            settings_api.database_url(var)
 
     monkeypatch.setattr(database, "get_settings", lambda: settings_api)
     monkeypatch.setattr(database, "_engines", {})

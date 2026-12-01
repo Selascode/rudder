@@ -170,6 +170,8 @@ def _execute_script(sql: str) -> None:
 
     bind = op.get_bind()
     raw = bind.connection.driver_connection
+    if raw is None:
+        raise RuntimeError("Connexion asyncpg sous-jacente indisponible")
     if not raw.is_in_transaction():
         bind.exec_driver_sql("SELECT 1")
     if not raw.is_in_transaction():

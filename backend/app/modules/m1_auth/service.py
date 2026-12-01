@@ -17,6 +17,7 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import HTTPException, status
+from sqlalchemy import RowMapping
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -293,7 +294,7 @@ async def update_entreprise(
 # ---------------------------------------------------------------------------
 
 
-async def lister_consentements(s: AsyncSession, ctx: TenantContext) -> list[Mapping[str, Any]]:
+async def lister_consentements(s: AsyncSession, ctx: TenantContext) -> list[RowMapping]:
     return await repo.lister_consentements(s, ctx.utilisateur_id)
 
 
@@ -304,7 +305,7 @@ async def enregistrer_consentement(
     *,
     ip: str | None,
     user_agent: str | None,
-) -> Mapping[str, Any]:
+) -> RowMapping:
     return await repo.inserer_consentement(
         s,
         ctx.entreprise_id,

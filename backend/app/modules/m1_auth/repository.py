@@ -14,7 +14,7 @@ from datetime import timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import text
+from sqlalchemy import RowMapping, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -27,6 +27,20 @@ _ENTREPRISE_COLONNES = ", ".join(EntrepriseOut.model_fields)
 _UTILISATEUR_COLONNES = ", ".join(UtilisateurOut.model_fields)
 # Colonnes modifiables = champs du schéma de PATCH (liste blanche : jamais une clé client).
 _ENTREPRISE_MODIFIABLES = frozenset(EntrepriseUpdate.model_fields)
+
+
+def _uuid(valeur: object) -> UUID:
+    """Les résultats de ``text()`` ne sont pas typés par SQLAlchemy : le type renvoyé par
+    PostgreSQL est vérifié à l'exécution plutôt que présumé."""
+    if not isinstance(valeur, UUID):
+        raise TypeError(f"UUID attendu, reçu {type(valeur).__name__}")
+    return valeur
+
+
+def _entier(valeur: object) -> int:
+    if not isinstance(valeur, int) or isinstance(valeur, bool):
+        raise TypeError(f"entier attendu, reçu {type(valeur).__name__}")
+    return valeur
 
 
 def sqlstate(exc: DBAPIError) -> str | None:
@@ -50,10 +64,10 @@ async def creer_compte(
             {"email": email, "ph": password_hash, "nom": nom, "prenom": prenom},
         )
     ).one()
-    return row.entreprise_id, row.utilisateur_id
+    return _uuid(row.entreprise_id), _uuid(row.utilisateur_id)
 
 
-async def utilisateur_par_email(s: AsyncSession, email: str) -> Mapping[str, Any] | None:
+async def utilisateur_par_email(s: AsyncSession, email: str) -> RowMapping | None:
     row = (
         (
             await s.execute(
@@ -73,40 +87,43 @@ async def utilisateur_par_email(s: AsyncSession, email: str) -> Mapping[str, Any
 async def creer_jeton_auth(
     s: AsyncSession, utilisateur_id: UUID, type_jeton: str, token_hash: str, duree: timedelta
 ) -> UUID:
-    return (
+    resultat = (
         await s.execute(
             text("SELECT creer_jeton_auth(:uid, :type, :hash, :duree)"),
             {"uid": utilisateur_id, "type": type_jeton, "hash": token_hash, "duree": duree},
         )
     ).scalar_one()
+    return _uuid(resultat)
 
 
 async def consommer_jeton_auth(
     s: AsyncSession, token_hash: str, type_jeton: str, nouveau_password_hash: str | None = None
 ) -> UUID:
     """Retourne l'``utilisateur_id``. ``IntegrityError`` 23514 si jeton invalide/expiré/consommé."""
-    return (
+    resultat = (
         await s.execute(
             text("SELECT consommer_jeton_auth(:hash, :type, :ph)"),
             {"hash": token_hash, "type": type_jeton, "ph": nouveau_password_hash},
         )
     ).scalar_one()
+    return _uuid(resultat)
 
 
 async def creer_session(
     s: AsyncSession, utilisateur_id: UUID, token_hash: str, duree: timedelta
 ) -> UUID:
-    return (
+    resultat = (
         await s.execute(
             text("SELECT creer_session(:uid, :hash, :duree)"),
             {"uid": utilisateur_id, "hash": token_hash, "duree": duree},
         )
     ).scalar_one()
+    return _uuid(resultat)
 
 
 async def rotater_session(
     s: AsyncSession, ancien_hash: str, nouveau_hash: str, duree: timedelta
-) -> Mapping[str, Any] | None:
+) -> RowMapping | None:
     """Session valide => ``{utilisateur_id, entreprise_id, role}`` ; sinon ``None``."""
     return (
         (
@@ -128,9 +145,10 @@ async def revoquer_session(s: AsyncSession, token_hash: str) -> None:
 
 
 async def revoquer_sessions_utilisateur(s: AsyncSession, utilisateur_id: UUID) -> int:
-    return (
+    resultat = (
         await s.execute(text("SELECT revoquer_sessions_utilisateur(:uid)"), {"uid": utilisateur_id})
     ).scalar_one()
+    return _entier(resultat)
 
 
 # ---------------------------------------------------------------------------
@@ -138,7 +156,7 @@ async def revoquer_sessions_utilisateur(s: AsyncSession, utilisateur_id: UUID) -
 # ---------------------------------------------------------------------------
 
 
-async def lire_utilisateur(s: AsyncSession, utilisateur_id: UUID) -> Mapping[str, Any] | None:
+async def lire_utilisateur(s: AsyncSession, utilisateur_id: UUID) -> RowMapping | None:
     return (
         (
             await s.execute(
@@ -151,7 +169,7 @@ async def lire_utilisateur(s: AsyncSession, utilisateur_id: UUID) -> Mapping[str
     )
 
 
-async def lire_entreprise(s: AsyncSession, entreprise_id: UUID) -> Mapping[str, Any] | None:
+async def lire_entreprise(s: AsyncSession, entreprise_id: UUID) -> RowMapping | None:
     return (
         (
             await s.execute(
@@ -166,7 +184,7 @@ async def lire_entreprise(s: AsyncSession, entreprise_id: UUID) -> Mapping[str, 
 
 async def modifier_entreprise(
     s: AsyncSession, entreprise_id: UUID, champs: Mapping[str, Any]
-) -> Mapping[str, Any] | None:
+) -> RowMapping | None:
     """UPDATE partiel ; ``RETURNING`` relit ``profil_complet`` recalculé par PostgreSQL.
 
     Les noms de colonnes sont validés contre la liste blanche du schéma : seules les
@@ -199,7 +217,7 @@ async def inserer_consentement(
     version_document: str,
     ip_hash: str | None,
     user_agent: str | None,
-) -> Mapping[str, Any]:
+) -> RowMapping:
     return (
         (
             await s.execute(
@@ -225,7 +243,7 @@ async def inserer_consentement(
     )
 
 
-async def lister_consentements(s: AsyncSession, utilisateur_id: UUID) -> list[Mapping[str, Any]]:
+async def lister_consentements(s: AsyncSession, utilisateur_id: UUID) -> list[RowMapping]:
     result = await s.execute(
         text(
             "SELECT id, type_consentement, version_document, accepte_le, revoque_le "

@@ -1,6 +1,6 @@
 """Routes publiques /auth/* (rôle ``auth_user``, fonctions SQL uniquement)."""
 
-from typing import Annotated
+from typing import Annotated, Literal, TypedDict
 
 from fastapi import APIRouter, BackgroundTasks, Cookie, Depends, Request, Response, status
 
@@ -34,7 +34,14 @@ def _client_ip(request: Request) -> str | None:
     return request.client.host if request.client else None
 
 
-def _cookie_attributes() -> dict:
+class _CookieAttributes(TypedDict):
+    path: str
+    httponly: bool
+    secure: bool
+    samesite: Literal["lax", "strict", "none"]
+
+
+def _cookie_attributes() -> _CookieAttributes:
     """Attributs communs à la pose et à la suppression du cookie de refresh.
 
     SameSite=Lax : le cookie n'est pas envoyé sur les POST cross-site (refresh/logout

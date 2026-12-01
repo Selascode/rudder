@@ -7,12 +7,13 @@ Les emails sont capturés en mémoire (`outbox`) : aucune dépendance à Mailpit
 import random
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from typing import Any
 from uuid import UUID, uuid4
 
 import jwt
 import pytest
 from httpx import AsyncClient, Response
-from sqlalchemy import text
+from sqlalchemy import CursorResult, text
 from sqlalchemy.exc import DBAPIError
 
 from app.core.config import get_settings
@@ -40,7 +41,7 @@ def _siret() -> str:
     return "".join(random.choices("0123456789", k=14))
 
 
-def _profil_complet() -> dict:
+def _profil_complet() -> dict[str, object]:
     return {
         "nom_commercial": "Dupont Plomberie",
         "forme_juridique": "EI",
@@ -308,7 +309,10 @@ async def test_register_email_deja_pris_insensible_a_la_casse(
     ],
 )
 async def test_register_refuse_les_entrees_invalides(
-    client: AsyncClient, outbox: OutboxEmailSender, registre: RegistreComptes, corps: dict
+    client: AsyncClient,
+    outbox: OutboxEmailSender,
+    registre: RegistreComptes,
+    corps: dict[str, object],
 ) -> None:
     base = {"email": registre.nouvel_email(), "password": MOT_DE_PASSE}
     resp = await client.post("/auth/register", json={**base, **corps})
@@ -510,11 +514,11 @@ async def test_logout_revoque_la_session_et_est_idempotent(
     assert (await client.post("/auth/logout", headers=_cookie("inconnu"))).status_code == 204
 
 
-def _jwt(payload: dict, key: str | None, alg: str = "HS256") -> str:
+def _jwt(payload: dict[str, Any], key: str | None, alg: str = "HS256") -> str:
     return jwt.encode(payload, key, algorithm=alg)
 
 
-def _payload(**surcharges: object) -> dict:
+def _payload(**surcharges: object) -> dict[str, Any]:
     maintenant = datetime.now(UTC)
     base = {
         "sub": str(uuid4()),
@@ -559,7 +563,9 @@ async def test_jwt_signe_mais_sans_claim_requis_ou_mauvais_type_refuse(
     client: AsyncClient, outbox: OutboxEmailSender, registre: RegistreComptes
 ) -> None:
     compte = await _compte_verifie(client, outbox, registre)
-    cle = get_settings().JWT_SECRET_KEY.get_secret_value()  # type: ignore[union-attr]
+    secret = get_settings().JWT_SECRET_KEY
+    assert secret is not None, "JWT_SECRET_KEY requis pour ce test"
+    cle = secret.get_secret_value()
     base = {"sub": str(compte.utilisateur_id), "eid": str(compte.entreprise_id)}
     sans_eid = {k: v for k, v in _payload(**base).items() if k != "eid"}
     for payload in (_payload(**base, typ="refresh"), sans_eid):
@@ -594,7 +600,10 @@ async def test_jwt_valide_d_un_compte_inexistant_refuse(client: AsyncClient) -> 
     ],
 )
 async def test_patch_entreprise_refuse_les_champs_interdits_ou_invalides(
-    client: AsyncClient, outbox: OutboxEmailSender, registre: RegistreComptes, corps: dict
+    client: AsyncClient,
+    outbox: OutboxEmailSender,
+    registre: RegistreComptes,
+    corps: dict[str, object],
 ) -> None:
     compte = await _compte_verifie(client, outbox, registre)
     resp = await client.patch("/entreprise", json=corps, headers=compte.auth)
@@ -766,12 +775,13 @@ async def test_isolation_rls_entre_deux_entreprises(
                 text("SELECT count(*) FROM entreprise WHERE id = :b"), {"b": b.entreprise_id}
             )
         ).scalar_one()
-        modifiees = (
-            await s.execute(
-                text("UPDATE entreprise SET nom_commercial = 'Piratée' WHERE id = :b"),
-                {"b": b.entreprise_id},
-            )
-        ).rowcount
+        maj = await s.execute(
+            text("UPDATE entreprise SET nom_commercial = 'Piratée' WHERE id = :b"),
+            {"b": b.entreprise_id},
+        )
+        # AsyncSession.execute est typé Result ; un UPDATE renvoie un CursorResult (rowcount).
+        assert isinstance(maj, CursorResult)
+        modifiees = maj.rowcount
         utilisateurs_b = (
             await s.execute(
                 text("SELECT count(*) FROM utilisateur WHERE id = :b"), {"b": b.utilisateur_id}
@@ -816,7 +826,9 @@ async def test_message_de_verification_est_multipart_et_porte_le_lien() -> None:
     assert message["To"] == "marc@example.com"
     assert "no-reply@rudder.example.com" in message["From"]
     assert message.get_content_type() == "multipart/alternative"
-    texte = message.get_body(("plain",)).get_content()  # type: ignore[union-attr]
+    partie_texte = message.get_body(("plain",))
+    assert partie_texte is not None
+    texte = partie_texte.get_content()
     assert "token=jeton%2B%2F%3D" in texte  # jeton encodé dans l'URL
     assert "24 heures" in texte
 
