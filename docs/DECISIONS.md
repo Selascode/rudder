@@ -66,3 +66,9 @@
 - **Choix** : toléré en local seulement. Sur Scaleway, le rôle de migration est propriétaire des objets SANS `SUPERUSER` ni `BYPASSRLS` ; extensions (`pg_trgm`, `btree_gin`) et rôles applicatifs provisionnés via la console/API Scaleway.
 - **Alternatives écartées** : rôle owner non superutilisateur dès le local (initdb plus complexe, extensions à créer par un autre superutilisateur).
 - **Impact** : en local, les politiques `owner_access` (utilisées par les fonctions SECURITY DEFINER sous FORCE RLS) ne sont pas réellement exercées : à valider sur un environnement Scaleway de recette avant la mise en production.
+
+## DEC-012 — La maquette Figma fait foi pour l'identité visuelle (2026-12-01)
+- **Contexte** : le doc 05 et la maquette Figma divergeaient. La maquette utilise des teintes sans token (`#1F8A72`, `#566577`, `#E2E8F0`), une typographie et des rayons différents, et ne définit ni variable ni style.
+- **Choix** : la maquette est la référence. Le doc 05 et CLAUDE.md §1 sont réécrits à partir des valeurs dominantes relevées par rôle. Les écrans manquants (US-01, 02, 16, 42, 43, 47, 49, étapes 2 et 3 de la révision guidée) sont générés dans Figma en clonant les écrans existants, sans composant ni valeur nouvelle.
+- **Alternatives écartées** : corriger la maquette d'après le doc 05 ; créer une bibliothèque de composants Figma avant d'ajouter les écrans (le fichier n'en a aucune, les styles auraient divergé).
+- **Impact** : les tokens frontend viennent du doc 05 §7. `--rudder-primary-hover` est retiré (non maquetté). E24 / D14 « Recevoir un nouveau lien » supposent un endpoint de renvoi absent de M1 (DEC-006). US-44 (mention RGPD client) reste sans écran.

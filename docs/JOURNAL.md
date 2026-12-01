@@ -20,3 +20,9 @@
 - Fait : PR #2 vérifiée dans `main` ; branches `backup/feat-m1-auth-avant-rebase` (`-D` autorisé : commits pré-rebase, contenu présent dans `main` d'après `git cherry` et `diff`) et `feat/m1-auth` supprimées ; logos `assests/` → `assets/` en `git mv` ; `docs/MAQUETTES.md` : 42 écrans finaux (30 mobiles, 12 PC, gabarit D00 exclu) rattachés aux US, modules et étapes, 6 frames à part (gabarit, variantes).
 - Constats : Figma sans aucune variable ni style (valeurs en dur) ; logos PNG alors que le doc 05 demande du SVG ; 4 US V1 Must sans écran (US-16, US-44, US-45, US-47) ; écrans sans US (gestion des accès, tableau de bord, planning).
 - Reste : arbitrage des écarts de tokens, puis init Vite / Tailwind / PWA.
+
+## 2026-12-01 — chore/socle-frontend (maquette = vérité, écrans manquants)
+- Fait : 21 écrans générés dans Figma en clonant les écrans existants. Ils couvrent l'authentification (E23–E26, D13–D16), le consentement à la dictée et son refus (E27, E28, D17, D18), la confidentialité (E29, D19), le devis sans dictée (E30, D20), les étapes 2 et 3 de la révision guidée, et le back-office B01–B03 sur la page `05 Back-office`. Vérifiés par capture et par contrôle structurel (Plus Jakarta Sans partout, aucune image raster). Doc 05 réécrit d'après les valeurs relevées par rôle ; CLAUDE.md §1 et MAQUETTES.md mis à jour.
+- Décision : DEC-012 (la maquette fait foi).
+- Constats : le fichier Figma n'a ni composant ni bibliothèque utilisable (bibliothèque d'équipe vide) ; textes alignés sur le backend M1 (mot de passe de 10 caractères minimum, liens valables 24 h et 1 h, sessions révoquées) et sur le MPD (statuts ACTIF / SUSPENDU / CLOTURE, acteurs du journal).
+- Reste : US-44 (mention RGPD client), endpoint de renvoi de l'email de vérification, puis init Vite / Tailwind / PWA.

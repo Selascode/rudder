@@ -1,7 +1,8 @@
 # Maquettes Figma — inventaire
 
-> **Source** : fichier Figma « Rudder — design » (`yhXvT4BzlttUzGPy5EVoo4`), relevé en lecture seule le 2026-12-01.
-> **Pages** : `01 Composants` (vide), `02 Wireframes` (brouillons, ignorée), `03 Maquettes` (mobile, 393 px), `04 Maquette PC` (1440 × 900).
+> **Source** : fichier Figma « Rudder — design » (`yhXvT4BzlttUzGPy5EVoo4`), relevé le 2026-12-01, puis complété le même jour par 21 écrans générés pour les US manquantes (marqués *[ajouté]*).
+> **Pages** : `01 Composants` (vide), `02 Wireframes` (brouillons, ignorée), `03 Maquettes` (mobile, 393 px), `04 Maquette PC` (1440 × 900), `05 Back-office` (PC, équipe Rudder).
+> **Vérité visuelle** : la maquette fait foi ; les tokens qui en sont dérivés sont dans `docs/05_Identite_Visuelle_Rudder.md` (DEC-012).
 > **Méthode de rattachement** : les noms d'écrans et les textes qu'ils contiennent sont rapprochés de `docs/01_User_Stories_V1.md`. Un écran sans US identifiable est noté « à rattacher » : aucun rattachement n'a été déduit.
 > **Étapes** (`docs/03_Architecture_et_Stack.md`, tranches verticales) :
 > - Étape 1 : M1 ;
@@ -19,6 +20,14 @@ Le tableau est trié par étape, puis par module. Les mentions *(V2)* désignent
 |---|---|---|---|---|---|
 | E01 — Connexion | mobile | [5-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=5-2) | US-02 | m1 | 1 |
 | D01 — Connexion | PC | [57-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=57-2) | US-02 | m1 | 1 |
+| E23 — Vérification de l’email *[ajouté]* | mobile | [80-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=80-2) | US-01 | m1 | 1 |
+| D13 — Vérification de l’email *[ajouté]* | PC | [86-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=86-2) | US-01 | m1 | 1 |
+| E24 — Lien de vérification expiré *[ajouté]* | mobile | [80-58](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=80-58) | US-01 (« Recevoir un nouveau lien » : endpoint absent, cf. DEC-006) | m1 | 1 |
+| D14 — Lien de vérification expiré *[ajouté]* | PC | [86-98](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=86-98) | US-01 (idem) | m1 | 1 |
+| E25 — Mot de passe oublié *[ajouté]* | mobile | [80-114](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=80-114) | US-02 (réponse neutre, lien 1 h) | m1 | 1 |
+| D15 — Mot de passe oublié *[ajouté]* | PC | [86-393](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=86-393) | US-02 | m1 | 1 |
+| E26 — Nouveau mot de passe *[ajouté]* | mobile | [80-170](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=80-170) | US-02 (10 caractères min., sessions révoquées) | m1 | 1 |
+| D16 — Nouveau mot de passe *[ajouté]* | PC | [86-290](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=86-290) | US-02 | m1 | 1 |
 | E02 — Inscription | mobile | [4-4](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=4-4) | US-01, US-42 (case CGU / politique de confidentialité) | m1 | 1 |
 | E03 — Entreprise et informations légales | mobile | [10-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=10-2) | US-04 | m1 | 1 |
 | E04 — Assurance professionnelle | mobile | [12-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=12-2) | US-05 | m1 | 1 |
@@ -26,6 +35,12 @@ Le tableau est trié par étape, puis par module. Les mentions *(V2)* désignent
 | D12 — Onboarding entreprise | PC | [63-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=63-2) | US-04, US-05, US-06 | m1 | 1 |
 | E20 — Paramètres | mobile | [51-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=51-2) | US-04, US-05, US-06, US-43 (entrée « Confidentialité et données »), US-11 (notifications) ; relances = US-37 *(V2)* ; « Équipe et accès » : à rattacher | m1 | 1 |
 | D11 — Paramètres | PC | [62-194](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=62-194) | US-05, US-06, US-43 ; relances = US-37 *(V2)* | m1 | 1 |
+| E27 — Consentement avant la première dictée *[ajouté]* | mobile | [82-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=82-2) | US-42 | m1 (consentements) · utilisé par m2 | 1 |
+| D17 — Consentement avant la première dictée *[ajouté]* | PC | [87-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=87-2) | US-42 | m1 · utilisé par m2 | 1 |
+| E28 — Dictée refusée, continuer sans la voix *[ajouté]* | mobile | [82-127](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=82-127) | US-42 (refus), US-16 | m1 · m5 | 1 |
+| D18 — Dictée refusée, continuer sans la voix *[ajouté]* | PC | [87-283](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=87-283) | US-42 (refus), US-16 | m1 · m5 | 1 |
+| E29 — Confidentialité et données *[ajouté]* | mobile | [83-213](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=83-213) | US-43 ; export / suppression = US-46 (Should) | m1 | 1 |
+| D19 — Confidentialité et données *[ajouté]* | PC | [87-553](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=87-553) | US-43 ; US-46 (Should) | m1 | 1 |
 | E21 — Mon compte | mobile | [52-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=52-2) | US-49 (affichage du statut d'abonnement uniquement) | m1 | 1 |
 | D10 — Mon compte | PC | [62-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=62-2) | US-49 (affichage du statut d'abonnement uniquement) | m1 | 1 |
 | E16 — Catalogue de prix | mobile | [48-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=48-2) | US-23, US-24, US-26 ; import PDF = US-28 *(V2)* | m3 | 2 |
@@ -34,10 +49,14 @@ Le tableau est trié par étape, puis par module. Les mentions *(V2)* désignent
 | E18 — Clients (liste et recherche) | mobile | [49-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=49-2) | US-33 | m4 | 2 |
 | E19 — Fiche client et chantier | mobile | [49-108](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=49-108) | US-15, US-35 ; « Factures » = US-39 / US-41 *(V2)* | m4 | 2 |
 | D07 — Clients | PC | [60-278](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=60-278) | US-33, US-15, US-35 ; « Factures » = US-39 / US-41 *(V2)* | m4 | 2 |
+| E30 — Nouveau devis depuis le catalogue *[ajouté]* | mobile | [82-218](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=82-218) | US-16 (sans IA ; ligne libre = prix à renseigner, RG_02) | m5 | 3 |
+| D20 — Nouveau devis depuis le catalogue *[ajouté]* | PC | [87-905](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=87-905) | US-16 | m5 | 3 |
 | E10 — Révision du devis (défilement) | mobile | [35-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=35-2) | US-13, US-15, US-17 ; « Oublis possibles » = US-21 *(V2)* | m5 | 3 |
 | E10 bis — 1 · Client | mobile | [37-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=37-2) | US-15 | m5 (création du client via le contrat m4) | 3 |
 | E10 bis — 1a · Nouvelle fiche client | mobile | [44-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=44-2) | US-15, US-35 (photos du chantier) | m5 (création du client via le contrat m4) | 3 |
 | E10 bis — 1b · Client créé, retour au devis | mobile | [44-173](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=44-173) | US-15 | m5 | 3 |
+| E10 bis — 2 · Chantier *[ajouté]* | mobile | [81-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=81-2) | US-15 (adresse de chantier) | m5 | 3 |
+| E10 bis — 3 · Ligne avec quantité estimée *[ajouté]* | mobile | [81-92](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=81-92) | US-13 (champ à faible confiance mis en évidence) | m5 | 3 |
 | E10 bis — 4 · Ligne à compléter | mobile | [37-86](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=37-86) | US-13, US-17 (RG_02) | m5 | 3 |
 | E10 bis — 5 · Ligne avec prix catalogue | mobile | [40-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=40-2) | US-13, US-17 | m5 | 3 |
 | E10 bis — 6 · Oublis possibles | mobile | [37-187](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=37-187) | US-21 *(V2)* | m5 | V2 |
@@ -54,13 +73,18 @@ Le tableau est trié par étape, puis par module. Les mentions *(V2)* désignent
 | E08 — Capture vocale | mobile | [30-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=30-2) | US-08, US-09, US-10 (état « En attente d'envoi ») | m2 | 4 |
 | E09 — Saisie de texte | mobile | [30-133](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=30-133) | US-08.1, US-09 | m2 | 4 |
 | D03 — Nouveau devis (dictée) | PC | [58-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=58-2) | US-08, US-09, US-10 | m2 | 4 |
+| B01 — Pilotes et abonnements *[ajouté]* | PC (back-office) | [88-3](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=88-3) | US-49 (statut ACTIF / SUSPENDU / CLOTURE), US-47 | m7 | hors tranches |
+| B02 — Nouveau pilote (onboarding) *[ajouté]* | PC (back-office) | [89-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=89-2) | US-47 (création, pré-remplissage entreprise et catalogue) | m7 | hors tranches |
+| B03 — Journal d’administration *[ajouté]* | PC (back-office) | [89-126](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=89-126) | US-47 (accès journalisé) | m7 | hors tranches |
 | E06 — Gestion des accès | mobile | [19-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=19-2) | à rattacher | à rattacher | à rattacher |
 | E07 — Accueil et tableau de bord | mobile | [23-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=23-2) | à rattacher | à rattacher | à rattacher |
 | D02 — Accueil | PC | [57-97](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=57-97) | à rattacher | à rattacher | à rattacher |
 | E22 — Planning | mobile | [54-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=54-2) | à rattacher | à rattacher | à rattacher |
 | D09 — Planning | PC | [61-340](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=61-340) | à rattacher | à rattacher | à rattacher |
 
-**Révision guidée E10 bis.** Une annotation de la maquette (`37-276`) annonce l'ordre 1 Client · 2 Chantier · 3 à 5 lignes · 6 Oublis. Il n'existe pas de frame pour les étapes **2 (Chantier)** et **3** : seules 1, 1a, 1b, 4, 5 et 6 sont maquettées.
+**Révision guidée E10 bis.** L'annotation `37-276` annonce l'ordre 1 Client · 2 Chantier · 3 à 5 lignes · 6 Oublis. Les étapes 2 et 3, absentes à l'origine, ont été ajoutées (`81-2`, `81-92`, sous la rangée E10 bis). Le parcours est complet.
+
+**Étapes du plan de tranches.** `docs/03_Architecture_et_Stack.md` ne place pas M7 (back-office) dans les tranches 0 à 4 : B01 à B03 sont donc notés « hors tranches ».
 
 ## Frames listées à part (statut d'écran final incertain)
 
@@ -90,52 +114,29 @@ Ces écrans n'ont aucune user story correspondante dans `docs/01_User_Stories_V1
 
 ## US V1 Must sans écran
 
-Comparaison avec le récapitulatif des 26 US V1 Must (`docs/01_User_Stories_V1.md` §4).
+Comparaison avec le récapitulatif des 26 US V1 Must (`docs/01_User_Stories_V1.md` §4), après ajout des écrans du 2026-12-01.
 
 **Sans aucun écran :**
-- **US-16 — Création manuelle d'un devis** : aucun écran de création depuis le catalogue sans passer par l'IA. Le « ou saisir au clavier » de D02 mène à la saisie de texte (US-08.1), qui passe par le pipeline IA.
-- **US-44 — Informer les clients finaux** : aucune mention RGPD destinée au client final ni contact pour exercer ses droits, que ce soit sur l'aperçu (E12, D05) ou à l'envoi (E13). Les mentions visibles portent sur la rétractation, la médiation et le paiement.
-- **US-45 — Durée de conservation des audios** : traitement automatique (m8), aucun écran. Une interface n'est pas forcément requise.
-- **US-47 — Back-office d'onboarding** : aucun écran back-office (m7).
+- **US-44 — Informer les clients finaux** : aucune mention RGPD destinée au client final, ni contact pour exercer ses droits, sur l'aperçu (E12, D05) ou à l'envoi (E13). Il faudrait modifier ces écrans existants, ce qui n'a pas été fait.
+- **US-45 — Durée de conservation des audios** : traitement automatique (m8). La durée est affichée dans E27 et E29 ; aucun écran dédié n'est nécessaire.
 
-**Couvertes partiellement :**
-- **US-01** : pas d'écran de vérification d'email (lien reçu, jeton expiré).
-- **US-02** : seul le lien « Mot de passe oublié ? » est présent ; il n'y a d'écran ni pour la demande ni pour la réinitialisation.
-- **US-42** : la case CGU est présente à l'inscription (E02). En revanche, rien ne montre le consentement avant le premier vocal, ni le parcours de refus qui doit laisser l'application utilisable.
-- **US-43** : seule l'entrée « Confidentialité et données » existe dans les Paramètres (E20, D11) ; la page d'information elle-même n'est pas maquettée.
-- **US-49** : le statut « Abonnement actif » est affiché côté artisan, mais l'écran de gestion back-office (actif / suspendu) manque.
+**Couvertes par les écrans ajoutés :**
+- US-01 : E23, E24, D13, D14 ;
+- US-02 : E25, E26, D15, D16 ;
+- US-16 : E30, D20, E28, D18 ;
+- US-42 : E27, E28, D17, D18 ;
+- US-43 : E29, D19 ;
+- US-47 : B02, B03 ;
+- US-49 : B01.
 
-**Couvertes** : US-04, 05, 06, 08, 09, 10, 13, 14, 15, 23, 24, 25, 29, 30, 31, 32 et 33.
+**Déjà couvertes** : US-04, 05, 06, 08, 09, 10, 13, 14, 15, 23, 24, 25, 29, 30, 31, 32 et 33.
 
-## Écarts entre les tokens (doc 05) et la maquette (à trancher)
+## Tokens
 
-**Le fichier Figma ne contient aucune variable, aucun style de couleur et aucun style de texte.** Sur 6 368 nœuds, aucun n'est lié à une variable ou à un style. Les valeurs ci-dessous sont donc des valeurs brutes, relevées sur les pages `03 Maquettes` et `04 Maquette PC`. Pour chaque valeur, le relevé indique entre parenthèses le nombre d'occurrences, sous la forme mobile / PC.
+La maquette fait foi (DEC-012). Les tokens qui en sont dérivés (palette par rôle, typographie mobile et PC, rayons) sont dans `docs/05_Identite_Visuelle_Rudder.md`. Le relevé initial des écarts (doc 05 de départ contre maquette) est conservé dans l'historique git de ce fichier, au commit `f102de6`.
 
-| Token | Valeur doc | Valeur Figma |
-|---|---|---|
-| Variables / styles | Tokens CSS `--rudder-*` (doc 05 §6) | Aucune variable, aucun style ; valeurs saisies en dur |
-| `--rudder-bg` | `#F5F7F8` | `#F5F7F8` (conforme) |
-| `--rudder-surface` | `#FFFFFF` | `#FFFFFF` (conforme). S'y ajoutent des blancs translucides `#FFFFFF` à 4–20 % (environ 700 fonds), absents du doc |
-| `--rudder-text` | `#17243A` | `#17243A` (conforme) |
-| `--rudder-secondary` | `#657588` | `#657588` (conforme), mais aussi `#566577` (34 textes mobiles) et `#8A97A6` (2) |
-| `--rudder-border` | `#D8E0E6` | `#D8E0E6`, plus `#E2E8F0` (98 / 72 bordures). `#E2E8F0` n'est cité qu'en alternative au §3 du doc, sans token |
-| `--rudder-primary` | `#43BFA2` | `#43BFA2` (conforme) |
-| `--rudder-primary-hover` | `#35A88D` | **Absent** de la maquette |
-| `--rudder-primary-soft` | `#EBF8F5` | `#EBF8F5` (conforme) |
-| *(aucun token)* | — | **`#1F8A72`**, vert foncé : 50 / 35 textes et 117 / 86 bordures |
-| `--rudder-success` / `-bg` | `#16A34A` / `#DCFCE7` | Conformes ; s'y ajoute `#4ADE80` (4 fonds) |
-| `--rudder-warning` / `-bg` | `#D97706` / `#FEF3C7` | Conformes ; s'y ajoutent `#F59E0B` (8 fonds), `#FFFBEB` (1 fond) et `#92400E` / `#B45309` (textes) |
-| `--rudder-error` / `-bg` | `#DC2626` / `#FEE2E2` | Conformes |
-| *(hors charte)* | — | `#000000` (30 fonds, 8 textes), `#3B5B8C`, `#4C6B8A`, `#8E7CC3`, `#E6ECF5`, `#EEF1F4` |
-| Règle « jamais de blanc sur `#43BFA2` » | Texte `#17243A` sur `#43BFA2` | Une seule exception : l'avatar « CL » de D10 (nœud `62:79`) |
-| Police | Plus Jakarta Sans (Inter en repli) | Plus Jakarta Sans (conforme) |
-| Graisses | 400, 500, 600, 700 | 500, 600, 700 et **800 ExtraBold** (54 / 50) ; **400 Regular jamais utilisé** |
-| H1 (mobile) | 24 px / 700 | 24 px utilisé une seule fois ; titres en 26 px (16), 22 px (13) et 28 px (4) |
-| H2 (mobile) | 18 px / 600 | 18 px (20), mais 17 px dominant (57) |
-| Corps (mobile) | 16 px / 400–500 | 16 px (36) ; 15 px (62) et 13 px (139) plus fréquents |
-| Meta (mobile) | 14 px / 500 | 14 px (142, conforme) ; 13 px également très utilisé |
-| Badge (mobile) | 12 px / 600 | 12 px (200, conforme) ; s'y ajoutent 11 px (82), 10 px (54) et des tailles de 6 à 8 px (46 occurrences, non localisées) |
-| Tailles non entières | — | 14,4 / 23,04 / 13,68 / 24,48 px (artefacts de mise à l'échelle) |
-| Typographie PC | Non définie dans le doc | 14 px (187), 13 px (177), 12 px (110), 11 px (102), 9 px (11) |
-| Rayon CTA | 12 px (`rounded-xl`) | 12 px (113 / 82, conforme) |
-| Échelle de rayons | Non définie (seul le CTA est spécifié) | 10, 14, 16, 18, 20 px, pilule 999 px (59 / 58), ainsi que 1 à 9 px |
+**Points ouverts côté maquette** (à traiter dans Figma, non modifiés) :
+- **Aucune variable ni aucun style** : toutes les valeurs sont saisies en dur. Les transformer en variables faciliterait la synchronisation avec le code.
+- **Avatar « CL » de D10** (`62:79`) : texte blanc sur `#43BFA2`, contraire à la règle de contraste.
+- **État survol / pressé du primaire** : non dessiné.
+- **Teintes ponctuelles** `#F59E0B`, `#4ADE80`, `#3B5B8C`, `#4C6B8A`, `#8E7CC3` : rôle à confirmer.
