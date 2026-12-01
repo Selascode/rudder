@@ -1,10 +1,11 @@
 # Avancement Rudder
 
 ## Étape en cours
-Étape 0 frontend **terminée** sur `chore/socle-frontend` (non poussée) : Vite + React + TypeScript, Tailwind v4 et tokens, PWA. Renvoi de l'email de vérification prêt sur `feat/m1-renvoi-verification` (non poussée).
+Étape 0 frontend **terminée** (PR #4) : Vite + React + TypeScript, Tailwind v4 et tokens, PWA. Prochaine étape : tranche M1 frontend.
 
 ## Fait
 - [x] Étape 0 backend (PR #1 fusionnée) : docker-compose (PostgreSQL 16, MinIO + bucket `minio-init`, Mailpit, service `api` cloisonné), `init-roles.sh`, Alembic 0001 (MPD figé), un engine par rôle + `set_config(..., true)` fail-closed, `/health`, sondes S3/SMTP, ruff + mypy strict + pytest. Décisions DEC-001 à 003 et DEC-008 à 011.
+- [x] Renvoi de l'email de vérification (PR #3 fusionnée) : migration `0003` `renouveler_jeton_auth`, route `POST /auth/resend-verification` (réponse neutre, ancien lien invalidé, délai de 60 s). 110 tests verts. DEC-013.
 - [x] Étape 1 M1 (PR #2 fusionnée) : migration `0002` `session_auth`, endpoints auth / profil entreprise / consentements RGPD, conformité mypy strict, variables M1 du service `api`. 107 tests verts. Décisions DEC-004 à 007.
 - [x] Ménage Git : branches `backup/feat-m1-auth-avant-rebase` et `feat/m1-auth` supprimées (locale et remote).
 - [x] Logos : `frontend/public/assests/` → `assets/` (`git mv`, historique conservé).
@@ -16,8 +17,7 @@
 - [x] US-44 : E12, E13 et D05 complétés (mention « Données personnelles » dans le PDF, encart « Information RGPD incluse » à l'envoi). Toutes les US V1 Must ont un écran, sauf US-45 (traitement automatique).
 
 ## Prochaine tâche
-1. Pousser `feat/m1-renvoi-verification` et `chore/socle-frontend`, puis ouvrir les deux PR. Conflits attendus sur AVANCEMENT et JOURNAL : résoudre à la seconde fusion.
-2. Tranche M1 frontend : écrans E01–E05 et E23–E29, branchés sur l'API M1 (TanStack Query, `openapi-typescript`, React Hook Form et Zod).
+Tranche M1 frontend : écrans E01–E05 et E23–E29, branchés sur l'API M1 (TanStack Query, `openapi-typescript`, React Hook Form et Zod).
 
 ## Points bloquants / à trancher
 - **Maquette Figma, points ouverts** :
@@ -31,4 +31,4 @@
 - **Écrans sans US** : E06 et ses équivalents (gestion des accès), E07 / D02 (tableau de bord), E22 / D09 (planning).
 - `docs/03_Architecture_et_Stack.md` indique « PostgreSQL 15+ » ; PostgreSQL 16 imposé par CLAUDE.md (doc non modifiée).
 - Politiques `owner_access` non exercées en local (owner superutilisateur, DEC-011) : à valider sur une recette Scaleway.
-- La branche `chore/socle-backend-cloture` (PR #1 fusionnée) existe encore, en local et sur le remote.
+- Branches déjà fusionnées encore présentes : `chore/socle-backend-cloture` (PR #1) et `feat/m1-renvoi-verification` (PR #3), en local et sur le remote.

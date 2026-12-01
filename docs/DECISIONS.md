@@ -73,6 +73,12 @@
 - **Alternatives écartées** : corriger la maquette d'après le doc 05 ; créer une bibliothèque de composants Figma avant d'ajouter les écrans (le fichier n'en a aucune, les styles auraient divergé).
 - **Impact** : les tokens frontend viennent du doc 05 §7. `--rudder-primary-hover` est retiré (non maquetté). E24 / D14 « Recevoir un nouveau lien » supposent un endpoint de renvoi absent de M1 (DEC-006). US-44 (mention RGPD client) reste sans écran.
 
+## DEC-013 — Renvoi de l'email de vérification et invalidation par `consomme_le` (2026-12-01)
+- **Contexte** : les écrans E24 / D14 (lien expiré) proposent « Recevoir un nouveau lien » et promettent que l'ancien lien est désactivé dès l'envoi du suivant. Or `creer_jeton_auth` (MPD) n'invalide aucun jeton précédent, et M1 n'avait pas d'endpoint de renvoi (DEC-006).
+- **Choix** : migration `0003`, fonction SECURITY DEFINER `renouveler_jeton_auth` (EXECUTE pour `auth_user` uniquement) qui, en une transaction, vérifie l'éligibilité (non supprimé, non clôturé, email non vérifié), refuse un renvoi à moins de 60 s du jeton précédent, invalide les jetons actifs du même type puis crée le nouveau. `consomme_le` sert désormais **à deux usages** : lien effectivement cliqué **ou** jeton invalidé par un renvoi. Dans les deux cas, `consommer_jeton_auth` le refuse. Route `POST /auth/resend-verification` : code 200 et corps strictement identiques dans tous les cas (anti-énumération).
+- **Alternatives écartées** : colonne `invalide_le` (évolution de table pour un seul besoin) ; supprimer les anciens jetons (perte de traçabilité) ; garder plusieurs liens valides (contredit E24 / D14).
+- **Impact** : un `consomme_le` renseigné ne prouve plus à lui seul un clic. Le délai de 60 s s'applique aussi juste après l'inscription. Aucune modification de table ni de politique RLS ; le cycle des migrations couvre `0003`.
+
 ## DEC-014 — Pile du socle frontend (2026-12-01)
 - **Contexte** : l'Étape 0 frontend impose React + TypeScript + Vite + Tailwind + `vite-plugin-pwa` (CLAUDE.md §2) sans en fixer les versions ni les outils.
 - **Choix** :

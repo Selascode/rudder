@@ -32,8 +32,17 @@
 - Décision : l'avatar « CL » de D10 est conservé tel quel, à la demande du porteur de projet.
 - Reste : endpoint de renvoi de l'email de vérification (E24 / D14), init Vite / Tailwind / PWA.
 
+## 2026-12-01 — feat/m1-renvoi-verification
+- Fait : migration `0003` (`renouveler_jeton_auth`, EXECUTE pour `auth_user` uniquement) ; route `POST /auth/resend-verification` ; tests d'invalidation de l'ancien lien, du délai de 60 s, et de la réponse identique (code et corps) pour un email inconnu, un compte vérifié, un compte clôturé, un renvoi trop rapproché et le cas normal. Régression volontaire (fonction sans invalidation) détectée par 2 tests, puis fonction restaurée. 110 tests verts, ruff et mypy propres.
+- Décision : DEC-013 (`consomme_le` marque aussi un jeton invalidé par renvoi).
+- Reste : la note E24 / D14 de `docs/MAQUETTES.md` est à mettre à jour sur la branche frontend ; un conflit sur AVANCEMENT et JOURNAL est attendu à la fusion avec `chore/socle-frontend`.
+
 ## 2026-12-01 — chore/socle-frontend (init Vite / Tailwind / PWA)
 - Fait : squelette Vite 8 + React 19 + TypeScript 7 ; Tailwind v4 avec les tokens du doc 05 §7 (palette par défaut désactivée : aucune couleur hors charte dans le CSS généré) ; Plus Jakarta Sans auto-hébergée ; PWA (manifeste, service worker uniquement dans le build, vérifié : aucun enregistrement en dev) ; icônes 64/192/512, maskable, Apple et favicon générées depuis le SVG officiel. `typecheck` et `build` passent ; précache de 34 fichiers (399 Ko).
 - Décisions : DEC-014 (pile frontend) ; `fill` des SVG fournis passé de `#000000` à `#17243A` (couleur de la marque).
 - Constats : le logo de la maquette Figma est une version simplifiée, le SVG officiel prévaut (doc 05 §1) ; pas de capture visuelle automatique possible (Chrome système absent).
 - Reste : pousser les deux branches et ouvrir les PR, puis tranche M1 frontend.
+
+## 2026-12-01 — chore/socle-frontend (fusion de main après la PR #3)
+- Fait : `origin/main` fusionné dans la branche (pas de rebase sur un historique déjà poussé). Les conflits dans AVANCEMENT, JOURNAL et DECISIONS sont résolus en gardant les deux côtés : DEC-012, DEC-013 et DEC-014 dans l'ordre, journal chronologique, avancement mis à jour (PR #3 fusionnée).
+- Reste : tranche M1 frontend.
