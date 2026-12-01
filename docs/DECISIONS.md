@@ -67,8 +67,24 @@
 - **Alternatives écartées** : rôle owner non superutilisateur dès le local (initdb plus complexe, extensions à créer par un autre superutilisateur).
 - **Impact** : en local, les politiques `owner_access` (utilisées par les fonctions SECURITY DEFINER sous FORCE RLS) ne sont pas réellement exercées : à valider sur un environnement Scaleway de recette avant la mise en production.
 
+## DEC-012 — La maquette Figma fait foi pour l'identité visuelle (2026-12-01)
+- **Contexte** : le doc 05 et la maquette Figma divergeaient. La maquette utilise des teintes sans token (`#1F8A72`, `#566577`, `#E2E8F0`), une typographie et des rayons différents, et ne définit ni variable ni style.
+- **Choix** : la maquette est la référence. Le doc 05 et CLAUDE.md §1 sont réécrits à partir des valeurs dominantes relevées par rôle. Les écrans manquants (US-01, 02, 16, 42, 43, 47, 49, étapes 2 et 3 de la révision guidée) sont générés dans Figma en clonant les écrans existants, sans composant ni valeur nouvelle.
+- **Alternatives écartées** : corriger la maquette d'après le doc 05 ; créer une bibliothèque de composants Figma avant d'ajouter les écrans (le fichier n'en a aucune, les styles auraient divergé).
+- **Impact** : les tokens frontend viennent du doc 05 §7. `--rudder-primary-hover` est retiré (non maquetté). E24 / D14 « Recevoir un nouveau lien » supposent un endpoint de renvoi absent de M1 (DEC-006). US-44 (mention RGPD client) reste sans écran.
+
 ## DEC-013 — Renvoi de l'email de vérification et invalidation par `consomme_le` (2026-12-01)
 - **Contexte** : les écrans E24 / D14 (lien expiré) proposent « Recevoir un nouveau lien » et promettent que l'ancien lien est désactivé dès l'envoi du suivant. Or `creer_jeton_auth` (MPD) n'invalide aucun jeton précédent, et M1 n'avait pas d'endpoint de renvoi (DEC-006).
 - **Choix** : migration `0003`, fonction SECURITY DEFINER `renouveler_jeton_auth` (EXECUTE pour `auth_user` uniquement) qui, en une transaction, vérifie l'éligibilité (non supprimé, non clôturé, email non vérifié), refuse un renvoi à moins de 60 s du jeton précédent, invalide les jetons actifs du même type puis crée le nouveau. `consomme_le` sert désormais **à deux usages** : lien effectivement cliqué **ou** jeton invalidé par un renvoi. Dans les deux cas, `consommer_jeton_auth` le refuse. Route `POST /auth/resend-verification` : code 200 et corps strictement identiques dans tous les cas (anti-énumération).
 - **Alternatives écartées** : colonne `invalide_le` (évolution de table pour un seul besoin) ; supprimer les anciens jetons (perte de traçabilité) ; garder plusieurs liens valides (contredit E24 / D14).
 - **Impact** : un `consomme_le` renseigné ne prouve plus à lui seul un clic. Le délai de 60 s s'applique aussi juste après l'inscription. Aucune modification de table ni de politique RLS ; le cycle des migrations couvre `0003`.
+
+## DEC-014 — Pile du socle frontend (2026-12-01)
+- **Contexte** : l'Étape 0 frontend impose React + TypeScript + Vite + Tailwind + `vite-plugin-pwa` (CLAUDE.md §2) sans en fixer les versions ni les outils.
+- **Choix** :
+  - npm, React 19, Vite 8, TypeScript 7 (`tsc -b` en mode strict) ;
+  - Tailwind v4 : `@theme inline` alimenté par les tokens du doc 05 §7, palette par défaut désactivée ;
+  - Plus Jakarta Sans auto-hébergée via `@fontsource` ;
+  - `vite-plugin-pwa` 2 : service worker actif seulement dans le build, icônes générées depuis le SVG officiel et commitées.
+- **Alternatives écartées** : pnpm (outil de plus) ; Google Fonts en CDN (transfert d'IP à un tiers, RGPD) ; TypeScript 5.9 (la v7 fonctionne avec `tsc -b`) ; icônes générées à chaque build (dépendance `sharp` en CI, rendu non relu).
+- **Impact** : 4 vulnérabilités modérées (`minimatch` via `workbox-build`), limitées à l'outillage de build ; le seul correctif rétrograderait `vite-plugin-pwa` en v1, il n'est pas appliqué. Dexie, React Hook Form, Zod, TanStack Query et `openapi-typescript` arriveront avec les tranches qui les utilisent.

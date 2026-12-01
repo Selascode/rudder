@@ -1,0 +1,110 @@
+@import 'tailwindcss';
+
+/*
+ * Tokens Rudder : copie exacte de docs/05_Identite_Visuelle_Rudder.md §7.
+ * La maquette Figma fait foi (DEC-012) : toute évolution passe d'abord par le doc 05.
+ */
+:root {
+  /* Surfaces */
+  --rudder-bg: #F5F7F8;
+  --rudder-surface: #FFFFFF;
+  --rudder-ink: #17243A;                    /* bandeau sombre */
+  --rudder-on-ink-surface: rgb(255 255 255 / 0.06);
+  --rudder-on-ink-border: rgb(255 255 255 / 0.15);
+
+  /* Textes & icônes */
+  --rudder-text: #17243A;
+  --rudder-secondary: #657588;
+  --rudder-label: #566577;
+  --rudder-accent: #1F8A72;
+  --rudder-on-ink: #FFFFFF;
+  --rudder-on-ink-muted: rgb(255 255 255 / 0.65);
+
+  /* Bordures */
+  --rudder-border: #E2E8F0;
+  --rudder-border-control: #D8E0E6;
+  --rudder-border-focus: #43BFA2;
+
+  /* Action */
+  --rudder-primary: #43BFA2;
+  --rudder-primary-soft: #EBF8F5;
+
+  /* États */
+  --rudder-success: #16A34A;
+  --rudder-success-bg: #DCFCE7;
+  --rudder-warning: #D97706;
+  --rudder-warning-bg: #FEF3C7;
+  --rudder-warning-text: #92400E;           /* paragraphe sur fond d'alerte (AA) */
+  --rudder-error: #DC2626;
+  --rudder-error-bg: #FEE2E2;
+
+  /* Rayons */
+  --rudder-radius-pill: 999px;
+  --rudder-radius-field: 12px;
+  --rudder-radius-cta: 14px;                /* 12px sur PC */
+  --rudder-radius-list: 16px;
+  --rudder-radius-card: 20px;               /* 18px sur PC */
+}
+
+/*
+ * Exposition à Tailwind. La palette par défaut est désactivée : seules les couleurs
+ * de la charte existent (bg-primary, text-label, border-control, …).
+ */
+@theme inline {
+  --color-*: initial;
+  --font-sans: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
+
+  --color-bg: var(--rudder-bg);
+  --color-surface: var(--rudder-surface);
+  --color-ink: var(--rudder-ink);
+  --color-on-ink-surface: var(--rudder-on-ink-surface);
+  --color-on-ink-border: var(--rudder-on-ink-border);
+  --color-text: var(--rudder-text);
+  --color-secondary: var(--rudder-secondary);
+  --color-label: var(--rudder-label);
+  --color-accent: var(--rudder-accent);
+  --color-on-ink: var(--rudder-on-ink);
+  --color-on-ink-muted: var(--rudder-on-ink-muted);
+  --color-border: var(--rudder-border);
+  --color-border-control: var(--rudder-border-control);
+  --color-border-focus: var(--rudder-border-focus);
+  --color-primary: var(--rudder-primary);
+  --color-primary-soft: var(--rudder-primary-soft);
+  --color-success: var(--rudder-success);
+  --color-success-bg: var(--rudder-success-bg);
+  --color-warning: var(--rudder-warning);
+  --color-warning-bg: var(--rudder-warning-bg);
+  --color-warning-text: var(--rudder-warning-text);
+  --color-error: var(--rudder-error);
+  --color-error-bg: var(--rudder-error-bg);
+
+  --radius-pill: var(--rudder-radius-pill);
+  --radius-field: var(--rudder-radius-field);
+  --radius-cta: var(--rudder-radius-cta);
+  --radius-list: var(--rudder-radius-list);
+  --radius-card: var(--rudder-radius-card);
+
+  /* Échelle typographique mobile du doc 05 §4 (rôles) */
+  --text-ecran: 26px;
+  --text-carte: 22px;
+  --text-section: 18px;
+  --text-cta: 16px;
+  --text-corps: 14px;
+  --text-libelle: 13px;
+  --text-meta: 12px;
+  --text-surtitre: 11px;
+}
+
+@layer base {
+  html {
+    background-color: var(--rudder-bg);
+    color: var(--rudder-text);
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    min-height: 100dvh;
+    font-weight: 500; /* la maquette n'utilise pas le 400 */
+  }
+}

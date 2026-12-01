@@ -16,7 +16,33 @@
 - Fait : pile Docker relancée avec le nouveau compose (api healthy, `/health` 200) ; `pytest` complet 107/107 (dont 45 M1 et cycle des migrations couvrant `0002`), `ruff check` et `mypy` propres ; section « Mémoire du projet » restaurée dans CLAUDE.md (identique à la version perdue).
 - Reste : PR `feat/m1-auth`, puis Étape 0 frontend.
 
+## 2026-12-01 — chore/socle-frontend (ménage + inventaire Figma)
+- Fait : PR #2 vérifiée dans `main` ; branches `backup/feat-m1-auth-avant-rebase` (`-D` autorisé : commits pré-rebase, contenu présent dans `main` d'après `git cherry` et `diff`) et `feat/m1-auth` supprimées ; logos `assests/` → `assets/` en `git mv` ; `docs/MAQUETTES.md` : 42 écrans finaux (30 mobiles, 12 PC, gabarit D00 exclu) rattachés aux US, modules et étapes, 6 frames à part (gabarit, variantes).
+- Constats : Figma sans aucune variable ni style (valeurs en dur) ; logos PNG alors que le doc 05 demande du SVG ; 4 US V1 Must sans écran (US-16, US-44, US-45, US-47) ; écrans sans US (gestion des accès, tableau de bord, planning).
+- Reste : arbitrage des écarts de tokens, puis init Vite / Tailwind / PWA.
+
+## 2026-12-01 — chore/socle-frontend (maquette = vérité, écrans manquants)
+- Fait : 21 écrans générés dans Figma en clonant les écrans existants. Ils couvrent l'authentification (E23–E26, D13–D16), le consentement à la dictée et son refus (E27, E28, D17, D18), la confidentialité (E29, D19), le devis sans dictée (E30, D20), les étapes 2 et 3 de la révision guidée, et le back-office B01–B03 sur la page `05 Back-office`. Vérifiés par capture et par contrôle structurel (Plus Jakarta Sans partout, aucune image raster). Doc 05 réécrit d'après les valeurs relevées par rôle ; CLAUDE.md §1 et MAQUETTES.md mis à jour.
+- Décision : DEC-012 (la maquette fait foi).
+- Constats : le fichier Figma n'a ni composant ni bibliothèque utilisable (bibliothèque d'équipe vide) ; textes alignés sur le backend M1 (mot de passe de 10 caractères minimum, liens valables 24 h et 1 h, sessions révoquées) et sur le MPD (statuts ACTIF / SUSPENDU / CLOTURE, acteurs du journal).
+- Reste : US-44 (mention RGPD client), endpoint de renvoi de l'email de vérification, puis init Vite / Tailwind / PWA.
+
+## 2026-12-01 — chore/socle-frontend (US-44 dans la maquette)
+- Fait : doc 05 commité ; E12, E13 et D05 complétés pour US-44 (paragraphe « Données personnelles » dans le PDF : responsable, finalité, hébergement UE, conservation, droits, contact, CNIL ; encart « Information RGPD incluse » à l'envoi). Le champ « Message » est raccourci pour garder la mise en page.
+- Décision : l'avatar « CL » de D10 est conservé tel quel, à la demande du porteur de projet.
+- Reste : endpoint de renvoi de l'email de vérification (E24 / D14), init Vite / Tailwind / PWA.
+
 ## 2026-12-01 — feat/m1-renvoi-verification
 - Fait : migration `0003` (`renouveler_jeton_auth`, EXECUTE pour `auth_user` uniquement) ; route `POST /auth/resend-verification` ; tests d'invalidation de l'ancien lien, du délai de 60 s, et de la réponse identique (code et corps) pour un email inconnu, un compte vérifié, un compte clôturé, un renvoi trop rapproché et le cas normal. Régression volontaire (fonction sans invalidation) détectée par 2 tests, puis fonction restaurée. 110 tests verts, ruff et mypy propres.
 - Décision : DEC-013 (`consomme_le` marque aussi un jeton invalidé par renvoi).
 - Reste : la note E24 / D14 de `docs/MAQUETTES.md` est à mettre à jour sur la branche frontend ; un conflit sur AVANCEMENT et JOURNAL est attendu à la fusion avec `chore/socle-frontend`.
+
+## 2026-12-01 — chore/socle-frontend (init Vite / Tailwind / PWA)
+- Fait : squelette Vite 8 + React 19 + TypeScript 7 ; Tailwind v4 avec les tokens du doc 05 §7 (palette par défaut désactivée : aucune couleur hors charte dans le CSS généré) ; Plus Jakarta Sans auto-hébergée ; PWA (manifeste, service worker uniquement dans le build, vérifié : aucun enregistrement en dev) ; icônes 64/192/512, maskable, Apple et favicon générées depuis le SVG officiel. `typecheck` et `build` passent ; précache de 34 fichiers (399 Ko).
+- Décisions : DEC-014 (pile frontend) ; `fill` des SVG fournis passé de `#000000` à `#17243A` (couleur de la marque).
+- Constats : le logo de la maquette Figma est une version simplifiée, le SVG officiel prévaut (doc 05 §1) ; pas de capture visuelle automatique possible (Chrome système absent).
+- Reste : pousser les deux branches et ouvrir les PR, puis tranche M1 frontend.
+
+## 2026-12-01 — chore/socle-frontend (fusion de main après la PR #3)
+- Fait : `origin/main` fusionné dans la branche (pas de rebase sur un historique déjà poussé). Les conflits dans AVANCEMENT, JOURNAL et DECISIONS sont résolus en gardant les deux côtés : DEC-012, DEC-013 et DEC-014 dans l'ordre, journal chronologique, avancement mis à jour (PR #3 fusionnée).
+- Reste : tranche M1 frontend.

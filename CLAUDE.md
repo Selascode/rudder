@@ -2,13 +2,16 @@
 
 ## 1. Identité & Charte visuelle
 - **Application** : Rudder — SaaS B2B de devis vocaux pour artisans du BTP (PWA mobile-first utilisable sur chantier, forte lisibilité en plein soleil).
-- **Palette HEX** :
-  - Fond : `#F5F7F8`
-  - Texte principal : `#17243A`
-  - Secondaire (sous-titres, bordures, icônes inactives) : `#657588`
-  - Action / Primaire (micro vocal, CTA « Créer le devis ») : `#43BFA2`
+- **Source de vérité visuelle** : la maquette Figma « Rudder — design » (`yhXvT4BzlttUzGPy5EVoo4`), traduite en tokens dans `docs/05_Identite_Visuelle_Rudder.md` (DEC-012) ; inventaire des écrans dans `docs/MAQUETTES.md`.
+- **Palette HEX** (extrait, détail et tokens dans le doc 05) :
+  - Fond : `#F5F7F8` | Surface : `#FFFFFF` | Bandeau sombre (en-têtes, barre latérale) : `#17243A`
+  - Texte principal : `#17243A` | Secondaire : `#657588` | Libellés forts : `#566577`
+  - Accent (icônes, liens, badges) : `#1F8A72`
+  - Bordures : structure `#E2E8F0` | contrôles `#D8E0E6`
+  - Action / Primaire (micro vocal, CTA) : `#43BFA2` (texte `#17243A`, jamais blanc) | fond doux `#EBF8F5`
   - États devis : Succès `#16A34A` | Alerte prix à vérifier `#D97706` | Erreur `#DC2626`
-- **Logos** : `frontend/public/assets/logo-rudder-full.png` et `logo-rudder-icon.png`.
+- **Typographie** : Plus Jakarta Sans, graisses 500 à 800.
+- **Logos** (`frontend/public/assets/`) : sources officielles `logo-rudder-full.svg` et `logo-rudder-icon.svg` (bleu nuit `#17243A`), déclinaisons `logo-rudder-full.png` / `logo-rudder-icon.png` ; icônes PWA générées depuis le SVG (`pwa-64x64.png`, `pwa-192x192.png`, `pwa-512x512.png`, `maskable-icon-512x512.png`, `apple-touch-icon-180x180.png`, `favicon.ico`).
 
 ## 2. Stack technique imposée
 - **Frontend (`frontend/`)** : React + TypeScript + Vite (`vite-plugin-pwa`) + Tailwind CSS + Dexie.js (IndexedDB hors-ligne) + React Hook Form / Zod + TanStack Query + `openapi-typescript`.
