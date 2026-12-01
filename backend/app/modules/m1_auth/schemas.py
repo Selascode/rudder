@@ -90,6 +90,10 @@ class ForgotPasswordRequest(_Requete):
     email: Email
 
 
+class ResendVerificationRequest(_Requete):
+    email: Email
+
+
 class ResetPasswordRequest(_Requete):
     token: Token
     nouveau_mot_de_passe: NouveauMotDePasse

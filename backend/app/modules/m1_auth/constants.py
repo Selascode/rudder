@@ -15,6 +15,9 @@ JETON_REINITIALISATION_MDP = "REINITIALISATION_MDP"
 VERIFICATION_EMAIL_DUREE = timedelta(hours=24)
 REINITIALISATION_MDP_DUREE = timedelta(hours=1)
 
+# Renvoi de l'email de vérification (E24 / D14) : délai minimal entre deux jetons (anti-abus).
+RENVOI_VERIFICATION_DELAI_MIN = timedelta(seconds=60)
+
 # Refresh token : cookie HttpOnly limité au préfixe /auth (jamais envoyé à l'API métier).
 REFRESH_COOKIE_NAME = "rudder_refresh"
 REFRESH_COOKIE_PATH = "/auth"
