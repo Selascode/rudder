@@ -52,6 +52,11 @@ exclude = ["alembic/sql/"]
 explicit_package_bases = true
 warn_unreachable = true
 
+# asyncpg ne publie pas de stubs : utilisé directement dans les seuls tests de migrations.
+[[tool.mypy.overrides]]
+module = ["asyncpg", "asyncpg.*"]
+ignore_missing_imports = true
+
 [tool.pydantic-mypy]
 init_forbid_extra = true
 init_typed = true
