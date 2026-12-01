@@ -15,3 +15,8 @@
 ## 2026-12-01 — feat/m1-auth (validation)
 - Fait : pile Docker relancée avec le nouveau compose (api healthy, `/health` 200) ; `pytest` complet 107/107 (dont 45 M1 et cycle des migrations couvrant `0002`), `ruff check` et `mypy` propres ; section « Mémoire du projet » restaurée dans CLAUDE.md (identique à la version perdue).
 - Reste : PR `feat/m1-auth`, puis Étape 0 frontend.
+
+## 2026-12-01 — chore/socle-frontend (ménage + inventaire Figma)
+- Fait : PR #2 vérifiée dans `main` ; branches `backup/feat-m1-auth-avant-rebase` (`-D` autorisé : commits pré-rebase, contenu présent dans `main` d'après `git cherry` et `diff`) et `feat/m1-auth` supprimées ; logos `assests/` → `assets/` en `git mv` ; `docs/MAQUETTES.md` : 42 écrans finaux (30 mobiles, 12 PC, gabarit D00 exclu) rattachés aux US, modules et étapes, 6 frames à part (gabarit, variantes).
+- Constats : Figma sans aucune variable ni style (valeurs en dur) ; logos PNG alors que le doc 05 demande du SVG ; 4 US V1 Must sans écran (US-16, US-44, US-45, US-47) ; écrans sans US (gestion des accès, tableau de bord, planning).
+- Reste : arbitrage des écarts de tokens, puis init Vite / Tailwind / PWA.
