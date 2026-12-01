@@ -76,13 +76,36 @@ services:
     build: ./backend
     image: rudder-api:local
     restart: unless-stopped
+    # Secrets : lus depuis .env, jamais écrits ici (`:?` = obligatoire et non vide ;
+    # `?` = obligatoire mais peut être vide, ex. SMTP sans authentification vers Mailpit).
     environment:
+      APP_ENV: ${APP_ENV:-development}
+      APP_NAME: ${APP_NAME:-Rudder}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      # --- PostgreSQL (RG_06) : app_user et auth_user uniquement ---
       DATABASE_URL_APP: postgresql+asyncpg://app_user:${POSTGRES_APP_PASSWORD}@db:5432/${POSTGRES_DB:-rudder}
       DATABASE_URL_AUTH: postgresql+asyncpg://auth_user:${POSTGRES_AUTH_PASSWORD}@db:5432/${POSTGRES_DB:-rudder}
+      # --- M1 : jetons et consentements ---
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?définir JWT_SECRET_KEY dans .env}
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
+      JWT_ACCESS_TOKEN_EXPIRE_MINUTES: ${JWT_ACCESS_TOKEN_EXPIRE_MINUTES:-15}
+      JWT_REFRESH_TOKEN_EXPIRE_DAYS: ${JWT_REFRESH_TOKEN_EXPIRE_DAYS:-30}
+      REFRESH_COOKIE_SECURE: ${REFRESH_COOKIE_SECURE:-false}
+      IP_HASH_PEPPER: ${IP_HASH_PEPPER:?définir IP_HASH_PEPPER dans .env}
+      # --- M1 : emails (Mailpit joint par le réseau Docker, port interne fixe) ---
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_USER: ${SMTP_USER?définir SMTP_USER dans .env (vide = sans authentification)}
+      SMTP_PASSWORD: ${SMTP_PASSWORD?définir SMTP_PASSWORD dans .env (vide = sans authentification)}
+      MAIL_FROM_EMAIL: ${MAIL_FROM_EMAIL:-no-reply@rudder.local}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Rudder}
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
     depends_on:
       db:
+        condition: service_healthy
+      mailpit:
         condition: service_healthy
 
 volumes:

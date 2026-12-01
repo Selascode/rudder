@@ -1,46 +1,55 @@
-# CLAUDE.md — Règles permanentes du projet [Rudder]
+# CLAUDE.md — Règles permanentes du projet Rudder
 
-## 1. Identité & Charte visuelle (FIGÉE)
-- **Nom de l'application** : Rudder (`RUDDER`)
-- **Logo** : Gouvernail bleu nuit + séparateur vertical + logotype `RUDDER` (`frontend/public/assets/logo-rudder-full.svg` et `logo-rudder-icon.svg`).
-- **Cible** : Artisans du BTP (PWA mobile-first, forte lisibilité plein soleil sur chantier, cibles tactiles >= 48px).
-- **Couleurs** :
-  - Fond principal : `#F5F7F8` | Cartes/Surfaces : `#FFFFFF`
+## 1. Identité & Charte visuelle
+- **Application** : Rudder — SaaS B2B de devis vocaux pour artisans du BTP (PWA mobile-first utilisable sur chantier, forte lisibilité en plein soleil).
+- **Palette HEX** :
+  - Fond : `#F5F7F8`
   - Texte principal : `#17243A`
   - Secondaire (sous-titres, bordures, icônes inactives) : `#657588`
-  - Action / Primaire (micro, CTA) : `#43BFA2` (hover `#35A88D`) — **OBLIGATOIRE : texte `#17243A` sur fond `#43BFA2` pour le contraste plein soleil, jamais de blanc**.
-  - États fixes (devis) : Succès `#16A34A`, Alerte prix à vérifier `#D97706`, Erreur `#DC2626`.
-- **Typographie** : `Plus Jakarta Sans` (fallback `Inter`), `tabular-nums` obligatoire sur tous les montants.
-
+  - Action / Primaire (micro vocal, CTA « Créer le devis ») : `#43BFA2`
+  - États devis : Succès `#16A34A` | Alerte prix à vérifier `#D97706` | Erreur `#DC2626`
+- **Logos** : `frontend/public/assets/logo-rudder-full.png` et `logo-rudder-icon.png`.
 
 ## 2. Stack technique imposée
 - **Frontend (`frontend/`)** : React + TypeScript + Vite (`vite-plugin-pwa`) + Tailwind CSS + Dexie.js (IndexedDB hors-ligne) + React Hook Form / Zod + TanStack Query + `openapi-typescript`.
 - **Backend (`backend/`)** : Python 3.12 + FastAPI + SQLAlchemy (async) + `asyncpg` + Alembic + WeasyPrint (PDF) + Pytest + Argon2 (`pwdlib`) + JWT.
-- **Infrastructure locale (`docker-compose.yml`)** : PostgreSQL 15+ (`FORCE RLS`), MinIO (simulation S3 UE), Mailpit (simulation Scaleway TEM).
+- **Infrastructure locale (`docker-compose.yml`)** : PostgreSQL 16 (`FORCE RLS`), MinIO (simulation S3 UE), Mailpit (simulation Scaleway TEM). Déploiement cible : Scaleway France (UE).
 
 ## 3. Architecture : Monolithe modulaire strict
 Le backend est découpé dans `backend/app/modules/` :
-- `m1_auth` : Comptes, JWT, profil entreprise, consentement RGPD (US-42), clôture.
-- `m2_ia` : Capture vocale/écrite idempotente (`idempotency_key`), file PostgreSQL (`ix_demande_queue`), Worker Whisper + LLM UE.
+- `m1_auth` : Inscription, connexion JWT, jetons, profil entreprise, consentement RGPD (US-42), clôture/anonymisation.
+- `m2_ia` : Capture vocale/écrite hors-ligne idempotente (`idempotency_key`), file PostgreSQL (`ix_demande_queue`), Worker Whisper + LLM UE.
 - `m3_catalogue` : Prestations, unités, import CSV, alias vocaux.
-- `m4_clients` : Fiches clients, chantiers, photos/notes.
+- `m4_clients` : Fiches clients, chantiers, photos et notes.
 - `m5_devis` : Cycle de vie, moteur de calcul HT/TVA/TTC, validation, numérotation, versions.
 - `m6_documents` : Génération PDF figé sur S3, envoi email, lien public `/public/devis/{token}`.
 - `m7_backoffice` : Onboarding pilotes, abonnements manuels (`ACTIF`/`SUSPENDU`), métriques agrégées sans contenu métier.
 - `m8_jobs` : Purge RGPD audios/transcriptions (≤ 7 jours), rattrapage de file.
 
-**Règle d'isolation** : un module ne doit JAMAIS écrire directement dans les tables SQL d'un autre module. Il passe par les services/contrats exposés par le module propriétaire.
+**Isolation des modules** : un module ne doit JAMAIS écrire directement dans les tables SQL d'un autre module. Il passe uniquement par les services/contrats exposés par le module propriétaire.
 
 ## 4. Les 7 Règles de Gestion INVIOLABLES
 - **RG_01 (Validation humaine)** : Aucun devis n'est validé ou envoyé automatiquement par l'IA. L'artisan valide explicitement.
-- **RG_02 (Zéro prix inventé)** : L'IA ne doit JAMAIS inventer de prix unitaire. Si une prestation n'est pas dans le catalogue de l'artisan, le prix reste `None` (« à renseigner »).
-- **RG_03 (Calculs déterministes)** : Tous les calculs HT, TVA et TTC se font exclusivement en Python avec `decimal.Decimal` (arrondi `ROUND_HALF_UP` au centime). Jamais de `float`, jamais de calcul confié au LLM ou au frontend.
-- **RG_04 (Numérotation sans trou)** : La numérotation des devis validés est continue, séquentielle par entreprise, sans trou ni réutilisation.
-- **RG_05 (Immuabilité)** : Un devis validé ne se modifie pas en place ; toute modification crée une nouvelle version liée.
-- **RG_06 (Isolation multi-tenant)** : Toutes les tables métier portent `entreprise_id` + `ENABLE ROW LEVEL SECURITY` + `FORCE ROW LEVEL SECURITY`. Chaque transaction applicative injecte `SET LOCAL app.current_entreprise_id` (via `set_config(..., true)`). Rôles séparés : `owner` (migrations Alembic uniquement), `auth_user` (login/lien public), `app_user` (API/Worker), `backoffice_user` (M7/M8).
-- **RG_07 (Mentions légales)** : Les mentions obligatoires B2B/B2C sont codées en dur dans les templates HTML/PDF, jamais générées librement par l'IA.
+- **RG_02 (Zéro prix inventé)** : L'IA ne doit JAMAIS inventer de prix unitaire. Si absent du catalogue/alias, le prix reste `None` (`prix_a_renseigner`).
+- **RG_03 (Calculs déterministes)** : Tous les calculs HT, TVA et TTC se font exclusivement en Python avec `decimal.Decimal` (`ROUND_HALF_UP` au centime). Jamais de `float`, jamais de calcul confié au LLM ou au frontend.
+- **RG_04 (Numérotation sans trou)** : La numérotation des devis validés (`valider_devis()`) est continue, séquentielle par entreprise, sans trou ni réutilisation.
+- **RG_05 (Immuabilité)** : Un devis validé/envoyé ne se modifie jamais en place ; toute modification crée une nouvelle version liée (`creer_nouvelle_version()`).
+- **RG_06 (Isolation multi-tenant)** : Tables métier avec `entreprise_id` + `ENABLE` & `FORCE ROW LEVEL SECURITY`. Chaque transaction `app_user` injecte le contexte local (`set_config('app.entreprise_id' / 'app.utilisateur_id', ..., true)` conformément au MPD et aux migrations Alembic). Rôles strictement séparés : `rudder_owner` (Alembic uniquement), `auth_user` (login/lien public), `app_user` (API/Worker), `backoffice_user` (M7/M8, conteneur isolé).
+- **RG_07 (Mentions légales)** : Mentions obligatoires B2B/B2C codées en dur dans les templates HTML/PDF, jamais générées librement par l'IA.
 
-## 5. Règles de travail
-- Toujours proposer un plan court avant de modifier plus de 2 fichiers.
-- Écrire des tests `pytest` systématiques sur les calculs financiers, les transitions d'états et l'isolation RLS entre deux entreprises.
-- Ne jamais commiter de secrets (`.env` ignoré, utiliser `.env.example`).
+## 5. Documentation de référence (à lire uniquement à la demande)
+Ne charge pas tout le dossier `docs/` d'office. Lis uniquement le fichier requis pour la tâche en cours :
+- `docs/02_MPD_Base_De_Donnees.sql` : Schéma initial FIGÉ (tables, rôles, triggers, fonctions, politiques RLS), appliqué par la migration `0001`. **Ne jamais le modifier.**
+- `backend/alembic/versions/` : **source de vérité vivante du schéma**. Toute évolution (table, fonction, GRANT, RLS) passe par une migration `0002+`, jamais par une édition du MPD ; lire le MPD **puis** les migrations postérieures à `0001`.
+- `docs/01_User_Stories_V1.md`, `docs/03_Architecture_et_Stack.md`, `docs/04_Diagrammes_Flux.md`, `docs/05_Identite_Visuelle_Rudder.md`, `docs/06_Conformite_Legale_RGPD.md`.
+
+## 6. Règles de travail & Traçabilité
+- **Plan avant action** : Toujours proposer un plan court (fichiers touchés, arbitrages) avant de modifier plus de 2 fichiers.
+- **Tests obligatoires** : Écrire et faire passer les tests `pytest` sur les calculs financiers, transitions d'états et isolation RLS entre 2 entreprises.
+- **Journal des décisions (`docs/DECISIONS.md`)** : À chaque choix technique structurant non spécifié dans `docs/` (bibliothèque, schéma, contournement de bug, arbitrage d'API), ajouter une entrée courte (5 lignes max : Contexte, Choix, Alternatives écartées, Impact).
+- **Git & Secrets** : Ne jamais commiter `.env` ou de secrets. Commits atomiques au format Conventional Commits scopés par module (`feat(m1-auth): ...`).
+
+## Mémoire du projet (obligatoire)
+- En début de session : lire docs/AVANCEMENT.md et les 3 dernières entrées de docs/JOURNAL.md, puis résumer où on en est avant toute action.
+- En fin de tâche (avant la PR) : mettre à jour docs/AVANCEMENT.md et ajouter une entrée datée dans docs/JOURNAL.md, dans le même commit que le code.
+- Toute décision technique ou métier non triviale est consignée (journal ou fichier de décisions).

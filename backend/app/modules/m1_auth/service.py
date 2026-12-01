@@ -1,0 +1,317 @@
+"""Logique métier du module m1_auth.
+
+Règles de transaction :
+  * les parcours publics ouvrent eux-mêmes leurs transactions ``auth_user`` (COMMIT avant
+    le retour : le jeton créé est visible dès que le client reçoit la réponse) ;
+  * les parcours authentifiés reçoivent une session ``app_user`` déjà porteuse du
+    contexte tenant (``get_tenant_db``) et ne la commit jamais (cf. database.py).
+
+Les erreurs métier sont levées en ``HTTPException`` (messages génériques, sans fuite
+d'information sur l'existence d'un compte).
+"""
+
+import logging
+from collections.abc import Mapping
+from datetime import timedelta
+from typing import Any
+from uuid import UUID
+
+from fastapi import HTTPException, status
+from sqlalchemy import RowMapping
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import get_settings
+from app.core.database import TenantContext, auth_transaction, tenant_transaction
+from app.core.security import (
+    DUMMY_PASSWORD_HASH,
+    create_access_token,
+    generate_token,
+    hash_ip,
+    hash_password,
+    sha256_hex,
+    verify_password,
+)
+from app.modules.m1_auth import repository as repo
+from app.modules.m1_auth.constants import (
+    CGU_VERSION,
+    JETON_REINITIALISATION_MDP,
+    JETON_VERIFICATION_EMAIL,
+    POLITIQUE_CONFIDENTIALITE_VERSION,
+    REINITIALISATION_MDP_DUREE,
+    ROLE_PROPRIETAIRE,
+    STATUT_CLOTURE,
+    USER_AGENT_MAX_LENGTH,
+    VERIFICATION_EMAIL_DUREE,
+)
+from app.modules.m1_auth.schemas import (
+    ConsentementCreate,
+    EntrepriseOut,
+    EntrepriseUpdate,
+    LoginRequest,
+    MeOut,
+    RegisterRequest,
+    UtilisateurOut,
+)
+
+logger = logging.getLogger(__name__)
+
+
+def _refresh_duree() -> timedelta:
+    return timedelta(days=get_settings().JWT_REFRESH_TOKEN_EXPIRE_DAYS)
+
+
+def _http(code: int, detail: str, *, bearer: bool = False) -> HTTPException:
+    return HTTPException(
+        status_code=code,
+        detail=detail,
+        headers={"WWW-Authenticate": "Bearer"} if bearer else None,
+    )
+
+
+def normaliser_user_agent(user_agent: str | None) -> str | None:
+    return user_agent[:USER_AGENT_MAX_LENGTH] if user_agent else None
+
+
+# ---------------------------------------------------------------------------
+# Inscription & vérification email (US-01)
+# ---------------------------------------------------------------------------
+
+
+async def _enregistrer_consentements_initiaux(
+    entreprise_id: UUID, utilisateur_id: UUID, ip: str | None, user_agent: str | None
+) -> None:
+    """CGU + politique de confidentialité, sous ``app_user`` avec contexte tenant (US-42)."""
+    ip_hash = hash_ip(ip)
+    async with tenant_transaction(entreprise_id, utilisateur_id) as s:
+        for type_consentement, version in (
+            ("CGU", CGU_VERSION),
+            ("POLITIQUE_CONFIDENTIALITE", POLITIQUE_CONFIDENTIALITE_VERSION),
+        ):
+            await repo.inserer_consentement(
+                s, entreprise_id, utilisateur_id, type_consentement, version, ip_hash, user_agent
+            )
+
+
+async def register(data: RegisterRequest, *, ip: str | None, user_agent: str | None) -> str:
+    """Crée compte + entreprise + jeton de vérification + consentements.
+
+    Retourne le jeton BRUT de vérification (à envoyer par email, jamais stocké ni journalisé).
+    """
+    password_hash = await hash_password(data.password)
+    raw_token = generate_token()
+    ua = normaliser_user_agent(user_agent)
+
+    try:
+        async with auth_transaction() as s:
+            entreprise_id, utilisateur_id = await repo.creer_compte(
+                s, data.email, password_hash, data.nom, data.prenom
+            )
+            await repo.creer_jeton_auth(
+                s,
+                utilisateur_id,
+                JETON_VERIFICATION_EMAIL,
+                sha256_hex(raw_token),
+                VERIFICATION_EMAIL_DUREE,
+            )
+    except IntegrityError as exc:
+        if repo.sqlstate(exc) == repo.UNIQUE_VIOLATION:
+            raise _http(status.HTTP_409_CONFLICT, "Un compte existe déjà pour cet email") from None
+        raise
+
+    # Transaction distincte (autre rôle). En cas d'échec, on retente une fois puis on
+    # journalise : le compte existe, les consentements pourront être (re)postés via
+    # POST /consentements après connexion.
+    for tentative in (1, 2):
+        try:
+            await _enregistrer_consentements_initiaux(entreprise_id, utilisateur_id, ip, ua)
+            break
+        except Exception:
+            logger.exception(
+                "Consentements initiaux non enregistrés (tentative %d) utilisateur=%s",
+                tentative,
+                utilisateur_id,
+            )
+    return raw_token
+
+
+async def verify_email(token: str) -> None:
+    try:
+        async with auth_transaction() as s:
+            await repo.consommer_jeton_auth(s, sha256_hex(token), JETON_VERIFICATION_EMAIL)
+    except IntegrityError as exc:
+        if repo.sqlstate(exc) == repo.CHECK_VIOLATION:
+            raise _http(status.HTTP_400_BAD_REQUEST, "Lien expiré ou invalide") from None
+        raise
+
+
+# ---------------------------------------------------------------------------
+# Connexion, refresh, déconnexion (US-02)
+# ---------------------------------------------------------------------------
+
+
+async def login(data: LoginRequest) -> tuple[str, int, str]:
+    """Retourne ``(access_token, expires_in, refresh_token_brut)``."""
+    async with auth_transaction() as s:
+        user = await repo.utilisateur_par_email(s, data.email)
+
+    # Toujours un hash Argon2 vérifié, même pour un email inconnu (temps de réponse constant).
+    password_ok = await verify_password(
+        data.password, user["password_hash"] if user else DUMMY_PASSWORD_HASH
+    )
+    if user is None or not password_ok:
+        raise _http(status.HTTP_401_UNAUTHORIZED, "Identifiants invalides", bearer=True)
+    # États vérifiés APRÈS le mot de passe : ils ne sont révélés qu'au titulaire du compte.
+    if not user["email_verifie"]:
+        raise _http(status.HTTP_403_FORBIDDEN, "Adresse email non vérifiée")
+    if user["statut_abonnement"] == STATUT_CLOTURE:
+        raise _http(status.HTTP_403_FORBIDDEN, "Compte clôturé")
+
+    refresh_token = generate_token()
+    async with auth_transaction() as s:
+        await repo.creer_session(s, user["id"], sha256_hex(refresh_token), _refresh_duree())
+
+    access_token, expires_in = create_access_token(user["id"], user["entreprise_id"], user["role"])
+    return access_token, expires_in, refresh_token
+
+
+async def refresh(refresh_token: str | None) -> tuple[str, int, str]:
+    """Rotation du refresh token : l'ancien est invalidé, un nouveau est émis."""
+    if not refresh_token:
+        raise _http(status.HTTP_401_UNAUTHORIZED, "Session invalide ou expirée", bearer=True)
+
+    nouveau = generate_token()
+    async with auth_transaction() as s:
+        session = await repo.rotater_session(
+            s, sha256_hex(refresh_token), sha256_hex(nouveau), _refresh_duree()
+        )
+    if session is None:
+        raise _http(status.HTTP_401_UNAUTHORIZED, "Session invalide ou expirée", bearer=True)
+
+    access_token, expires_in = create_access_token(
+        session["utilisateur_id"], session["entreprise_id"], session["role"]
+    )
+    return access_token, expires_in, nouveau
+
+
+async def logout(refresh_token: str | None) -> None:
+    """Révocation idempotente : aucune erreur si la session est absente ou inconnue."""
+    if not refresh_token:
+        return
+    async with auth_transaction() as s:
+        await repo.revoquer_session(s, sha256_hex(refresh_token))
+
+
+# ---------------------------------------------------------------------------
+# Mot de passe oublié (US-02)
+# ---------------------------------------------------------------------------
+
+
+async def forgot_password(email: str) -> str | None:
+    """Retourne le jeton BRUT de réinitialisation, ou ``None`` si aucun compte actif.
+
+    L'appelant répond identiquement dans les deux cas (anti-énumération).
+    """
+    async with auth_transaction() as s:
+        user = await repo.utilisateur_par_email(s, email)
+        if user is None or user["statut_abonnement"] == STATUT_CLOTURE:
+            return None
+        raw_token = generate_token()
+        await repo.creer_jeton_auth(
+            s,
+            user["id"],
+            JETON_REINITIALISATION_MDP,
+            sha256_hex(raw_token),
+            REINITIALISATION_MDP_DUREE,
+        )
+    return raw_token
+
+
+async def reset_password(token: str, nouveau_mot_de_passe: str) -> None:
+    # Le mot de passe est déjà validé par Pydantic AVANT d'arriver ici : un mot de passe
+    # trop court ne « brûle » donc jamais le jeton.
+    password_hash = await hash_password(nouveau_mot_de_passe)
+    try:
+        async with auth_transaction() as s:
+            utilisateur_id = await repo.consommer_jeton_auth(
+                s, sha256_hex(token), JETON_REINITIALISATION_MDP, password_hash
+            )
+            # Un nouveau mot de passe coupe toutes les sessions existantes.
+            await repo.revoquer_sessions_utilisateur(s, utilisateur_id)
+    except IntegrityError as exc:
+        if repo.sqlstate(exc) == repo.CHECK_VIOLATION:
+            raise _http(status.HTTP_400_BAD_REQUEST, "Lien expiré ou invalide") from None
+        raise
+
+
+# ---------------------------------------------------------------------------
+# Profil (app_user + FORCE RLS)
+# ---------------------------------------------------------------------------
+
+
+async def get_me(s: AsyncSession, ctx: TenantContext) -> MeOut:
+    utilisateur = await repo.lire_utilisateur(s, ctx.utilisateur_id)
+    entreprise = await repo.lire_entreprise(s, ctx.entreprise_id)
+    if utilisateur is None or entreprise is None:
+        # JWT valide mais compte introuvable sous RLS (ex. compte supprimé) : fail-closed.
+        raise _http(status.HTTP_401_UNAUTHORIZED, "Authentification requise", bearer=True)
+    return MeOut(
+        utilisateur=UtilisateurOut.model_validate(utilisateur),
+        entreprise=EntrepriseOut.model_validate(entreprise),
+    )
+
+
+async def update_entreprise(
+    s: AsyncSession, ctx: TenantContext, data: EntrepriseUpdate
+) -> EntrepriseOut:
+    if ctx.role != ROLE_PROPRIETAIRE:
+        raise _http(status.HTTP_403_FORBIDDEN, "Réservé au propriétaire de l'entreprise")
+
+    champs: Mapping[str, Any] = data.model_dump(exclude_unset=True)
+    if not champs:
+        row = await repo.lire_entreprise(s, ctx.entreprise_id)
+    else:
+        try:
+            row = await repo.modifier_entreprise(s, ctx.entreprise_id, champs)
+        except IntegrityError as exc:
+            state = repo.sqlstate(exc)
+            if state == repo.UNIQUE_VIOLATION:
+                raise _http(status.HTTP_409_CONFLICT, "Ce SIRET est déjà utilisé") from None
+            if state == repo.CHECK_VIOLATION and "ck_entreprise_franchise" in str(exc.orig):
+                raise _http(
+                    status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    "Le régime FRANCHISE_BASE exclut un taux de TVA non nul "
+                    "et un numéro de TVA intracommunautaire",
+                ) from None
+            raise
+    if row is None:
+        raise _http(status.HTTP_404_NOT_FOUND, "Entreprise introuvable")
+    return EntrepriseOut.model_validate(row)
+
+
+# ---------------------------------------------------------------------------
+# Consentements RGPD (US-42)
+# ---------------------------------------------------------------------------
+
+
+async def lister_consentements(s: AsyncSession, ctx: TenantContext) -> list[RowMapping]:
+    return await repo.lister_consentements(s, ctx.utilisateur_id)
+
+
+async def enregistrer_consentement(
+    s: AsyncSession,
+    ctx: TenantContext,
+    data: ConsentementCreate,
+    *,
+    ip: str | None,
+    user_agent: str | None,
+) -> RowMapping:
+    return await repo.inserer_consentement(
+        s,
+        ctx.entreprise_id,
+        ctx.utilisateur_id,
+        data.type_consentement,
+        data.version_document,
+        hash_ip(ip),
+        normaliser_user_agent(user_agent),
+    )

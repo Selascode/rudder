@@ -1,0 +1,29 @@
+"""Constantes du module m1_auth."""
+
+from datetime import timedelta
+
+# Versions des documents légaux acceptés à l'inscription (preuve de consentement, US-42).
+# À incrémenter à chaque nouvelle version publiée des CGU / de la politique de confidentialité.
+CGU_VERSION = "2026-11"
+POLITIQUE_CONFIDENTIALITE_VERSION = "2026-11"
+
+# Types de jetons à usage unique (CHECK ck_jeton_type du MPD).
+JETON_VERIFICATION_EMAIL = "VERIFICATION_EMAIL"
+JETON_REINITIALISATION_MDP = "REINITIALISATION_MDP"
+
+# Durées de validité (US-01 : 24 h ; US-02 : 1 h).
+VERIFICATION_EMAIL_DUREE = timedelta(hours=24)
+REINITIALISATION_MDP_DUREE = timedelta(hours=1)
+
+# Refresh token : cookie HttpOnly limité au préfixe /auth (jamais envoyé à l'API métier).
+REFRESH_COOKIE_NAME = "rudder_refresh"
+REFRESH_COOKIE_PATH = "/auth"
+
+# Mot de passe : borne haute contre le déni de service par hachage Argon2 de très gros corps.
+PASSWORD_MIN_LENGTH = 10
+PASSWORD_MAX_LENGTH = 128
+
+ROLE_PROPRIETAIRE = "PROPRIETAIRE"
+STATUT_CLOTURE = "CLOTURE"
+
+USER_AGENT_MAX_LENGTH = 255  # varchar(255) du MPD

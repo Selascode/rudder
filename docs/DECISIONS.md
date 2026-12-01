@@ -5,7 +5,7 @@
 - **Choix** : 3 engines asynchrones dédiés (`app_user`, `auth_user`, `backoffice_user`) + dépendance FastAPI injectant `set_config(..., true)` en début de transaction.
 - **Alternative écartée** : Un seul pool avec `SET ROLE` dynamique (risque de fuite de privilèges en cas de mauvaise gestion du pooler).
 - **Impact** : Cloisonnement strict garanti dès l'Étape 0, compatible PgBouncer en mode transaction.
-- **Implémentation** : engines créés à la demande ; `DATABASE_URL_OWNER`/`_BACKOFFICE` optionnels (absents du conteneur API public) avec erreur explicite à l'appel ; `get_tenant_context` répond 401 (fail-closed) tant que m1_auth n'a pas branché le JWT.
+- **Implémentation** : engines créés à la demande ; `DATABASE_URL_OWNER`/`_BACKOFFICE` optionnels (absents du conteneur API public) avec erreur explicite à l'appel ; `get_tenant_context` répondait 401 (fail-closed) en attendant m1_auth ; il décode désormais le JWT d'accès (cf. DEC-005).
 
 ## DEC-002 — Gestionnaire de paquets Python : uv (2026-11-25)
 - **Contexte** : Socle backend Python 3.12 ; besoin d'un environnement reproductible local, CI et Docker.
@@ -19,7 +19,29 @@
 - **Alternatives écartées** : lire `docs/` à chaud (historique mutable, `docs/` absent de l'image), découper le SQL en Python (fragile avec `$$`), driver psycopg dédié (dépendance de plus).
 - **Impact** : Toute évolution du schéma = nouvelle migration avec GRANT/RLS explicites. Downgrade sans suppression des rôles/extensions (`init-roles.sql`). En local `rudder_owner` est superutilisateur (image Docker) : non représentatif de Scaleway managé.
 
-> Numérotation : DEC-004 à DEC-007 sont portées par la branche `feat/m1-auth` (non fusionnée au 2026-12-01).
+## DEC-004 — Table `session_auth` et rotation des refresh tokens (2026-11-25)
+- **Contexte** : le MPD ne prévoit aucune table de sessions ; `/auth/refresh` et `/auth/logout` exigent une révocation réelle.
+- **Choix** : migration 0002 : `session_auth` (FORCE RLS, aucun droit direct pour `app_user`/`auth_user`) + 4 fonctions SECURITY DEFINER (`creer_session`, `rotater_session`, `revoquer_session`, `revoquer_sessions_utilisateur`). Refresh opaque haché SHA-256, rotation à chaque usage, rejeu d'un token roté ⇒ révocation de toutes les sessions ; reset MDP révoque tout. `rotater_session` retourne zéro ligne (jamais de RAISE) pour ne pas annuler la révocation en cascade.
+- **Alternatives écartées** : refresh JWT stateless (pas de révocation réelle, logout = suppression du cookie).
+- **Impact** : écart assumé vs `docs/02`, qui reste figé (schéma initial 0001) : les migrations `0002+` sont la source de vérité vivante (cf. CLAUDE.md §5). Les sessions d'un compte clôturé sont refusées au refresh ; l'access token reste valide ≤ 15 min.
+
+## DEC-005 — Transport des jetons : access Bearer + refresh en cookie HttpOnly (2026-11-25)
+- **Contexte** : le diagramme 1 laisse le choix « cookies HttpOnly / tokens ».
+- **Choix** : access JWT HS256 de 15 min (`JWT_ACCESS_TOKEN_EXPIRE_MINUTES`) dans le JSON, envoyé en `Authorization: Bearer` ; refresh opaque en cookie `HttpOnly; SameSite=Lax; Path=/auth`, `Secure` piloté par `REFRESH_COOKIE_SECURE` (`false` en local HTTP, `true` en production HTTPS), jamais dans le corps. Lax bloque déjà l'envoi sur les POST cross-site (refresh/logout). `get_tenant_context` lit `eid`/`sub`/`role` du JWT uniquement.
+- **Alternatives écartées** : tout en Bearer/IndexedDB (refresh lisible par le JS en cas de XSS) ; tout en cookies (CSRF sur l'API métier).
+- **Impact** : CORS avec `allow_credentials=True` et origines explicites ; la PWA garde l'access en mémoire et appelle `/auth/refresh` au démarrage.
+
+## DEC-006 — Emails transactionnels : `aiosmtplib` + abstraction `EmailSender` (2026-11-25)
+- **Contexte** : Mailpit en local, Scaleway TEM en production (relais SMTP 587 STARTTLS).
+- **Choix** : `aiosmtplib` (async natif) ; STARTTLS + authentification activés si `SMTP_USER` est défini. Protocole `EmailSender` injectable (`Depends`), envoi en `BackgroundTasks`, échec journalisé sans le jeton.
+- **Alternatives écartées** : API HTTP Scaleway TEM (couplage fournisseur), `smtplib` en thread.
+- **Impact** : tests sans Mailpit (boîte d'envoi en mémoire). Un échec SMTP n'est pas remonté au client (pas de « renvoi d'email » pour l'instant).
+
+## DEC-007 — `ip_hash` des consentements : HMAC-SHA256 avec `IP_HASH_PEPPER` (2026-11-25)
+- **Contexte** : `consentement_utilisateur.ip_hash char(64)` (minimisation RGPD) ; un SHA-256 nu d'IP est inversable par énumération (IPv4).
+- **Choix** : HMAC-SHA256 hex avec secret dédié `IP_HASH_PEPPER` (distinct de `PUBLIC_LINK_TOKEN_PEPPER`) ; IP lue via `request.client.host`.
+- **Alternatives écartées** : SHA-256 sans secret ; réutilisation de `JWT_SECRET_KEY`.
+- **Impact** : variable à définir dans chaque environnement ; derrière un proxy, uvicorn doit tourner avec `--proxy-headers`. `logo_url` volontairement exclu de `PATCH /entreprise` jusqu'à l'upload S3 (risque SSRF au rendu PDF).
 
 ## DEC-008 — Client S3 : `boto3` appelé via `asyncio.to_thread` (2026-12-01)
 - **Contexte** : le socle doit vérifier l'accès au bucket MinIO (local) / Scaleway Object Storage (prod) ; M1 (logo) et M6 (PDF) écriront ensuite dans S3.

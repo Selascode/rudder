@@ -1,0 +1,12 @@
+"""Module m1_auth : inscription, connexion JWT, profil entreprise, consentements RGPD."""
+
+from fastapi import APIRouter
+
+from app.modules.m1_auth.router_auth import router as auth_router
+from app.modules.m1_auth.router_profil import router as profil_router
+
+router = APIRouter()
+router.include_router(auth_router)
+router.include_router(profil_router)
+
+__all__ = ["router"]

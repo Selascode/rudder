@@ -1,11 +1,23 @@
-from collections.abc import AsyncIterator
-from dataclasses import dataclass
-from uuid import UUID, uuid4
+import os
 
-import pytest
-from sqlalchemy import text
+# Secret de test pour le hachage d'IP : posé AVANT tout import applicatif (get_settings est
+# mis en cache). Une variable d'environnement ou un .env réel garde la priorité.
+os.environ.setdefault("IP_HASH_PEPPER", "pepper-de-test-ne-jamais-utiliser-en-prod")
 
-from app.core.database import backoffice_transaction, dispose_engines
+from collections.abc import AsyncIterator, Iterator  # noqa: E402
+from dataclasses import dataclass, field  # noqa: E402
+from uuid import UUID, uuid4  # noqa: E402
+
+import pytest  # noqa: E402
+from httpx import ASGITransport, AsyncClient  # noqa: E402
+from sqlalchemy import text  # noqa: E402
+from sqlalchemy.ext.asyncio import create_async_engine  # noqa: E402
+from sqlalchemy.pool import NullPool  # noqa: E402
+
+from app.core.config import get_settings  # noqa: E402
+from app.core.database import backoffice_transaction, dispose_engines  # noqa: E402
+from app.core.mail import OutgoingEmail, get_email_sender  # noqa: E402
+from app.main import app  # noqa: E402
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -69,3 +81,115 @@ async def deux_entreprises() -> AsyncIterator[DeuxEntreprises]:
         yield data
     finally:
         await _supprimer_entreprises(data.entreprise_a, data.entreprise_b)
+
+
+# ---------------------------------------------------------------------------
+# m1_auth : client HTTP, boîte d'envoi d'emails en mémoire, comptes de test
+# ---------------------------------------------------------------------------
+
+EMAIL_DOMAINE_TEST = "rudder-tests.example.com"
+
+
+class OutboxEmailSender:
+    """Remplace le SMTP : capture les emails (le jeton brut n'existe qu'ici, seul son hash
+    est en base)."""
+
+    def __init__(self) -> None:
+        self.sent: list[OutgoingEmail] = []
+
+    async def send(self, email: OutgoingEmail) -> None:
+        self.sent.append(email)
+
+    def dernier_jeton(self, to: str) -> str:
+        """Jeton brut du dernier email envoyé à ``to`` (paramètre ``token=`` du lien)."""
+        for email in reversed(self.sent):
+            if email.to.lower() == to.lower():
+                marqueur = "token="
+                debut = email.text.index(marqueur) + len(marqueur)
+                return email.text[debut:].split()[0]
+        raise AssertionError(f"Aucun email envoyé à {to}")
+
+    def nombre(self, to: str) -> int:
+        return sum(1 for e in self.sent if e.to.lower() == to.lower())
+
+
+@pytest.fixture
+def outbox() -> Iterator[OutboxEmailSender]:
+    box = OutboxEmailSender()
+    app.dependency_overrides[get_email_sender] = lambda: box
+    yield box
+    app.dependency_overrides.pop(get_email_sender, None)
+
+
+@pytest.fixture
+async def client() -> AsyncIterator[AsyncClient]:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+        yield c
+
+
+@dataclass
+class RegistreComptes:
+    """Emails et entreprises créés pendant un test, supprimés en fin de test."""
+
+    emails: list[str] = field(default_factory=list)
+    entreprises: list[str] = field(default_factory=list)
+
+    def nouvel_email(self) -> str:
+        email = f"m1-{uuid4().hex[:12]}@{EMAIL_DOMAINE_TEST}"
+        self.emails.append(email)
+        return email
+
+
+async def _purger_comptes(emails: list[str], entreprises: list[str]) -> None:
+    """Nettoyage via le rôle propriétaire (superuser en local, cf. DEC-003).
+
+    `trg_consentement_garde` interdit tout DELETE de consentement, même pour
+    backoffice_user : on désactive les triggers (`session_replication_role = replica`) le
+    temps de la purge, ce qui n'est possible que pour un superuser local de test.
+    """
+    owner_url = get_settings().database_url("DATABASE_URL_OWNER")
+    engine = create_async_engine(owner_url, poolclass=NullPool)
+    try:
+        async with engine.begin() as conn:
+            await conn.execute(text("SET LOCAL session_replication_role = replica"))
+            ids = (
+                (
+                    await conn.execute(
+                        text(
+                            "SELECT DISTINCT entreprise_id FROM utilisateur "
+                            "WHERE lower(email) = ANY(CAST(:emails AS text[])) "
+                            "UNION SELECT unnest(CAST(:ents AS uuid[]))"
+                        ),
+                        {"emails": [e.lower() for e in emails], "ents": entreprises},
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            if not ids:
+                return
+            for table in (
+                "session_auth",
+                "jeton_authentification",
+                "consentement_utilisateur",
+                "journal_administration",
+                "utilisateur",
+            ):
+                await conn.execute(
+                    text(f"DELETE FROM {table} WHERE entreprise_id = ANY(CAST(:ids AS uuid[]))"),
+                    {"ids": ids},
+                )
+            await conn.execute(
+                text("DELETE FROM entreprise WHERE id = ANY(CAST(:ids AS uuid[]))"), {"ids": ids}
+            )
+    finally:
+        await engine.dispose()
+
+
+@pytest.fixture
+async def registre() -> AsyncIterator[RegistreComptes]:
+    reg = RegistreComptes()
+    try:
+        yield reg
+    finally:
+        await _purger_comptes(reg.emails, reg.entreprises)

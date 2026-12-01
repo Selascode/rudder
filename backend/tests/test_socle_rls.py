@@ -5,12 +5,12 @@ Nécessite la base Docker locale migrée (`alembic upgrade head`).
 
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
-from typing import Any, cast
+from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import CursorResult, text
+from sqlalchemy import CursorResult, Result, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
@@ -53,6 +53,13 @@ TABLES_RLS_LISIBLES = (
 )
 # Tables totalement révoquées pour app_user (REVOKE ALL).
 TABLES_INTERDITES = ("jeton_authentification", "journal_administration")
+
+
+def _dml(resultat: Result[Any]) -> CursorResult[Any]:
+    """AsyncSession.execute est typé ``Result`` ; un INSERT/UPDATE/DELETE renvoie à
+    l'exécution un ``CursorResult`` (seul porteur de ``rowcount``) : vérifié, pas casté."""
+    assert isinstance(resultat, CursorResult)
+    return resultat
 
 
 def _sqlstate(exc: DBAPIError) -> str | None:
@@ -123,19 +130,17 @@ async def test_contexte_a_ne_lit_que_a(deux_entreprises: DeuxEntreprises) -> Non
 async def test_contexte_a_ne_peut_pas_modifier_b(deux_entreprises: DeuxEntreprises) -> None:
     d = deux_entreprises
     async with tenant_transaction(d.entreprise_a) as s:
-        maj_client = cast(
-            CursorResult[Any],
+        maj_client = _dml(
             await s.execute(
                 text("UPDATE client SET nom_ou_raison_sociale = 'PIRATE' WHERE id = :b"),
                 {"b": d.client_b},
-            ),
+            )
         )
-        maj_entreprise = cast(
-            CursorResult[Any],
+        maj_entreprise = _dml(
             await s.execute(
                 text("UPDATE entreprise SET nom_commercial = 'PIRATE' WHERE id = :b"),
                 {"b": d.entreprise_b},
-            ),
+            )
         )
     assert maj_client.rowcount == 0
     assert maj_entreprise.rowcount == 0
@@ -301,16 +306,14 @@ async def test_contexte_a_ne_peut_pas_supprimer_b(
 ) -> None:
     d, c = deux_entreprises, catalogues
     async with tenant_transaction(d.entreprise_a) as s:
-        cible_b = cast(
-            CursorResult[Any],
-            await s.execute(text("DELETE FROM alias_prestation WHERE id = :b"), {"b": c.alias_b}),
+        cible_b = _dml(
+            await s.execute(text("DELETE FROM alias_prestation WHERE id = :b"), {"b": c.alias_b})
         )
-        prestation_b = cast(
-            CursorResult[Any],
+        prestation_b = _dml(
             await s.execute(
                 text("DELETE FROM alias_prestation WHERE prestation_id = :p"),
                 {"p": c.prestation_b},
-            ),
+            )
         )
     assert cible_b.rowcount == 0
     assert prestation_b.rowcount == 0
@@ -322,10 +325,7 @@ async def test_delete_sans_where_ne_touche_que_le_tenant(
 ) -> None:
     d, c = deux_entreprises, catalogues
     async with tenant_transaction(d.entreprise_a) as s:
-        supprimes = cast(
-            CursorResult[Any],
-            await s.execute(text("DELETE FROM alias_prestation RETURNING id")),
-        )
+        supprimes = _dml(await s.execute(text("DELETE FROM alias_prestation RETURNING id")))
         ids = set(supprimes.scalars().all())
     assert ids == {c.alias_a}
     assert await _ids_alias_reels(d) == {c.alias_b}
