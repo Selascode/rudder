@@ -1,0 +1,12 @@
+# Jamais de secrets ni d'environnement local dans l'image.
+.env
+.env.*
+.venv
+__pycache__
+*.pyc
+.pytest_cache
+.ruff_cache
+.mypy_cache
+tests
+Dockerfile
+.dockerignore

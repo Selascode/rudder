@@ -3,11 +3,19 @@
 Nécessite la base Docker locale migrée (`alembic upgrade head`).
 """
 
+from collections.abc import AsyncIterator
+from dataclasses import dataclass
+from typing import Any, cast
+from uuid import UUID, uuid4
+
 import pytest
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import text
+from sqlalchemy import CursorResult, text
 from sqlalchemy.exc import DBAPIError
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
+from app.core import database
+from app.core.config import get_settings
 from app.core.database import (
     DbRole,
     backoffice_transaction,
@@ -115,13 +123,19 @@ async def test_contexte_a_ne_lit_que_a(deux_entreprises: DeuxEntreprises) -> Non
 async def test_contexte_a_ne_peut_pas_modifier_b(deux_entreprises: DeuxEntreprises) -> None:
     d = deux_entreprises
     async with tenant_transaction(d.entreprise_a) as s:
-        maj_client = await s.execute(
-            text("UPDATE client SET nom_ou_raison_sociale = 'PIRATE' WHERE id = :b"),
-            {"b": d.client_b},
+        maj_client = cast(
+            CursorResult[Any],
+            await s.execute(
+                text("UPDATE client SET nom_ou_raison_sociale = 'PIRATE' WHERE id = :b"),
+                {"b": d.client_b},
+            ),
         )
-        maj_entreprise = await s.execute(
-            text("UPDATE entreprise SET nom_commercial = 'PIRATE' WHERE id = :b"),
-            {"b": d.entreprise_b},
+        maj_entreprise = cast(
+            CursorResult[Any],
+            await s.execute(
+                text("UPDATE entreprise SET nom_commercial = 'PIRATE' WHERE id = :b"),
+                {"b": d.entreprise_b},
+            ),
         )
     assert maj_client.rowcount == 0
     assert maj_entreprise.rowcount == 0
@@ -222,3 +236,183 @@ async def test_contexte_ne_persiste_pas_apres_commit(deux_entreprises: DeuxEntre
             assert (await conn.execute(text("SELECT app_entreprise_id()"))).scalar_one() is None
             visibles = (await conn.execute(text("SELECT count(*) FROM client"))).scalar_one()
             assert visibles == 0
+
+
+# ---------------------------------------------------------------------------
+# b bis) Contexte A : impossible de supprimer les données de B
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Catalogues:
+    prestation_a: UUID
+    alias_a: UUID
+    prestation_b: UUID
+    alias_b: UUID
+
+
+@pytest.fixture
+async def catalogues(deux_entreprises: DeuxEntreprises) -> AsyncIterator[Catalogues]:
+    """Une prestation et un alias par entreprise (alias_prestation : DELETE autorisé
+    à app_user, sous RLS). Nettoyés avant les entreprises (ordre des fixtures)."""
+    d = deux_entreprises
+    cat = Catalogues(uuid4(), uuid4(), uuid4(), uuid4())
+    try:
+        async with backoffice_transaction() as s:
+            for ent, prest, alias, nom in (
+                (d.entreprise_a, cat.prestation_a, cat.alias_a, "A"),
+                (d.entreprise_b, cat.prestation_b, cat.alias_b, "B"),
+            ):
+                await s.execute(
+                    text(
+                        "INSERT INTO prestation_catalogue (id, entreprise_id, designation, "
+                        "type_ligne, unite, prix_unitaire_ht) "
+                        "VALUES (:id, :ent, :des, 'FORFAIT', 'FORFAIT', 100)"
+                    ),
+                    {"id": prest, "ent": ent, "des": f"Prestation {nom}"},
+                )
+                await s.execute(
+                    text(
+                        "INSERT INTO alias_prestation (id, entreprise_id, prestation_id, "
+                        "terme_alias) VALUES (:id, :ent, :prest, :terme)"
+                    ),
+                    {"id": alias, "ent": ent, "prest": prest, "terme": f"alias {nom}"},
+                )
+        yield cat
+    finally:
+        async with backoffice_transaction() as s:
+            await s.execute(
+                text("DELETE FROM prestation_catalogue WHERE entreprise_id IN (:a, :b)"),
+                {"a": d.entreprise_a, "b": d.entreprise_b},
+            )  # ON DELETE CASCADE vers alias_prestation
+
+
+async def _ids_alias_reels(d: DeuxEntreprises) -> set[UUID]:
+    async with backoffice_transaction() as s:
+        rows = await s.execute(
+            text("SELECT id FROM alias_prestation WHERE entreprise_id IN (:a, :b)"),
+            {"a": d.entreprise_a, "b": d.entreprise_b},
+        )
+        return set(rows.scalars().all())
+
+
+async def test_contexte_a_ne_peut_pas_supprimer_b(
+    deux_entreprises: DeuxEntreprises, catalogues: Catalogues
+) -> None:
+    d, c = deux_entreprises, catalogues
+    async with tenant_transaction(d.entreprise_a) as s:
+        cible_b = cast(
+            CursorResult[Any],
+            await s.execute(text("DELETE FROM alias_prestation WHERE id = :b"), {"b": c.alias_b}),
+        )
+        prestation_b = cast(
+            CursorResult[Any],
+            await s.execute(
+                text("DELETE FROM alias_prestation WHERE prestation_id = :p"),
+                {"p": c.prestation_b},
+            ),
+        )
+    assert cible_b.rowcount == 0
+    assert prestation_b.rowcount == 0
+    assert await _ids_alias_reels(d) == {c.alias_a, c.alias_b}
+
+
+async def test_delete_sans_where_ne_touche_que_le_tenant(
+    deux_entreprises: DeuxEntreprises, catalogues: Catalogues
+) -> None:
+    d, c = deux_entreprises, catalogues
+    async with tenant_transaction(d.entreprise_a) as s:
+        supprimes = cast(
+            CursorResult[Any],
+            await s.execute(text("DELETE FROM alias_prestation RETURNING id")),
+        )
+        ids = set(supprimes.scalars().all())
+    assert ids == {c.alias_a}
+    assert await _ids_alias_reels(d) == {c.alias_b}
+
+
+async def test_delete_interdit_sur_les_referentiels(deux_entreprises: DeuxEntreprises) -> None:
+    """MPD §6.1 : aucune suppression physique de client, même dans son propre tenant."""
+    d = deux_entreprises
+    with pytest.raises(DBAPIError) as exc_info:
+        async with tenant_transaction(d.entreprise_a) as s:
+            await s.execute(text("DELETE FROM client WHERE id = :a"), {"a": d.client_a})
+    assert _sqlstate(exc_info.value) == INSUFFICIENT_PRIVILEGE
+
+
+# ---------------------------------------------------------------------------
+# d) Non-fuite du contexte via une connexion réellement réutilisée du pool
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+async def pool_app_une_connexion() -> AsyncIterator[None]:
+    """Remplace le sessionmaker app_user par un pool d'UNE connexion : la transaction
+    suivante réutilise forcément la même connexion physique que tenant_transaction()."""
+    engine = create_async_engine(
+        get_settings().database_url("DATABASE_URL_APP"), pool_size=1, max_overflow=0
+    )
+    precedent = database._sessionmakers.get(DbRole.APP)
+    database._sessionmakers[DbRole.APP] = async_sessionmaker(engine, expire_on_commit=False)
+    try:
+        yield
+    finally:
+        if precedent is None:
+            database._sessionmakers.pop(DbRole.APP, None)
+        else:
+            database._sessionmakers[DbRole.APP] = precedent
+        await engine.dispose()
+
+
+_ETAT_CONNEXION = text(
+    "SELECT pg_backend_pid(), app_entreprise_id(), app_utilisateur_id(), "
+    "(SELECT count(*) FROM client)"
+)
+
+
+async def _etat_connexion_suivante() -> tuple[int, UUID | None, UUID | None, int]:
+    async with get_sessionmaker(DbRole.APP)() as s, s.begin():
+        pid, ent, util, nb = (await s.execute(_ETAT_CONNEXION)).one()
+    return pid, ent, util, nb
+
+
+@pytest.mark.usefixtures("pool_app_une_connexion")
+async def test_pool_sans_contexte_apres_commit(deux_entreprises: DeuxEntreprises) -> None:
+    d = deux_entreprises
+    async with tenant_transaction(d.entreprise_a, uuid4()) as s:
+        pid_tenant, ent, util, nb = (await s.execute(_ETAT_CONNEXION)).one()
+    assert (ent, nb) == (d.entreprise_a, 1) and util is not None
+
+    pid, ent, util, nb = await _etat_connexion_suivante()
+    assert pid == pid_tenant, "le test doit réutiliser la même connexion physique"
+    assert (ent, util, nb) == (None, None, 0)
+
+
+@pytest.mark.usefixtures("pool_app_une_connexion")
+async def test_pool_sans_contexte_apres_rollback(deux_entreprises: DeuxEntreprises) -> None:
+    d = deux_entreprises
+    pid_tenant = 0
+    with pytest.raises(RuntimeError, match="échec métier simulé"):
+        async with tenant_transaction(d.entreprise_a, uuid4()) as s:
+            pid_tenant = (await s.execute(text("SELECT pg_backend_pid()"))).scalar_one()
+            raise RuntimeError("échec métier simulé")
+
+    pid, ent, util, nb = await _etat_connexion_suivante()
+    assert pid == pid_tenant
+    assert (ent, util, nb) == (None, None, 0)
+
+
+@pytest.mark.usefixtures("pool_app_une_connexion")
+async def test_pool_contexte_b_ne_voit_pas_les_donnees_de_a(
+    deux_entreprises: DeuxEntreprises,
+) -> None:
+    """A puis B sur la même connexion : B ne voit que B (aucun résidu du contexte A)."""
+    d = deux_entreprises
+    async with tenant_transaction(d.entreprise_a) as s:
+        pid_a = (await s.execute(text("SELECT pg_backend_pid()"))).scalar_one()
+    async with tenant_transaction(d.entreprise_b) as s:
+        pid_b, ent, _, _ = (await s.execute(_ETAT_CONNEXION)).one()
+        clients = (await s.execute(text("SELECT id FROM client"))).scalars().all()
+    assert pid_a == pid_b
+    assert ent == d.entreprise_b
+    assert clients == [d.client_b]
