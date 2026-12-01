@@ -10,6 +10,7 @@
 - [x] Service `api` : variables M1 explicites (JWT, `IP_HASH_PEPPER`, SMTP vers `mailpit`, `MAIL_FROM_*`, `FRONTEND_URL`, `CORS_ORIGINS`) ; secrets lus depuis `.env` (`${VAR:?}`, `${SMTP_*?}` pouvant être vides pour Mailpit).
 - [x] Pile Docker locale relancée avec le nouveau compose (db, minio, mailpit, api healthy ; `minio-init` Exited 0) ; `pytest` complet : 107 tests verts (socle + 45 M1), `ruff check` et `mypy` sans erreur.
 - [x] CLAUDE.md : section « Mémoire du projet » restaurée.
+- [x] Renvoi de l'email de vérification (branche `feat/m1-renvoi-verification`) : migration `0003` `renouveler_jeton_auth`, route `POST /auth/resend-verification` (réponse neutre, ancien lien invalidé, délai de 60 s), 3 tests ; suite complète à 110 tests verts. DEC-013.
 
 ## En cours
 - `feat/m1-auth` (non poussée) : migration `0002` `session_auth`, endpoints auth / profil entreprise / consentements RGPD, DEC-004 à DEC-007.

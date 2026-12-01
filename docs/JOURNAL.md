@@ -15,3 +15,8 @@
 ## 2026-12-01 — feat/m1-auth (validation)
 - Fait : pile Docker relancée avec le nouveau compose (api healthy, `/health` 200) ; `pytest` complet 107/107 (dont 45 M1 et cycle des migrations couvrant `0002`), `ruff check` et `mypy` propres ; section « Mémoire du projet » restaurée dans CLAUDE.md (identique à la version perdue).
 - Reste : PR `feat/m1-auth`, puis Étape 0 frontend.
+
+## 2026-12-01 — feat/m1-renvoi-verification
+- Fait : migration `0003` (`renouveler_jeton_auth`, EXECUTE pour `auth_user` uniquement) ; route `POST /auth/resend-verification` ; tests d'invalidation de l'ancien lien, du délai de 60 s, et de la réponse identique (code et corps) pour un email inconnu, un compte vérifié, un compte clôturé, un renvoi trop rapproché et le cas normal. Régression volontaire (fonction sans invalidation) détectée par 2 tests, puis fonction restaurée. 110 tests verts, ruff et mypy propres.
+- Décision : DEC-013 (`consomme_le` marque aussi un jeton invalidé par renvoi).
+- Reste : la note E24 / D14 de `docs/MAQUETTES.md` est à mettre à jour sur la branche frontend ; un conflit sur AVANCEMENT et JOURNAL est attendu à la fusion avec `chore/socle-frontend`.
