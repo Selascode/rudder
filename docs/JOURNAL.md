@@ -11,3 +11,7 @@
 - Décision : `SMTP_USER`/`SMTP_PASSWORD` en `${VAR?}` (obligatoires mais vides autorisés) car Mailpit fonctionne sans authentification ; `JWT_SECRET_KEY` et `IP_HASH_PEPPER` en `${VAR:?}` (non vides).
 - Constat : la section « Mémoire du projet » de CLAUDE.md, jamais commitée, a été perdue lors d'un changement de branche ; reconstituée à l'identique, à recommiter.
 - Reste : pytest complet après relance de la pile Docker, commit CLAUDE.md, PR.
+
+## 2026-12-01 — feat/m1-auth (validation)
+- Fait : pile Docker relancée avec le nouveau compose (api healthy, `/health` 200) ; `pytest` complet 107/107 (dont 45 M1 et cycle des migrations couvrant `0002`), `ruff check` et `mypy` propres ; section « Mémoire du projet » restaurée dans CLAUDE.md (identique à la version perdue).
+- Reste : PR `feat/m1-auth`, puis Étape 0 frontend.

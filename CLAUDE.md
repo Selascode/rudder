@@ -48,3 +48,8 @@ Ne charge pas tout le dossier `docs/` d'office. Lis uniquement le fichier requis
 - **Tests obligatoires** : Écrire et faire passer les tests `pytest` sur les calculs financiers, transitions d'états et isolation RLS entre 2 entreprises.
 - **Journal des décisions (`docs/DECISIONS.md`)** : À chaque choix technique structurant non spécifié dans `docs/` (bibliothèque, schéma, contournement de bug, arbitrage d'API), ajouter une entrée courte (5 lignes max : Contexte, Choix, Alternatives écartées, Impact).
 - **Git & Secrets** : Ne jamais commiter `.env` ou de secrets. Commits atomiques au format Conventional Commits scopés par module (`feat(m1-auth): ...`).
+
+## Mémoire du projet (obligatoire)
+- En début de session : lire docs/AVANCEMENT.md et les 3 dernières entrées de docs/JOURNAL.md, puis résumer où on en est avant toute action.
+- En fin de tâche (avant la PR) : mettre à jour docs/AVANCEMENT.md et ajouter une entrée datée dans docs/JOURNAL.md, dans le même commit que le code.
+- Toute décision technique ou métier non triviale est consignée (journal ou fichier de décisions).
