@@ -108,4 +108,4 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()  # type: ignore[call-arg]  # champs requis lus depuis l'environnement
+    return Settings()  # champs requis lus depuis l'environnement

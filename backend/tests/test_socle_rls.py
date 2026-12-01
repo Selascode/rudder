@@ -3,9 +3,11 @@
 Nécessite la base Docker locale migrée (`alembic upgrade head`).
 """
 
+from typing import Any, cast
+
 import pytest
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import text
+from sqlalchemy import CursorResult, text
 from sqlalchemy.exc import DBAPIError
 
 from app.core.database import (
@@ -115,13 +117,19 @@ async def test_contexte_a_ne_lit_que_a(deux_entreprises: DeuxEntreprises) -> Non
 async def test_contexte_a_ne_peut_pas_modifier_b(deux_entreprises: DeuxEntreprises) -> None:
     d = deux_entreprises
     async with tenant_transaction(d.entreprise_a) as s:
-        maj_client = await s.execute(
-            text("UPDATE client SET nom_ou_raison_sociale = 'PIRATE' WHERE id = :b"),
-            {"b": d.client_b},
+        maj_client = cast(
+            CursorResult[Any],
+            await s.execute(
+                text("UPDATE client SET nom_ou_raison_sociale = 'PIRATE' WHERE id = :b"),
+                {"b": d.client_b},
+            ),
         )
-        maj_entreprise = await s.execute(
-            text("UPDATE entreprise SET nom_commercial = 'PIRATE' WHERE id = :b"),
-            {"b": d.entreprise_b},
+        maj_entreprise = cast(
+            CursorResult[Any],
+            await s.execute(
+                text("UPDATE entreprise SET nom_commercial = 'PIRATE' WHERE id = :b"),
+                {"b": d.entreprise_b},
+            ),
         )
     assert maj_client.rowcount == 0
     assert maj_entreprise.rowcount == 0
