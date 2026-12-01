@@ -1,9 +1,41 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+import { VitePWA } from 'vite-plugin-pwa'
 
 // Port 5173 : origine autorisée par défaut côté API (CORS_ORIGINS, .env.example).
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      injectRegister: 'auto',
+      // Service worker uniquement dans le build : jamais en développement.
+      devOptions: { enabled: false },
+      includeAssets: ['assets/favicon.ico', 'assets/logo-rudder-icon.svg', 'assets/apple-touch-icon-180x180.png'],
+      manifest: {
+        name: 'Rudder — devis vocaux pour le BTP',
+        short_name: 'Rudder',
+        description: 'Créez vos devis à la voix, directement sur le chantier.',
+        lang: 'fr',
+        start_url: '/',
+        scope: '/',
+        display: 'standalone',
+        theme_color: '#17243A',
+        background_color: '#F5F7F8',
+        icons: [
+          { src: 'assets/pwa-64x64.png', sizes: '64x64', type: 'image/png' },
+          { src: 'assets/pwa-192x192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'assets/pwa-512x512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'assets/maskable-icon-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,woff2,png,svg,ico}'],
+        navigateFallback: 'index.html',
+      },
+    }),
+  ],
   server: { port: 5173, strictPort: true },
 })
