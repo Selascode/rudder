@@ -3,7 +3,19 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
-// Port 5173 : origine autorisée par défaut côté API (CORS_ORIGINS, .env.example).
+import type { ProxyOptions } from 'vite'
+
+// Proxy /api → API locale (même origine : ni CORS ni cookie tiers). Le cookie de refresh,
+// posé par l'API avec Path=/auth, est réécrit en /api/auth pour suivre le préfixe.
+const proxyApi: Record<string, ProxyOptions> = {
+  '/api': {
+    target: 'http://localhost:8000',
+    changeOrigin: true,
+    rewrite: (chemin) => chemin.replace(/^\/api/, ''),
+    cookiePathRewrite: { '/auth': '/api/auth' },
+  },
+}
+
 export default defineConfig({
   plugins: [
     react(),
@@ -34,8 +46,10 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png,svg,ico}'],
         navigateFallback: 'index.html',
+        navigateFallbackDenylist: [/^\/api\//],
       },
     }),
   ],
-  server: { port: 5173, strictPort: true },
+  server: { port: 5173, strictPort: true, proxy: proxyApi },
+  preview: { port: 4173, strictPort: true, proxy: proxyApi },
 })
