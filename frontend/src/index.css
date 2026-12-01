@@ -44,6 +44,7 @@
   --rudder-radius-cta: 14px;                /* 12px sur PC */
   --rudder-radius-list: 16px;
   --rudder-radius-card: 20px;               /* 18px sur PC */
+  --rudder-radius-sheet: 28px;              /* feuille basse mobile (E01, E02) */
 }
 
 /*
@@ -83,6 +84,7 @@
   --radius-cta: var(--rudder-radius-cta);
   --radius-list: var(--rudder-radius-list);
   --radius-card: var(--rudder-radius-card);
+  --radius-sheet: var(--rudder-radius-sheet);
 
   /* Échelle typographique mobile du doc 05 §4 (rôles) */
   --text-ecran: 26px;

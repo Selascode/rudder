@@ -146,6 +146,7 @@ L'état survol ou pressé du primaire **n'est pas dessiné dans la maquette**. L
 | Option sélectionnable | 14 px | — |
 | Groupe de liste (réglages) | 16 px | — |
 | Carte | 20 px (18 px) | 18 px |
+| Feuille basse (connexion, inscription) | 28 px (haut uniquement) | — |
 | Pastille d'icône | 10–12 px | — |
 | Élément de navigation | — | 10 px |
 
@@ -215,5 +216,6 @@ L'état survol ou pressé du primaire **n'est pas dessiné dans la maquette**. L
   --rudder-radius-cta: 14px;                /* 12px sur PC */
   --rudder-radius-list: 16px;
   --rudder-radius-card: 20px;               /* 18px sur PC */
+  --rudder-radius-sheet: 28px;              /* feuille basse mobile (E01, E02) */
 }
 ```
