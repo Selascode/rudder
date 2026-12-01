@@ -31,3 +31,9 @@
 - Fait : doc 05 commité ; E12, E13 et D05 complétés pour US-44 (paragraphe « Données personnelles » dans le PDF : responsable, finalité, hébergement UE, conservation, droits, contact, CNIL ; encart « Information RGPD incluse » à l'envoi). Le champ « Message » est raccourci pour garder la mise en page.
 - Décision : l'avatar « CL » de D10 est conservé tel quel, à la demande du porteur de projet.
 - Reste : endpoint de renvoi de l'email de vérification (E24 / D14), init Vite / Tailwind / PWA.
+
+## 2026-12-01 — chore/socle-frontend (init Vite / Tailwind / PWA)
+- Fait : squelette Vite 8 + React 19 + TypeScript 7 ; Tailwind v4 avec les tokens du doc 05 §7 (palette par défaut désactivée : aucune couleur hors charte dans le CSS généré) ; Plus Jakarta Sans auto-hébergée ; PWA (manifeste, service worker uniquement dans le build, vérifié : aucun enregistrement en dev) ; icônes 64/192/512, maskable, Apple et favicon générées depuis le SVG officiel. `typecheck` et `build` passent ; précache de 34 fichiers (399 Ko).
+- Décisions : DEC-014 (pile frontend) ; `fill` des SVG fournis passé de `#000000` à `#17243A` (couleur de la marque).
+- Constats : le logo de la maquette Figma est une version simplifiée, le SVG officiel prévaut (doc 05 §1) ; pas de capture visuelle automatique possible (Chrome système absent).
+- Reste : pousser les deux branches et ouvrir les PR, puis tranche M1 frontend.

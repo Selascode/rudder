@@ -72,3 +72,13 @@
 - **Choix** : la maquette est la référence. Le doc 05 et CLAUDE.md §1 sont réécrits à partir des valeurs dominantes relevées par rôle. Les écrans manquants (US-01, 02, 16, 42, 43, 47, 49, étapes 2 et 3 de la révision guidée) sont générés dans Figma en clonant les écrans existants, sans composant ni valeur nouvelle.
 - **Alternatives écartées** : corriger la maquette d'après le doc 05 ; créer une bibliothèque de composants Figma avant d'ajouter les écrans (le fichier n'en a aucune, les styles auraient divergé).
 - **Impact** : les tokens frontend viennent du doc 05 §7. `--rudder-primary-hover` est retiré (non maquetté). E24 / D14 « Recevoir un nouveau lien » supposent un endpoint de renvoi absent de M1 (DEC-006). US-44 (mention RGPD client) reste sans écran.
+
+## DEC-014 — Pile du socle frontend (2026-12-01)
+- **Contexte** : l'Étape 0 frontend impose React + TypeScript + Vite + Tailwind + `vite-plugin-pwa` (CLAUDE.md §2) sans en fixer les versions ni les outils.
+- **Choix** :
+  - npm, React 19, Vite 8, TypeScript 7 (`tsc -b` en mode strict) ;
+  - Tailwind v4 : `@theme inline` alimenté par les tokens du doc 05 §7, palette par défaut désactivée ;
+  - Plus Jakarta Sans auto-hébergée via `@fontsource` ;
+  - `vite-plugin-pwa` 2 : service worker actif seulement dans le build, icônes générées depuis le SVG officiel et commitées.
+- **Alternatives écartées** : pnpm (outil de plus) ; Google Fonts en CDN (transfert d'IP à un tiers, RGPD) ; TypeScript 5.9 (la v7 fonctionne avec `tsc -b`) ; icônes générées à chaque build (dépendance `sharp` en CI, rendu non relu).
+- **Impact** : 4 vulnérabilités modérées (`minimatch` via `workbox-build`), limitées à l'outillage de build ; le seul correctif rétrograderait `vite-plugin-pwa` en v1, il n'est pas appliqué. Dexie, React Hook Form, Zod, TanStack Query et `openapi-typescript` arriveront avec les tranches qui les utilisent.

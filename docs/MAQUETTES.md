@@ -22,7 +22,7 @@ Le tableau est trié par étape, puis par module. Les mentions *(V2)* désignent
 | D01 — Connexion | PC | [57-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=57-2) | US-02 | m1 | 1 |
 | E23 — Vérification de l’email *[ajouté]* | mobile | [80-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=80-2) | US-01 | m1 | 1 |
 | D13 — Vérification de l’email *[ajouté]* | PC | [86-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=86-2) | US-01 | m1 | 1 |
-| E24 — Lien de vérification expiré *[ajouté]* | mobile | [80-58](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=80-58) | US-01 (« Recevoir un nouveau lien » : endpoint absent, cf. DEC-006) | m1 | 1 |
+| E24 — Lien de vérification expiré *[ajouté]* | mobile | [80-58](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=80-58) | US-01 (« Recevoir un nouveau lien » : `POST /auth/resend-verification`, ancien lien invalidé, DEC-013, branche `feat/m1-renvoi-verification`) | m1 | 1 |
 | D14 — Lien de vérification expiré *[ajouté]* | PC | [86-98](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=86-98) | US-01 (idem) | m1 | 1 |
 | E25 — Mot de passe oublié *[ajouté]* | mobile | [80-114](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=80-114) | US-02 (réponse neutre, lien 1 h) | m1 | 1 |
 | D15 — Mot de passe oublié *[ajouté]* | PC | [86-393](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=86-393) | US-02 | m1 | 1 |

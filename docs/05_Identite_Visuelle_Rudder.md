@@ -13,14 +13,17 @@
 - **Personnalité visuelle** : fiable, carrée, moderne, robuste et immédiatement lisible en extérieur (plein soleil sur chantier).
 
 ### Logo dans la maquette
+> La maquette utilise une **version simplifiée** du symbole (mire construite en formes, texte en Plus Jakarta Sans). Le **logo officiel** est celui des fichiers SVG ci-dessous : roue de gouvernail à rayons en pagaie, lettrage `RUDDER` sur mesure. Il prévaut pour l'application, les icônes et les PDF.
+
 - **Symbole** : barre de gouvernail / boussole stylisée, en vert menthe `#43BFA2`.
 - **Séparateur** : filet vertical fin entre le symbole et le nom (écrans de connexion mobiles).
 - **Logotype** : `RUDDER` en capitales géométriques ExtraBold.
 - **Sur fond sombre** `#17243A` (en-têtes, panneau de marque, barre latérale) : le logotype est blanc `#FFFFFF` et le symbole reste menthe. Sur PC, le symbole est placé dans une pastille menthe arrondie.
 
 ### Fichiers
-- **Fichiers du dépôt** : `frontend/public/assets/logo-rudder-full.png` (1510 × 380) et `logo-rudder-icon.png` (400 × 400), en PNG RGBA.
-- **Icône PWA** : l'icône exige un `512 × 512`. Le fichier actuel (400 × 400) est insuffisant ; une source vectorielle (`.svg`) ou une exportation de taille suffisante reste à fournir.
+- **Sources officielles** (`frontend/public/assets/`) : `logo-rudder-full.svg` (logo horizontal) et `logo-rudder-icon.svg` (symbole seul), en tracés vectoriels bleu nuit `#17243A`.
+- **Déclinaisons PNG** : `logo-rudder-full.png` (1510 × 380) et `logo-rudder-icon.png` (400 × 400).
+- **Icônes PWA** : générées depuis `logo-rudder-icon.svg` (`frontend/pwa-assets.config.ts`) : `pwa-64x64.png`, `pwa-192x192.png`, `pwa-512x512.png`, `maskable-icon-512x512.png` (fond blanc), `apple-touch-icon-180x180.png`, `favicon.ico`.
 - **Zone de protection** : un espace vide au moins égal à la hauteur de la lettre `R` autour du logo.
 - **Interdictions** : ne pas déformer le logo et ne pas modifier ses couleurs.
 
