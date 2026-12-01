@@ -69,6 +69,22 @@ services:
       timeout: 5s
       retries: 10
 
+  # API publique. Cloisonnement des rôles (RG_06, DEC-001) : ce conteneur ne reçoit
+  # QUE les URL app_user et auth_user. Ni DATABASE_URL_OWNER (Alembic) ni
+  # DATABASE_URL_BACKOFFICE (M7/M8) ; ne jamais y ajouter `env_file: .env`.
+  api:
+    build: ./backend
+    image: rudder-api:local
+    restart: unless-stopped
+    environment:
+      DATABASE_URL_APP: postgresql+asyncpg://app_user:${POSTGRES_APP_PASSWORD}@db:5432/${POSTGRES_DB:-rudder}
+      DATABASE_URL_AUTH: postgresql+asyncpg://auth_user:${POSTGRES_AUTH_PASSWORD}@db:5432/${POSTGRES_DB:-rudder}
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   postgres_data:
   minio_data:
