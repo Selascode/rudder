@@ -1,0 +1,168 @@
+"""Socle : cloisonnement des rôles PostgreSQL (RG_06, DEC-001).
+
+* aucun rôle applicatif ne contourne la RLS ni n'administre le schéma ;
+* aucun rôle applicatif n'accède à ``alembic_version`` ;
+* ``journal_administration`` (sans RLS, cf. DEC-009) est fermé à app_user et auth_user ;
+* la configuration du conteneur API ne permet pas d'utiliser ``backoffice_user``.
+
+Nécessite la base Docker locale migrée (`alembic upgrade head`).
+"""
+
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
+
+from app.core import database
+from app.core.config import MissingSettingError, Settings
+from app.core.database import DbRole, get_sessionmaker
+
+INSUFFICIENT_PRIVILEGE = "42501"
+ROLES_APPLICATIFS = (DbRole.APP, DbRole.AUTH, DbRole.BACKOFFICE)
+COMPOSE_FILE = Path(__file__).resolve().parents[2] / "docker-compose.yml"
+
+
+def _sqlstate(exc: DBAPIError) -> str | None:
+    return getattr(exc.orig, "sqlstate", None) or getattr(exc.orig, "pgcode", None)
+
+
+async def _executer_sous(role: DbRole, sql: str) -> None:
+    async with get_sessionmaker(role)() as s, s.begin():
+        await s.execute(text(sql))
+
+
+# ---------------------------------------------------------------------------
+# Attributs des rôles
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("role", ROLES_APPLICATIFS)
+async def test_role_sans_privilege_d_administration(role: DbRole) -> None:
+    async with get_sessionmaker(role)() as s, s.begin():
+        row = (
+            await s.execute(
+                text(
+                    "SELECT current_user, rolsuper, rolbypassrls, rolcreaterole, rolcreatedb "
+                    "FROM pg_roles WHERE rolname = current_user"
+                )
+            )
+        ).one()
+    assert tuple(row) == (role.value, False, False, False, False)
+
+
+@pytest.mark.parametrize("role", ROLES_APPLICATIFS)
+async def test_role_ne_peut_pas_devenir_owner(role: DbRole) -> None:
+    with pytest.raises(DBAPIError) as exc_info:
+        await _executer_sous(role, "SET ROLE rudder_owner")
+    assert _sqlstate(exc_info.value) == INSUFFICIENT_PRIVILEGE
+
+
+# ---------------------------------------------------------------------------
+# alembic_version et DDL
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("role", ROLES_APPLICATIFS)
+async def test_alembic_version_illisible(role: DbRole) -> None:
+    with pytest.raises(DBAPIError) as exc_info:
+        await _executer_sous(role, "SELECT version_num FROM alembic_version")
+    assert _sqlstate(exc_info.value) == INSUFFICIENT_PRIVILEGE
+
+
+DDL_INTERDITS = (
+    "CREATE TABLE intrusion (id int)",
+    "CREATE SCHEMA intrusion",
+    "CREATE FUNCTION intrusion() RETURNS int LANGUAGE sql AS 'SELECT 1'",
+    "ALTER TABLE client DISABLE ROW LEVEL SECURITY",
+    "ALTER TABLE client NO FORCE ROW LEVEL SECURITY",
+    "DROP POLICY isolation_tenant ON client",
+    "ALTER TABLE client ADD COLUMN intrusion int",
+    "DROP TABLE client",
+    "TRUNCATE client",
+)
+
+
+@pytest.mark.parametrize("ddl", DDL_INTERDITS)
+@pytest.mark.parametrize("role", ROLES_APPLICATIFS)
+async def test_ddl_interdit(role: DbRole, ddl: str) -> None:
+    with pytest.raises(DBAPIError) as exc_info:
+        await _executer_sous(role, ddl)
+    assert _sqlstate(exc_info.value) == INSUFFICIENT_PRIVILEGE, ddl
+
+
+# ---------------------------------------------------------------------------
+# journal_administration : aucun droit pour app_user et auth_user (DEC-009)
+# ---------------------------------------------------------------------------
+
+PRIVILEGES_TABLE = ("SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER")
+
+
+@pytest.mark.parametrize("role", (DbRole.APP, DbRole.AUTH))
+async def test_journal_administration_aucun_droit(role: DbRole) -> None:
+    async with get_sessionmaker(DbRole.BACKOFFICE)() as s, s.begin():
+        for privilege in PRIVILEGES_TABLE:
+            accorde = (
+                await s.execute(
+                    text("SELECT has_table_privilege(:r, 'journal_administration', :p)"),
+                    {"r": role.value, "p": privilege},
+                )
+            ).scalar_one()
+            assert accorde is False, f"{role} a {privilege} sur journal_administration"
+        colonne = (
+            await s.execute(
+                text(
+                    "SELECT has_any_column_privilege(:r, 'journal_administration', "
+                    "'SELECT, INSERT, UPDATE, REFERENCES')"
+                ),
+                {"r": role.value},
+            )
+        ).scalar_one()
+        assert colonne is False, f"{role} a un droit de colonne sur journal_administration"
+
+    with pytest.raises(DBAPIError) as exc_info:
+        await _executer_sous(role, "SELECT count(*) FROM journal_administration")
+    assert _sqlstate(exc_info.value) == INSUFFICIENT_PRIVILEGE
+
+
+# ---------------------------------------------------------------------------
+# backoffice_user inutilisable depuis la configuration du conteneur API
+# ---------------------------------------------------------------------------
+
+
+def _service_api() -> dict[str, Any]:
+    compose = yaml.safe_load(COMPOSE_FILE.read_text(encoding="utf-8"))
+    service: dict[str, Any] = compose["services"]["api"]
+    return service
+
+
+def test_compose_api_ne_recoit_que_app_et_auth() -> None:
+    service = _service_api()
+    assert "env_file" not in service, "le conteneur API ne doit pas charger le .env complet"
+    environnement: dict[str, Any] = service.get("environment", {})
+    # Les modules pourront ajouter des variables (JWT, SMTP...), jamais d'autre URL PostgreSQL.
+    urls_db = {cle for cle in environnement if cle.startswith("DATABASE_URL")}
+    assert urls_db == {"DATABASE_URL_APP", "DATABASE_URL_AUTH"}
+    contenu = " ".join(f"{cle}={valeur}" for cle, valeur in environnement.items())
+    for interdit in ("backoffice_user", "rudder_owner", "BACKOFFICE", "OWNER"):
+        assert interdit not in contenu
+
+
+def test_config_api_refuse_owner_et_backoffice(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Environnement identique à celui du conteneur API : seules les URL app et auth."""
+    for var in ("DATABASE_URL_OWNER", "DATABASE_URL_BACKOFFICE"):
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.setenv("DATABASE_URL_APP", "postgresql+asyncpg://app_user:x@db:5432/rudder")
+    monkeypatch.setenv("DATABASE_URL_AUTH", "postgresql+asyncpg://auth_user:x@db:5432/rudder")
+    settings_api = Settings(_env_file=None)
+
+    for var in ("DATABASE_URL_OWNER", "DATABASE_URL_BACKOFFICE"):
+        with pytest.raises(MissingSettingError, match=var):
+            settings_api.database_url(var)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(database, "get_settings", lambda: settings_api)
+    monkeypatch.setattr(database, "_engines", {})
+    with pytest.raises(MissingSettingError, match="DATABASE_URL_BACKOFFICE"):
+        database.get_engine(DbRole.BACKOFFICE)

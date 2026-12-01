@@ -21,6 +21,8 @@ dev = [
     "ruff>=0.8",
     "mypy>=1.13",
     "boto3-stubs[s3]>=1.35",
+    "pyyaml>=6.0",
+    "types-pyyaml>=6.0",
 ]
 
 [tool.uv]
