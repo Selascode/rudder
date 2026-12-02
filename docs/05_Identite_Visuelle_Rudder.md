@@ -77,6 +77,9 @@ L'état survol ou pressé du primaire **n'est pas dessiné dans la maquette**. L
 | Alerte | `--rudder-warning` | `#D97706` | `#FEF3C7` | RG_02 « Prix à renseigner », `Envoyé` / en attente, hors-ligne, champ à vérifier |
 | Erreur | `--rudder-error` | `#DC2626` | `#FEE2E2` | `Refusé`, échec, suspension, action destructrice |
 | Neutre | — | `#657588` | `#F5F7F8` | `Brouillon`, `Archivé`, `Clôturé` |
+| Succès fort | `--rudder-success-strong` | `#166534` | — | Jauge de mot de passe « Excellent » (ajout du 2026-12-02, hors maquette) |
+
+**Jauge de robustesse du mot de passe** (E02, E26) : 4 segments ; Faible `#DC2626`, Moyen `#D97706`, Bon `#16A34A`, Excellent `#166534`. Un libellé texte accompagne toujours la couleur.
 
 **Teintes ponctuelles non tokenisées**, relevées en faible nombre et à confirmer avant tout usage :
 - `#F59E0B` : pastille d'état ;
@@ -146,6 +149,7 @@ L'état survol ou pressé du primaire **n'est pas dessiné dans la maquette**. L
 | Option sélectionnable | 14 px | — |
 | Groupe de liste (réglages) | 16 px | — |
 | Carte | 20 px (18 px) | 18 px |
+| Feuille basse (connexion, inscription) | 28 px (haut uniquement) | — |
 | Pastille d'icône | 10–12 px | — |
 | Élément de navigation | — | 10 px |
 
@@ -203,6 +207,7 @@ L'état survol ou pressé du primaire **n'est pas dessiné dans la maquette**. L
   /* États */
   --rudder-success: #16A34A;
   --rudder-success-bg: #DCFCE7;
+  --rudder-success-strong: #166534;         /* jauge mot de passe « Excellent » */
   --rudder-warning: #D97706;
   --rudder-warning-bg: #FEF3C7;
   --rudder-warning-text: #92400E;           /* paragraphe sur fond d'alerte (AA) */
@@ -215,5 +220,6 @@ L'état survol ou pressé du primaire **n'est pas dessiné dans la maquette**. L
   --rudder-radius-cta: 14px;                /* 12px sur PC */
   --rudder-radius-list: 16px;
   --rudder-radius-card: 20px;               /* 18px sur PC */
+  --rudder-radius-sheet: 28px;              /* feuille basse mobile (E01, E02) */
 }
 ```

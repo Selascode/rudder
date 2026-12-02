@@ -3,7 +3,20 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
-// Port 5173 : origine autorisée par défaut côté API (CORS_ORIGINS, .env.example).
+import type { ProxyOptions } from 'vite'
+
+// Proxy /api → API locale (même origine : ni CORS ni cookie tiers). Le cookie de refresh,
+// posé par l'API avec Path=/auth, est réécrit en /api/auth pour suivre le préfixe.
+const proxyApi: Record<string, ProxyOptions> = {
+  '/api': {
+    // API_PROXY_TARGET : pour viser un uvicorn lancé hors Docker (ex. http://localhost:8001).
+    target: process.env.API_PROXY_TARGET ?? 'http://localhost:8000',
+    changeOrigin: true,
+    rewrite: (chemin) => chemin.replace(/^\/api/, ''),
+    cookiePathRewrite: { '/auth': '/api/auth' },
+  },
+}
+
 export default defineConfig({
   plugins: [
     react(),
@@ -34,8 +47,30 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png,svg,ico}'],
         navigateFallback: 'index.html',
+        navigateFallbackDenylist: [/^\/api\//],
+        // zxcvbn (~1 Mo de dictionnaires) n'est pas précaché : chargé et mis en cache au premier usage.
+        globIgnores: ['**/zxcvbn-*.js'],
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => /\/assets\/zxcvbn-.*\.js$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: { cacheName: 'zxcvbn', expiration: { maxEntries: 10 } },
+          },
+        ],
       },
     }),
   ],
-  server: { port: 5173, strictPort: true },
+  build: {
+    // Le chunk zxcvbn (~1,1 Mo, dictionnaires) dépasse le seuil par défaut : il est voulu et
+    // chargé à la demande, jamais dans le bundle initial ni dans le précache.
+    chunkSizeWarningLimit: 1200,
+    rollupOptions: {
+      output: {
+        // Bibliothèque et dictionnaires zxcvbn dans un chunk nommé, chargé à la demande.
+        manualChunks: (id) => (id.includes('@zxcvbn-ts') ? 'zxcvbn' : undefined),
+      },
+    },
+  },
+  server: { port: 5173, strictPort: true, proxy: proxyApi },
+  preview: { port: 4173, strictPort: true, proxy: proxyApi },
 })

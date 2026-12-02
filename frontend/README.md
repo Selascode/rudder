@@ -17,9 +17,37 @@ npm ci                       # installation reproductible (package-lock.json)
 npm run dev                  # http://localhost:5173 (origine autorisée par CORS_ORIGINS côté API)
 npm run typecheck            # tsc -b, mode strict
 npm run build                # typecheck + build de production (dist/, service worker inclus)
-npm run preview              # sert dist/ pour tester la PWA installée
+npm run preview              # sert dist/ pour tester la PWA installée (proxy /api inclus)
+npm test                     # Vitest + Testing Library
+npm run api:types            # régénère src/api/schema.d.ts depuis backend/openapi.json
 npm run generate-pwa-assets  # régénère les icônes depuis public/assets/logo-rudder-icon.svg
 ```
+
+## Développement local : proxy API
+
+En développement (`npm run dev`) et en prévisualisation (`npm run preview`), Vite redirige
+**`/api/*` vers l'API** (`http://localhost:8000` par défaut) en retirant le préfixe `/api`.
+La PWA et l'API partagent donc la même origine : aucune configuration CORS n'est nécessaire,
+et le cookie de refresh n'est jamais traité comme un cookie tiers.
+
+- **Préfixe côté code** : `VITE_API_BASE_URL`, qui vaut `/api` par défaut (`src/config.ts`).
+- **Cookie de refresh** : l'API le pose avec `Path=/auth`. Le proxy le réécrit en
+  `Path=/api/auth` (`cookiePathRewrite`) ; sans cela, le navigateur ne le renverrait pas
+  à `/api/auth/refresh`.
+- **API lancée hors Docker** (par exemple `uv run uvicorn app.main:app --port 8001`) :
+  `API_PROXY_TARGET=http://localhost:8001 npm run dev`.
+- **Service worker** : il ignore `/api/*` (`navigateFallbackDenylist`).
+- **En production**, le reverse proxy devra servir l'API sous `/api` avec la même
+  réécriture du chemin du cookie, ou bien l'API devra poser directement `Path=/api/auth`
+  (DEC-016).
+
+### Tester le parcours d'inscription
+
+1. `docker compose up -d --build api`, pour une image d'API à jour.
+2. `cd frontend && npm run dev`, puis ouvrir http://localhost:5173/inscription.
+3. Ouvrir l'email reçu dans Mailpit (http://localhost:8025) et cliquer sur le lien
+   `/verification-email?token=…`.
+4. Se connecter sur http://localhost:5173/connexion.
 
 ## Charte et tokens
 
@@ -45,11 +73,35 @@ frontend/
 ├── index.html              # lang="fr", theme-color, favicon / apple-touch-icon
 ├── public/assets/          # logos (SVG officiels + PNG) et icônes PWA générées
 ├── pwa-assets.config.ts    # génération des icônes
-├── src/
-│   ├── index.css           # tokens du doc 05 + Tailwind
-│   ├── main.tsx            # polices, styles, montage React
-│   └── App.tsx             # écran témoin du socle (remplacé par E01 à la tranche M1)
-└── vite.config.ts          # React, Tailwind, PWA, port 5173
+├── vite.config.ts          # React, Tailwind, PWA, proxy /api, chunk zxcvbn
+├── vitest.config.ts        # tests (jsdom)
+└── src/
+    ├── api/                # schema.d.ts (généré), client openapi-fetch, fetch authentifié, erreurs
+    ├── auth/               # jeton en mémoire, refresh unique, session, route protégée
+    ├── ui/                 # composants de la charte (Bouton, ChampTexte, Pastilles, Carte…)
+    ├── m1/                 # module M1 : pages, onboarding, schémas Zod, requêtes TanStack Query
+    ├── pages/              # accueil et porte de la dictée provisoires, page d'erreur (errorElement)
+    ├── routes.tsx          # table des routes (React Router v7)
+    └── index.css           # tokens du doc 05 + Tailwind
 ```
 
-Arriveront avec les tranches qui les utilisent : Dexie.js (hors-ligne), React Hook Form et Zod, TanStack Query, `openapi-typescript`.
+## Écrans de la tranche M1
+
+| Route | Écran | Remarque |
+|---|---|---|
+| `/connexion`, `/inscription` | E01, E02 | onglets, jauge de robustesse (DEC-015) |
+| `/verification-envoyee`, `/verification-email`, `/lien-expire` | E23, vérification, E24 | `/verification-email` est fixé par le lien des emails |
+| `/mot-de-passe-oublie`, `/reinitialisation-mot-de-passe` | E25, E26 | `/reinitialisation-mot-de-passe` est fixé par le lien des emails |
+| `/onboarding/entreprise`, `/assurance`, `/paiement` | E03, E04, E05 | `PATCH /entreprise` par étape ; profil incomplet → onboarding après connexion |
+| `/devis/nouveau` | porte de la dictée | sans consentement → E27 ; sinon dictée (provisoire jusqu'à M2), DEC-017 |
+| `/consentement-dictee`, `/consentement-dictee/refus` | E27, E28 | consentement `TRAITEMENT_VOCAL_IA` ; E27 renvoie vers `/devis/nouveau` si déjà donné |
+| `/confidentialite` | E29 | export, suppression et retrait du consentement : « Bientôt » |
+
+Toute erreur de rendu affiche `PageErreur` (`errorElement` de la route racine) ; les écrans qui
+chargent des données affichent un état de chargement et, en cas d'échec, un message avec
+« Réessayer » (`src/ui/Etats.tsx`). Aucun échec ne doit produire un écran blanc.
+
+Les éléments maquettés sans API sont affichés désactivés avec « Bientôt » (logo, acompte, couvertures
+autres que la décennale, export et suppression, retrait du consentement) ; les fonctions hors V1
+(remplissage SIRENE, scan d'attestation, scan de RIB) sont masquées. Le code APE et la date de
+validité de la décennale reviendront avec la tranche backend « champs entreprise manquants ».

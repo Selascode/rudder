@@ -88,3 +88,21 @@
   - `vite-plugin-pwa` 2 : service worker actif seulement dans le build, icônes générées depuis le SVG officiel et commitées.
 - **Alternatives écartées** : pnpm (outil de plus) ; Google Fonts en CDN (transfert d'IP à un tiers, RGPD) ; TypeScript 5.9 (la v7 fonctionne avec `tsc -b`) ; icônes générées à chaque build (dépendance `sharp` en CI, rendu non relu).
 - **Impact** : 4 vulnérabilités modérées (`minimatch` via `workbox-build`), limitées à l'outillage de build ; le seul correctif rétrograderait `vite-plugin-pwa` en v1, il n'est pas appliqué. Dexie, React Hook Form, Zod, TanStack Query et `openapi-typescript` arriveront avec les tranches qui les utilisent.
+
+## DEC-015 — Robustesse du mot de passe : zxcvbn indicatif, sans règle de complexité (2026-12-02)
+- **Contexte** : E02 (inscription) et E26 (nouveau mot de passe) affichent une jauge de robustesse ; un comptage de chiffres et de symboles juge « fort » un mot de passe trivial comme `password123`.
+- **Choix** : `@zxcvbn-ts/core` (v4) avec les dictionnaires commun et français, évalué **dans le navigateur** (le mot de passe n'est jamais envoyé pour l'estimation), chargé par `import()` dans un chunk exclu du bundle initial et du précache PWA. Prénom, nom et email servent de mots du contexte. Quatre niveaux (Faible, Moyen, Bon, Excellent), toujours doublés d'un libellé texte en `aria-live`. **La jauge est indicative** : aucune exigence de majuscule, de chiffre ou de symbole ; seule la règle du backend (10 à 128 caractères) bloque.
+- **Alternatives écartées** : règles de composition (contournées par `Password1!`, déconseillées par les recommandations actuelles de l'ANSSI et du NIST) ; estimation côté serveur (envoi du mot de passe en clair avant inscription) ; zxcvbn dans le bundle initial (~1,1 Mo).
+- **Impact** : nouveau token `--rudder-success-strong` (`#166534`) pour « Excellent » ; dictionnaires mis en cache au premier usage (`CacheFirst`).
+
+## DEC-016 — Choix techniques de la tranche M1 frontend (2026-12-02)
+- **Contexte** : premier branchement de la PWA sur l'API M1 (session, client typé, routage, consentements).
+- **Choix** : TypeScript **5.9.3** au lieu de 7 (openapi-typescript a besoin de l'API JS du compilateur, absente de TS 7 ; revient sur DEC-014) ; client `openapi-fetch` typé par `openapi-typescript` depuis `backend/openapi.json` ; React Router v7 ; jeton d'accès en mémoire et **refresh unique partagé** sur 401 (refresh token rotatif, DEC-004). En dev, proxy Vite `/api` → API, cookie de refresh réécrit de `/auth` en `/api/auth`. Version du consentement à la dictée = celle de la politique de confidentialité (`VERSION_TRAITEMENT_VOCAL`, à aligner sur `constants.py`).
+- **Alternatives écartées** : TypeScript 7 avec types écrits à la main ; jeton en `localStorage` (lisible en cas de XSS) ; CORS entre deux origines en dev (cookie tiers) ; TanStack Router (plus lourd pour une douzaine d'écrans).
+- **Impact** : en production, servir l'API sous `/api` en réécrivant le chemin du cookie, ou faire poser `Path=/api/auth` par l'API. Exposer un jour la version des documents par l'API supprimerait la constante dupliquée.
+
+## DEC-017 — Porte unique de la dictée et garde-fou d'erreur (2026-12-02)
+- **Contexte** : sur l'accueil, « Nouveau devis » ne faisait rien quand le consentement à la dictée était déjà donné (aucune destination avant M2) ; un échec de rendu ou de requête pouvait laisser un écran vide.
+- **Choix** : route `/devis/nouveau`, **seule porte vers la dictée** : sans consentement `TRAITEMENT_VOCAL_IA` actif, elle redirige vers E27 ; sinon elle ouvre la dictée (écran provisoire jusqu'à M2). E27 renvoie vers cette route si le consentement est déjà actif. Route racine sans chemin avec `errorElement` (`PageErreur`) ; états de chargement et d'erreur avec « Réessayer » (`ui/Etats.tsx`) sur E27, E29 et la porte.
+- **Alternatives écartées** : décider de la destination dans l'accueil (règle à recopier partout où l'on lance une dictée, et contournable par l'URL) ; bouton désactivé avec « Bientôt » (masque le fait que le consentement est pris en compte).
+- **Impact** : M2 remplacera le contenu de `NouveauDevis` en gardant la porte, ce qui garantit qu'aucune dictée ne démarre sans consentement (US-42).

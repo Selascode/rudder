@@ -1,0 +1,193 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { useNavigate } from 'react-router'
+import { z } from 'zod'
+import { Alerte } from '../../ui/Alerte'
+import { Badge, BadgeBientot } from '../../ui/Badge'
+import { Bouton } from '../../ui/Bouton'
+import { Carte } from '../../ui/Carte'
+import { ChampTexte } from '../../ui/ChampTexte'
+import { Interrupteur } from '../../ui/Interrupteur'
+import { Pastilles } from '../../ui/Pastilles'
+import { type Entreprise, useModifierEntreprise } from '../requetes'
+import { type ChoixDelai, delaiVersTexte, texteVersDelai } from './delaiPaiement'
+import { appliquerErreurs } from './erreurs'
+import { GabaritOnboarding } from './GabaritOnboarding'
+import { champsRequis } from './progression'
+import { decimalTexte, ibanValide, sansEspaces, tvaIntracomValide } from './validation'
+
+const TAUX = ['20', '10', '5.5'] as const
+type ChoixTaux = (typeof TAUX)[number] | 'autre'
+
+const schema = z
+  .object({
+    regime_tva: z.enum(['ASSUJETTI', 'FRANCHISE_BASE']),
+    choixTaux: z.enum(['20', '10', '5.5', 'autre']),
+    tauxPersonnalise: z.string(),
+    numero_tva_intracom: z.string(),
+    choixDelai: z.enum(['reception', '30', '60', 'autre']),
+    joursPersonnalises: z.string(),
+    iban_rib: z.string().refine(ibanValide, { error: 'IBAN invalide : vérifiez sa saisie.' }),
+  })
+  .superRefine((v, ctx) => {
+    if (v.regime_tva === 'ASSUJETTI') {
+      if (v.choixTaux === 'autre') {
+        const t = decimalTexte(v.tauxPersonnalise)
+        if (t === null || Number(t) > 100) ctx.addIssue({ code: 'custom', path: ['tauxPersonnalise'], message: 'Taux entre 0 et 100, deux décimales au plus.' })
+      }
+      if (!tvaIntracomValide(v.numero_tva_intracom)) ctx.addIssue({ code: 'custom', path: ['numero_tva_intracom'], message: 'Numéro invalide (ex. FR12345678901).' })
+    }
+    if (v.choixDelai === 'autre' && !/^[0-9]{1,3}$/.test(v.joursPersonnalises.trim())) {
+      ctx.addIssue({ code: 'custom', path: ['joursPersonnalises'], message: 'Nombre de jours entre 0 et 999.' })
+    }
+  })
+type Valeurs = z.infer<typeof schema>
+
+const tauxInitial = (taux: string | null): { choixTaux: ChoixTaux; tauxPersonnalise: string } => {
+  if (taux === null) return { choixTaux: '20', tauxPersonnalise: '' }
+  const normalise = String(Number(taux)) // « 20.00 » → « 20 » (affichage uniquement)
+  return (TAUX as readonly string[]).includes(normalise)
+    ? { choixTaux: normalise as ChoixTaux, tauxPersonnalise: '' }
+    : { choixTaux: 'autre', tauxPersonnalise: taux.replace('.', ',') }
+}
+
+const ETAPE_DU_CHAMP: Record<string, string> = {
+  nom_commercial: 'Identité', forme_juridique: 'Identité', siret: 'Identité', immatriculation_registre: 'Identité',
+  adresse_siege: 'Identité', email_contact: 'Identité', telephone_contact: 'Identité',
+  decennale_assureur: 'Assurance', decennale_assureur_adresse: 'Assurance', decennale_numero: 'Assurance', decennale_zone: 'Assurance',
+}
+
+function Formulaire({ entreprise, idFormulaire }: { entreprise: Entreprise; idFormulaire: string }) {
+  const navigate = useNavigate()
+  const modifier = useModifierEntreprise()
+  const [erreurGlobale, setErreurGlobale] = useState<string | null>(null)
+  const delai = texteVersDelai(entreprise.conditions_paiement_defaut)
+  const { register, handleSubmit, setValue, setError, watch, formState } = useForm<Valeurs>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      regime_tva: entreprise.regime_tva === 'FRANCHISE_BASE' ? 'FRANCHISE_BASE' : 'ASSUJETTI',
+      ...tauxInitial(entreprise.taux_tva_defaut),
+      numero_tva_intracom: entreprise.numero_tva_intracom ?? '',
+      choixDelai: delai.choix,
+      joursPersonnalises: delai.jours,
+      iban_rib: entreprise.iban_rib ?? '',
+    },
+  })
+  const v = watch()
+  const e = formState.errors
+
+  const envoyer = (val: Valeurs) => {
+    setErreurGlobale(null)
+    const assujetti = val.regime_tva === 'ASSUJETTI'
+    modifier.mutate(
+      {
+        regime_tva: val.regime_tva,
+        // Franchise en base : ni taux ni n° de TVA (contrainte ck_entreprise_franchise).
+        taux_tva_defaut: assujetti ? (val.choixTaux === 'autre' ? decimalTexte(val.tauxPersonnalise) : val.choixTaux) : null,
+        numero_tva_intracom: assujetti ? sansEspaces(val.numero_tva_intracom).toUpperCase() : null,
+        conditions_paiement_defaut: delaiVersTexte({ choix: val.choixDelai, jours: val.joursPersonnalises.trim() }),
+        iban_rib: sansEspaces(val.iban_rib).toUpperCase(),
+      },
+      {
+        onSuccess: (resultat) => {
+          if (resultat.profil_complet) return navigate('/accueil', { state: { profilComplet: true } })
+          const etapes = [...new Set(Object.entries(champsRequis(resultat)).filter(([, ok]) => !ok).map(([c]) => ETAPE_DU_CHAMP[c] ?? 'Paiement'))]
+          setErreurGlobale(`Profil encore incomplet : vérifiez l’étape ${etapes.join(' et ')}.`)
+        },
+        onError: (echec) => setErreurGlobale(appliquerErreurs<Valeurs>(echec, ['numero_tva_intracom', 'iban_rib'], setError)),
+      },
+    )
+  }
+
+  return (
+    <form id={idFormulaire} noValidate onSubmit={handleSubmit(envoyer)} className="flex flex-col gap-4" aria-busy={modifier.isPending}>
+      <Carte titre="Régime de TVA">
+        <Pastilles<Valeurs['regime_tva']>
+          libelle="Régime de TVA"
+          colonnes={2}
+          options={[{ valeur: 'ASSUJETTI', libelle: 'Assujetti' }, { valeur: 'FRANCHISE_BASE', libelle: 'Franchise' }]}
+          valeurs={[v.regime_tva]}
+          onChange={([r]) => r && setValue('regime_tva', r)}
+        />
+        {v.regime_tva === 'ASSUJETTI' ? (
+          <>
+            <p className="text-libelle font-semibold">Taux par défaut</p>
+            <Pastilles<ChoixTaux>
+              libelle="Taux de TVA par défaut"
+              options={[
+                { valeur: '20', libelle: '20 %' },
+                { valeur: '10', libelle: '10 %' },
+                { valeur: '5.5', libelle: '5,5 %' },
+                { valeur: 'autre', libelle: 'Autre', ouverte: true },
+              ]}
+              valeurs={[v.choixTaux]}
+              onChange={([t]) => t && setValue('choixTaux', t)}
+            />
+            {v.choixTaux === 'autre' && (
+              <ChampTexte libelle="Taux personnalisé (%)" inputMode="decimal" placeholder="2,1" erreur={e.tauxPersonnalise?.message} {...register('tauxPersonnalise')} />
+            )}
+            <ChampTexte libelle="N° de TVA intracommunautaire" placeholder="FR12345678901" autoCapitalize="characters" erreur={e.numero_tva_intracom?.message} {...register('numero_tva_intracom')} />
+          </>
+        ) : (
+          <Alerte ton="info">Franchise en base : vos devis indiqueront « TVA non applicable, art. 293 B du CGI ».</Alerte>
+        )}
+      </Carte>
+      <Carte titre="Délai de paiement">
+        <Pastilles<ChoixDelai>
+          libelle="Délai de paiement"
+          options={[
+            { valeur: 'reception', libelle: 'À réception' },
+            { valeur: '30', libelle: '30 jours' },
+            { valeur: '60', libelle: '60 jours' },
+            { valeur: 'autre', libelle: 'Autre', ouverte: true },
+          ]}
+          valeurs={[v.choixDelai]}
+          onChange={([d]) => d && setValue('choixDelai', d)}
+        />
+        {v.choixDelai === 'autre' && (
+          <ChampTexte
+            libelle="Délai personnalisé (jours)"
+            inputMode="numeric"
+            erreur={e.joursPersonnalises?.message}
+            aide="Entre professionnels, la loi plafonne à 60 jours ou 45 jours fin de mois."
+            {...register('joursPersonnalises')}
+          />
+        )}
+        <Interrupteur libelle="Demander un acompte" description="Aucun acompte demandé" actif={false} desactive suffixe={<BadgeBientot />} />
+      </Carte>
+      <Carte titre="Coordonnées bancaires">
+        <ChampTexte
+          libelle="IBAN"
+          autoCapitalize="characters"
+          placeholder="FR76 3000 4000 0000 0000 0000 189"
+          erreur={e.iban_rib?.message}
+          aide={ibanValide(v.iban_rib) ? <Badge ton="succes">Valide</Badge> : undefined}
+          {...register('iban_rib')}
+        />
+      </Carte>
+      {erreurGlobale && <Alerte ton="erreur">{erreurGlobale}</Alerte>}
+    </form>
+  )
+}
+
+/** E05 — Paiement et facturation (US-05 conditions de paiement, US-06 régime de TVA). */
+export function EtapePaiement() {
+  const navigate = useNavigate()
+  const id = 'onboarding-paiement'
+  return (
+    <GabaritOnboarding
+      etape={3}
+      titre="Paiement & TVA"
+      sousTitre="Vos réglages par défaut, modifiables sur chaque document."
+      actions={
+        <>
+          <Bouton variante="secondaire" onClick={() => navigate('/onboarding/assurance')}>Retour</Bouton>
+          <Bouton type="submit" form={id} className="flex-1">Terminer</Bouton>
+        </>
+      }
+    >
+      {(entreprise) => <Formulaire entreprise={entreprise} idFormulaire={id} />}
+    </GabaritOnboarding>
+  )
+}

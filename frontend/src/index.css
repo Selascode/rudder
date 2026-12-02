@@ -32,6 +32,7 @@
   /* États */
   --rudder-success: #16A34A;
   --rudder-success-bg: #DCFCE7;
+  --rudder-success-strong: #166534;         /* jauge mot de passe « Excellent » */
   --rudder-warning: #D97706;
   --rudder-warning-bg: #FEF3C7;
   --rudder-warning-text: #92400E;           /* paragraphe sur fond d'alerte (AA) */
@@ -44,6 +45,7 @@
   --rudder-radius-cta: 14px;                /* 12px sur PC */
   --rudder-radius-list: 16px;
   --rudder-radius-card: 20px;               /* 18px sur PC */
+  --rudder-radius-sheet: 28px;              /* feuille basse mobile (E01, E02) */
 }
 
 /*
@@ -72,6 +74,7 @@
   --color-primary-soft: var(--rudder-primary-soft);
   --color-success: var(--rudder-success);
   --color-success-bg: var(--rudder-success-bg);
+  --color-success-strong: var(--rudder-success-strong);
   --color-warning: var(--rudder-warning);
   --color-warning-bg: var(--rudder-warning-bg);
   --color-warning-text: var(--rudder-warning-text);
@@ -83,6 +86,7 @@
   --radius-cta: var(--rudder-radius-cta);
   --radius-list: var(--rudder-radius-list);
   --radius-card: var(--rudder-radius-card);
+  --radius-sheet: var(--rudder-radius-sheet);
 
   /* Échelle typographique mobile du doc 05 §4 (rôles) */
   --text-ecran: 26px;

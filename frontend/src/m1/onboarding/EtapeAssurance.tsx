@@ -1,0 +1,115 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { useNavigate } from 'react-router'
+import { z } from 'zod'
+import { Alerte } from '../../ui/Alerte'
+import { BadgeBientot } from '../../ui/Badge'
+import { Bouton } from '../../ui/Bouton'
+import { Carte } from '../../ui/Carte'
+import { ChampTexte } from '../../ui/ChampTexte'
+import { Pastilles } from '../../ui/Pastilles'
+import { type Entreprise, useModifierEntreprise } from '../requetes'
+import { appliquerErreurs } from './erreurs'
+import { GabaritOnboarding } from './GabaritOnboarding'
+
+const texte = (max: number) => z.string().trim().max(max, { error: `${max} caractères maximum.` })
+const schema = z
+  .object({
+    soumis_decennale: z.boolean(),
+    decennale_assureur: texte(255),
+    decennale_assureur_adresse: texte(500),
+    decennale_numero: texte(100),
+    decennale_zone: texte(255),
+  })
+  .superRefine((v, ctx) => {
+    if (!v.soumis_decennale) return
+    for (const champ of ['decennale_assureur', 'decennale_assureur_adresse', 'decennale_numero', 'decennale_zone'] as const) {
+      if (!v[champ]) ctx.addIssue({ code: 'custom', path: [champ], message: 'Champ obligatoire pour la décennale.' })
+    }
+  })
+type Valeurs = z.infer<typeof schema>
+const CHAMPS: Array<keyof Valeurs> = ['decennale_assureur', 'decennale_assureur_adresse', 'decennale_numero', 'decennale_zone']
+
+type Couverture = 'rc_pro' | 'decennale' | 'multirisque' | 'autre'
+
+function Formulaire({ entreprise, idFormulaire }: { entreprise: Entreprise; idFormulaire: string }) {
+  const navigate = useNavigate()
+  const modifier = useModifierEntreprise()
+  const [erreurGlobale, setErreurGlobale] = useState<string | null>(null)
+  const { register, handleSubmit, setError, setValue, watch, formState } = useForm<Valeurs>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      soumis_decennale: entreprise.soumis_decennale,
+      decennale_assureur: entreprise.decennale_assureur ?? '',
+      decennale_assureur_adresse: entreprise.decennale_assureur_adresse ?? '',
+      decennale_numero: entreprise.decennale_numero ?? '',
+      decennale_zone: entreprise.decennale_zone ?? '',
+    },
+  })
+  const soumis = watch('soumis_decennale')
+  const e = formState.errors
+
+  const envoyer = (v: Valeurs) => {
+    setErreurGlobale(null)
+    modifier.mutate(v.soumis_decennale ? v : { soumis_decennale: false }, {
+      onSuccess: () => navigate('/onboarding/paiement'),
+      onError: (echec) => setErreurGlobale(appliquerErreurs<Valeurs>(echec, CHAMPS, setError)),
+    })
+  }
+
+  return (
+    <form id={idFormulaire} noValidate onSubmit={handleSubmit(envoyer)} className="flex flex-col gap-4" aria-busy={modifier.isPending}>
+      <Carte titre="Type de couverture · plusieurs choix">
+        <Pastilles<Couverture>
+          libelle="Type de couverture"
+          multiple
+          colonnes={2}
+          options={[
+            { valeur: 'rc_pro', libelle: 'RC Pro', desactivee: true },
+            { valeur: 'decennale', libelle: 'Décennale' },
+            { valeur: 'multirisque', libelle: 'Multirisque', desactivee: true },
+            { valeur: 'autre', libelle: 'Autre', desactivee: true },
+          ]}
+          valeurs={soumis ? ['decennale'] : []}
+          onChange={(v) => setValue('soumis_decennale', v.includes('decennale'), { shouldDirty: true })}
+        />
+        <p className="flex items-center gap-2 text-meta text-secondary">
+          RC Pro, multirisque et autres couvertures <BadgeBientot />
+        </p>
+      </Carte>
+      {soumis ? (
+        <Carte titre="Contrat décennale">
+          <ChampTexte libelle="Assureur" erreur={e.decennale_assureur?.message} {...register('decennale_assureur')} />
+          <ChampTexte libelle="Adresse de l’assureur" erreur={e.decennale_assureur_adresse?.message} {...register('decennale_assureur_adresse')} />
+          <ChampTexte libelle="N° de contrat" erreur={e.decennale_numero?.message} {...register('decennale_numero')} />
+          <ChampTexte libelle="Zone géographique couverte" placeholder="Ex. France métropolitaine" erreur={e.decennale_zone?.message} {...register('decennale_zone')} />
+        </Carte>
+      ) : (
+        <Alerte ton="info">Activité non soumise à la décennale : aucune mention d’assurance décennale sur vos devis.</Alerte>
+      )}
+      {erreurGlobale && <Alerte ton="erreur">{erreurGlobale}</Alerte>}
+    </form>
+  )
+}
+
+/** E04 — Assurance professionnelle (US-05 : décennale). */
+export function EtapeAssurance() {
+  const navigate = useNavigate()
+  const id = 'onboarding-assurance'
+  return (
+    <GabaritOnboarding
+      etape={2}
+      titre="Votre assurance"
+      sousTitre="Mentionnée sur vos documents quand votre activité l’exige."
+      actions={
+        <>
+          <Bouton variante="secondaire" onClick={() => navigate('/onboarding/entreprise')}>Retour</Bouton>
+          <Bouton type="submit" form={id} className="flex-1">Continuer</Bouton>
+        </>
+      }
+    >
+      {(entreprise) => <Formulaire entreprise={entreprise} idFormulaire={id} />}
+    </GabaritOnboarding>
+  )
+}

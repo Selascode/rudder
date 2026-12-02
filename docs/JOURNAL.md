@@ -46,3 +46,19 @@
 ## 2026-12-01 — chore/socle-frontend (fusion de main après la PR #3)
 - Fait : `origin/main` fusionné dans la branche (pas de rebase sur un historique déjà poussé). Les conflits dans AVANCEMENT, JOURNAL et DECISIONS sont résolus en gardant les deux côtés : DEC-012, DEC-013 et DEC-014 dans l'ordre, journal chronologique, avancement mis à jour (PR #3 fusionnée).
 - Reste : tranche M1 frontend.
+
+## 2026-12-02 — feat/m1-frontend (jauge de robustesse)
+- Fait : jauge zxcvbn-ts (dictionnaires commun et français, chargés à la demande dans un chunk exclu du précache) ; 4 niveaux colorés et un libellé `aria-live` ; aucune règle de complexité. Nouveau token `--rudder-success-strong`. 5 nouveaux tests (22 au total).
+- Décision : DEC-015.
+- Question ouverte : mot de passe de 10 ou 12 caractères minimum (maquette 12, backend 10), notée dans AVANCEMENT.
+
+## 2026-12-02 — feat/m1-frontend (tranche M1 frontend)
+- Fait : 8 commits. Export du schéma OpenAPI et test de fraîcheur ; client typé et session (refresh unique) ; composants de la charte (zones tactiles ≥ 48 px) ; E01, E02, E23, E24 ; jauge zxcvbn ; E25, E26 ; onboarding E03–E05 ; consentement à la dictée E27 / E28 et confidentialité E29. 53 tests Vitest. Parcours vérifiés contre la vraie API (inscription → Mailpit → vérification → connexion, réinitialisation avec révocation des sessions, `profil_complet`, consentement).
+- Décisions : DEC-015 (zxcvbn), DEC-016 (TypeScript 5.9, proxy, session, routage). Côté porteur de projet : code APE et « Valable jusqu'au » à ajouter au backend (tranche suivante) ; RC Pro, multirisque et autres couvertures en « Bientôt ».
+- Écarts avec la maquette : E23 « J'ai activé mon compte » au lieu de « Ouvrir ma messagerie » (`mailto:` ouvre un nouveau message, pas la boîte de réception) ; champs exigés par `profil_complet` ajoutés à E03–E05 ; logo entièrement blanc sur fond sombre (SVG monochrome).
+- Reste : PR frontend, tranche backend « champs entreprise manquants », commit 8.
+
+## 2026-12-02 — feat/m1-frontend (correctif « Nouveau devis »)
+- Constat : reproduit dans Chromium. Avec un consentement à la dictée déjà actif, le clic sur « Nouveau devis » laissait l'URL sur `/accueil`, sans erreur dans la console ni sur le réseau (le gestionnaire ne faisait rien dans ce cas). Le compte de test avait reçu ce consentement lors de la vérification par l'API du commit 7, d'où E27 jamais affiché. Le test existant validait ce comportement.
+- Fait : porte unique `/devis/nouveau` (E27 sans consentement, dictée provisoire sinon) ; E27 renvoie vers la porte si le consentement est actif et l'ouvre après acceptation ; états de chargement et d'erreur avec « Réessayer » sur E27, E29 et la porte ; `errorElement` racine (`PageErreur`). 59 tests, dont la régression (échoue sur l'ancien accueil). Parcours E27, E28, E29, « Autoriser » et panne simulée (503) vérifiés dans Chromium.
+- Décision : DEC-017.

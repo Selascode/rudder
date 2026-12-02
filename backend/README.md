@@ -67,6 +67,18 @@ L'API conteneurisée répond sur <http://localhost:8000/health>. Pour développe
 Les tests ne touchent jamais au schéma de la base de développement ; les données de test sont
 créées puis supprimées par les fixtures.
 
+## Schéma OpenAPI (types du frontend)
+
+`backend/openapi.json` est la source des types TypeScript du frontend. Après toute modification
+d'une route ou d'un schéma Pydantic :
+
+```bash
+uv run python -m scripts.export_openapi   # régénère backend/openapi.json (sans base de données)
+cd ../frontend && npm run api:types       # régénère src/api/schema.d.ts
+```
+
+`tests/test_openapi_a_jour.py` échoue si le fichier commité n'est plus à jour.
+
 ## Réinitialiser la base locale
 
 `init-roles.sh` ne s'exécute qu'à la création du volume. Pour repartir d'une base vide
