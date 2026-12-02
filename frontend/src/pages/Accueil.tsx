@@ -1,5 +1,8 @@
+import { Link, useLocation } from 'react-router'
 import { useSession } from '../auth/contexte'
+import { pourcentageProfil } from '../m1/onboarding/progression'
 import { useMoi } from '../m1/requetes'
+import { Alerte } from '../ui/Alerte'
 import { Bouton } from '../ui/Bouton'
 
 /**
@@ -10,12 +13,22 @@ export function Accueil() {
   const { deconnecter } = useSession()
   const moi = useMoi()
   const prenom = moi.data?.utilisateur.prenom
+  const profilComplet = (useLocation().state as { profilComplet?: boolean } | null)?.profilComplet
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-[480px] flex-col gap-6 px-6 py-16">
       <h1 className="text-ecran font-extrabold">{prenom ? `Bonjour ${prenom}` : 'Bonjour'}</h1>
       {moi.isPending && <p className="text-corps text-secondary">Chargement…</p>}
       {moi.data && <p className="text-corps text-secondary">{moi.data.entreprise.nom_commercial ?? 'Entreprise à configurer'}</p>}
+      {profilComplet && <Alerte ton="succes">Profil complet : vos devis porteront toutes les mentions de votre entreprise.</Alerte>}
+      {moi.data && !moi.data.entreprise.profil_complet && (
+        <Alerte ton="alerte">
+          Profil complété à {pourcentageProfil(moi.data.entreprise)} % : il est nécessaire pour générer vos devis.{' '}
+          <Link to="/onboarding/entreprise" className="underline">
+            Compléter mon profil
+          </Link>
+        </Alerte>
+      )}
       <Bouton variante="secondaire" onClick={() => void deconnecter()}>
         Se déconnecter
       </Bouton>

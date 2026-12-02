@@ -1,11 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { api } from '../../api/client'
 import { messageErreur } from '../../api/erreurs'
 import { useSession } from '../../auth/contexte'
+import { CLE_MOI, chargerMoi } from '../requetes'
 import { Alerte } from '../../ui/Alerte'
 import { Bouton } from '../../ui/Bouton'
 import { ChampTexte } from '../../ui/ChampTexte'
@@ -19,6 +20,7 @@ type Echec = { statut: number; message: string }
 /** E01 — Connexion (US-02). */
 export function Connexion() {
   const session = useSession()
+  const queryClient = useQueryClient()
   const navigate = useNavigate()
   const location = useLocation()
   const [echec, setEchec] = useState<Echec | null>(null)
@@ -30,10 +32,12 @@ export function Connexion() {
       if (!data) throw { statut: response.status, message: messageErreur(error) } satisfies Echec
       return data
     },
-    onSuccess: (data) => {
+    onSuccess: async (data) => {
       session.connecter(data.access_token)
+      // Profil incomplet (US-04/05/06) : l'onboarding d'abord ; sinon la page demandée.
+      const moi = await queryClient.fetchQuery({ queryKey: CLE_MOI, queryFn: chargerMoi }).catch(() => null)
       const depart = (location.state as { depuis?: string } | null)?.depuis
-      navigate(depart ?? '/accueil', { replace: true })
+      navigate(moi && !moi.entreprise.profil_complet ? '/onboarding/entreprise' : (depart ?? '/accueil'), { replace: true })
     },
     onError: (e: Echec) => setEchec(e),
   })

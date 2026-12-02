@@ -74,7 +74,7 @@ describe('E02 — Inscription', () => {
 describe('E01 — Connexion', () => {
   it('enregistre le jeton et ouvre l’accueil', async () => {
     POST.mockResolvedValue(reponseApi(200, { access_token: 'jeton', token_type: 'bearer' }) as never)
-    GET.mockResolvedValue(reponseApi(200, { utilisateur: { prenom: 'Camille' }, entreprise: { nom_commercial: null } }) as never)
+    GET.mockResolvedValue(reponseApi(200, { utilisateur: { prenom: 'Camille' }, entreprise: { nom_commercial: 'Atelier', profil_complet: true } }) as never)
     // Session déjà « connectée » : la fausse session ne change pas d'état à l'appel de connecter().
     const { routeur, session } = rendreApplication('/connexion', { statut: 'connecte' })
     await userEvent.type(screen.getByLabelText('Email'), 'camille@exemple.fr')

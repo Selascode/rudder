@@ -7,6 +7,9 @@ import { MotDePasseOublie } from './m1/pages/MotDePasseOublie'
 import { NouveauMotDePasse } from './m1/pages/NouveauMotDePasse'
 import { VerificationEmail } from './m1/pages/VerificationEmail'
 import { VerificationEnvoyee } from './m1/pages/VerificationEnvoyee'
+import { EtapeAssurance } from './m1/onboarding/EtapeAssurance'
+import { EtapeIdentite } from './m1/onboarding/EtapeIdentite'
+import { EtapePaiement } from './m1/onboarding/EtapePaiement'
 import { Accueil } from './pages/Accueil'
 
 /** /verification-email et /reinitialisation-mot-de-passe sont fixés par le backend (liens des emails, core/mail.py). */
@@ -20,6 +23,10 @@ export const routes = [
   { path: '/mot-de-passe-oublie', element: <MotDePasseOublie /> },
   { path: '/reinitialisation-mot-de-passe', element: <NouveauMotDePasse /> },
   { path: '/accueil', element: <RouteProtegee><Accueil /></RouteProtegee> },
+  { path: '/onboarding', element: <Navigate to="/onboarding/entreprise" replace /> },
+  { path: '/onboarding/entreprise', element: <RouteProtegee><EtapeIdentite /></RouteProtegee> },
+  { path: '/onboarding/assurance', element: <RouteProtegee><EtapeAssurance /></RouteProtegee> },
+  { path: '/onboarding/paiement', element: <RouteProtegee><EtapePaiement /></RouteProtegee> },
   { path: '*', element: <Navigate to="/" replace /> },
 ]
 
