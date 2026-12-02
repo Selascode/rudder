@@ -8,22 +8,48 @@ from collections.abc import AsyncIterator, Iterator  # noqa: E402
 from dataclasses import dataclass, field  # noqa: E402
 from uuid import UUID, uuid4  # noqa: E402
 
+import asyncpg  # noqa: E402
 import pytest  # noqa: E402
 from httpx import ASGITransport, AsyncClient  # noqa: E402
 from sqlalchemy import text  # noqa: E402
+from sqlalchemy.engine import make_url  # noqa: E402
 from sqlalchemy.ext.asyncio import create_async_engine  # noqa: E402
 from sqlalchemy.pool import NullPool  # noqa: E402
 
-from app.core.config import get_settings  # noqa: E402
+from app.core.config import MissingSettingError, get_settings  # noqa: E402
 from app.core.database import backoffice_transaction, dispose_engines  # noqa: E402
 from app.core.mail import OutgoingEmail, get_email_sender  # noqa: E402
 from app.main import app  # noqa: E402
+from tests.outils_migrations import dsn_asyncpg  # noqa: E402
 
 
 @pytest.fixture(scope="session", autouse=True)
 async def _dispose_engines_en_fin_de_session() -> AsyncIterator[None]:
     yield
     await dispose_engines()
+
+
+@pytest.fixture
+async def base_jetable() -> AsyncIterator[str]:
+    """URL SQLAlchemy (rôle owner) d'une base vide, supprimée en fin de test.
+
+    Les migrations y sont jouées sans jamais toucher la base de développement.
+    """
+    try:
+        url_owner = get_settings().database_url("DATABASE_URL_OWNER")
+    except MissingSettingError:
+        pytest.skip("DATABASE_URL_OWNER absent : migrations non testables")
+
+    nom = f"rudder_migrations_test_{uuid4().hex[:12]}"
+    admin = await asyncpg.connect(dsn_asyncpg(url_owner))
+    try:
+        await admin.execute(f'CREATE DATABASE "{nom}"')
+        try:
+            yield make_url(url_owner).set(database=nom).render_as_string(hide_password=False)
+        finally:
+            await admin.execute(f'DROP DATABASE IF EXISTS "{nom}" WITH (FORCE)')
+    finally:
+        await admin.close()
 
 
 @dataclass(frozen=True)
