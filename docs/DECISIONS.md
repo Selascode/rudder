@@ -155,3 +155,9 @@
 - **Choix** : comparaison faite le 2026-12-02 : **même numérotation** de US-01 à US-49. `docs/01` en est une copie condensée qui omet US-03 (V2), US-22 (V2) et US-34 (V1 Should), et regroupe US-37 à US-41. Le document Drive fait foi pour le contenu des stories ; `docs/01` sera complété (branche `docs/` séparée).
 - **Alternatives écartées** : renuméroter `docs/01` (casse les références dans le code, les tests et la maquette) ; ignorer US-34 (la fiche client E19 en dépend).
 - **Impact** : la tranche M3/M4 couvre US-24, US-25 et US-34 (partie coordonnées), et prépare US-15.
+
+## DEC-026 — Fonctionnalités maquettées non implémentées : « Bientôt », jamais masquées (2026-12-02)
+- **Contexte** : plusieurs tranches masquaient les éléments maquettés hors périmètre (SIRENE sur E03, scans E04 et E05, import et alias de E16–E17, photos et onglets de E19…) ; l'interface s'écartait de la maquette et l'artisan ignorait ce qui arrive.
+- **Choix** (porteur de projet) : tout élément maquetté non implémenté (hors tranche, V2, service externe) s'affiche grisé avec le badge « Bientôt », via un composant partagé unique (`#657588`, opacité réduite mais lisible, 48 px minimum, `aria-disabled="true"`, libellé « Bientôt disponible », aucune action ni appel API). Structure grisée seulement, jamais de donnée inventée. Registre unique `frontend/src/bientot.ts` (identifiant, écran Figma, US ou version d'activation). Règle inscrite dans CLAUDE.md §6.
+- **Alternatives écartées** : masquer (écart à la maquette, découverte impossible) ; afficher avec des données d'exemple (données inventées, confusion avec des données réelles).
+- **Impact** : remplace tous les « masquer » antérieurs, dont D8 du cadrage M3/M4 (Itinéraire de E19) ; les masquages M1 existants (SIRENE E03, scan d'attestation E04, scan de RIB E05) passent en « Bientôt » dans la tranche frontend M3/M4.

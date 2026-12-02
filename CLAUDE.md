@@ -51,6 +51,11 @@ Ne charge pas tout le dossier `docs/` d'office. Lis uniquement le fichier requis
 - **Tests obligatoires** : Écrire et faire passer les tests `pytest` sur les calculs financiers, transitions d'états et isolation RLS entre 2 entreprises.
 - **Journal des décisions (`docs/DECISIONS.md`)** : À chaque choix technique structurant non spécifié dans `docs/` (bibliothèque, schéma, contournement de bug, arbitrage d'API), ajouter une entrée courte (5 lignes max : Contexte, Choix, Alternatives écartées, Impact).
 - **Git & Secrets** : Ne jamais commiter `.env` ou de secrets. Commits atomiques au format Conventional Commits scopés par module (`feat(m1-auth): ...`).
+- **Fonctionnalités non implémentées : « Bientôt », jamais masquées (DEC-026)** : tout élément visible dans la maquette Figma mais non implémenté (hors périmètre de la tranche, V2, ou dépendant d'un service externe) s'affiche grisé avec le badge « Bientôt ». Cette règle remplace tous les « masquer » décidés auparavant.
+  - **Un seul composant partagé** (`<Bientot>` ou prop `soon`) : couleur secondaire `#657588`, opacité réduite mais texte lisible, badge visible, fond neutre, zone de 48 px minimum.
+  - **Comportement** : aucune action, aucune navigation, aucun appel API ; `aria-disabled="true"` et libellé accessible « Bientôt disponible ».
+  - **Jamais de donnée inventée** (ni faux compteur, ni faux statut, ni faux nom) : on grise la structure seulement.
+  - **Registre unique `frontend/src/bientot.ts`** : pour chaque élément, son identifiant, l'écran Figma et l'US ou la version qui l'activera.
 
 ## Mémoire du projet (obligatoire)
 - En début de session : lire docs/AVANCEMENT.md et les 3 dernières entrées de docs/JOURNAL.md, puis résumer où on en est avant toute action.
