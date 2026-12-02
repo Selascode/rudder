@@ -14,7 +14,7 @@ interface Props<T extends string> {
   valeurs: T[]
   onChange: (valeurs: T[]) => void
   multiple?: boolean
-  colonnes?: 2 | 4
+  colonnes?: 2 | 3 | 4
 }
 
 /**
@@ -27,7 +27,7 @@ export function Pastilles<T extends string>({ libelle, options, valeurs, onChang
     onChange(valeurs.includes(v) ? valeurs.filter((x) => x !== v) : [...valeurs, v])
   }
   return (
-    <div role={multiple ? 'group' : 'radiogroup'} aria-label={libelle} className={cx('grid gap-2', colonnes === 2 ? 'grid-cols-2' : 'grid-cols-4')}>
+    <div role={multiple ? 'group' : 'radiogroup'} aria-label={libelle} className={cx('grid gap-2', { 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-4' }[colonnes])}>
       {options.map((o) => {
         const choisie = valeurs.includes(o.valeur)
         return (

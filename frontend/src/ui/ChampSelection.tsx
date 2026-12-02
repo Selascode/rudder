@@ -3,7 +3,8 @@ import { cx } from './classes'
 
 interface Props extends SelectHTMLAttributes<HTMLSelectElement> {
   libelle: string
-  options: string[]
+  /** Texte seul (valeur = libellé) ou couple valeur / libellé (ex. code d'unité du MPD). */
+  options: Array<string | { valeur: string; libelle: string }>
   erreur?: string
 }
 
@@ -28,11 +29,14 @@ export const ChampSelection = forwardRef<HTMLSelectElement, Props>(function Cham
         {...props}
       >
         <option value="">Choisir…</option>
-        {options.map((o) => (
-          <option key={o} value={o}>
-            {o}
-          </option>
-        ))}
+        {options.map((o) => {
+          const { valeur, libelle: texte } = typeof o === 'string' ? { valeur: o, libelle: o } : o
+          return (
+            <option key={valeur} value={valeur}>
+              {texte}
+            </option>
+          )
+        })}
       </select>
       {erreur && (
         <p id={`${champId}-erreur`} className="text-libelle font-semibold text-error">

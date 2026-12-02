@@ -29,6 +29,13 @@ export const BIENTOT = {
   'e29.retrait-consentement': { libelle: 'Retirer mon consentement', ecran: 'E29', activation: 'Avant M2 (RGPD art. 7.3)' },
   'e29.export': { libelle: 'Exporter mes données', ecran: 'E29', activation: 'US-46' },
   'e29.suppression': { libelle: 'Supprimer mon compte', ecran: 'E29', activation: 'US-46' },
+  // M3 — catalogue
+  'e16.import-csv': { libelle: 'Importer un fichier Excel / CSV', ecran: 'E16', activation: 'US-23 (tranche suivante)' },
+  'e16.import-pdf': { libelle: 'Importer un PDF de tarifs', ecran: 'E16', activation: 'US-28 (V2)' },
+  'e16.catalogue-type': { libelle: 'Catalogue type par métier', ecran: 'E16', activation: 'US-26' },
+  'e16.metiers': { libelle: 'Regroupement par métier', ecran: 'E16', activation: 'US-26' },
+  'e17.filtres-metier': { libelle: 'Filtrer par métier', ecran: 'E17', activation: 'US-26' },
+  'e17.alias': { libelle: 'Alias et synonymes vocaux', ecran: 'E17', activation: 'US-27' },
 } as const satisfies Record<string, EntreeBientot>
 
 export type IdBientot = keyof typeof BIENTOT

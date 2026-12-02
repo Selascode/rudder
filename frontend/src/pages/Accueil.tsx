@@ -5,6 +5,8 @@ import { dateFr } from '../m1/onboarding/validation'
 import { useMoi } from '../m1/requetes'
 import { Alerte } from '../ui/Alerte'
 import { Bouton } from '../ui/Bouton'
+import { Icone } from '../ui/Icone'
+import { LigneInfo } from '../ui/LigneInfo'
 
 /**
  * Accueil PROVISOIRE : E07 (tableau de bord) n'a pas d'US. Sert de destination après
@@ -42,6 +44,11 @@ export function Accueil() {
       )}
       {/* /devis/nouveau décide : E27 sans consentement, dictée sinon. */}
       <Bouton onClick={() => navigate('/devis/nouveau')}>Nouveau devis</Bouton>
+      <nav aria-label="Mon activité" className="flex flex-col gap-2">
+        <Link to="/catalogue" className="rounded-cta focus-visible:outline-2 focus-visible:outline-border-focus">
+          <LigneInfo encadree icone="liste" titre="Catalogue de prix" sousTitre="Prestations, unités et prix" droite={<Icone nom="chevron" className="size-5 text-secondary" />} />
+        </Link>
+      </nav>
       <Link to="/confidentialite" className="flex h-12 items-center text-corps font-bold text-accent">
         Confidentialité et données
       </Link>

@@ -13,6 +13,9 @@ import { VerificationEnvoyee } from './m1/pages/VerificationEnvoyee'
 import { EtapeAssurance } from './m1/onboarding/EtapeAssurance'
 import { EtapeIdentite } from './m1/onboarding/EtapeIdentite'
 import { EtapePaiement } from './m1/onboarding/EtapePaiement'
+import { Catalogue } from './m3/pages/Catalogue'
+import { FichePrestation, NouvellePrestation } from './m3/pages/FichePrestation'
+import { Prestations } from './m3/pages/Prestations'
 import { Accueil } from './pages/Accueil'
 import { NouveauDevis } from './pages/NouveauDevis'
 import { PageErreur } from './pages/PageErreur'
@@ -35,6 +38,10 @@ const ecrans = [
   { path: '/consentement-dictee', element: <RouteProtegee><ConsentementDictee /></RouteProtegee> },
   { path: '/consentement-dictee/refus', element: <RouteProtegee><DicteeRefusee /></RouteProtegee> },
   { path: '/confidentialite', element: <RouteProtegee><Confidentialite /></RouteProtegee> },
+  { path: '/catalogue', element: <RouteProtegee><Catalogue /></RouteProtegee> },
+  { path: '/catalogue/prestations', element: <RouteProtegee><Prestations /></RouteProtegee> },
+  { path: '/catalogue/prestations/nouvelle', element: <RouteProtegee><NouvellePrestation /></RouteProtegee> },
+  { path: '/catalogue/prestations/:id', element: <RouteProtegee><FichePrestation /></RouteProtegee> },
   { path: '/onboarding', element: <Navigate to="/onboarding/entreprise" replace /> },
   { path: '/onboarding/entreprise', element: <RouteProtegee><EtapeIdentite /></RouteProtegee> },
   { path: '/onboarding/assurance', element: <RouteProtegee><EtapeAssurance /></RouteProtegee> },
