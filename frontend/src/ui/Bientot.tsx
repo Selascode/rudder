@@ -63,7 +63,8 @@ export function Bientot({ id, forme = 'bloc', icone, sousTitre, children, classN
       data-bientot={id}
       className={cx(
         // Couleur secondaire, opacité réduite mais texte lisible, fond neutre (CLAUDE.md §6).
-        'cursor-not-allowed text-secondary opacity-90 select-none',
+        // relative : contient le texte sr-only du badge (sinon il élargit la page dans une rangée défilante).
+        'relative cursor-not-allowed text-secondary opacity-90 select-none',
         forme !== 'texte' && 'bg-bg',
         FORMES[forme],
         className,
