@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router'
 import { z } from 'zod'
 import { Alerte } from '../../ui/Alerte'
-import { BadgeBientot } from '../../ui/Badge'
+import { Bientot } from '../../ui/Bientot'
 import { Bouton } from '../../ui/Bouton'
 import { Carte } from '../../ui/Carte'
 import { ChampTexte } from '../../ui/ChampTexte'
@@ -34,7 +34,7 @@ const schema = z
 type Valeurs = z.infer<typeof schema>
 const CHAMPS: Array<keyof Valeurs> = ['decennale_assureur', 'decennale_assureur_adresse', 'decennale_numero', 'decennale_zone', 'decennale_date_validite']
 
-type Couverture = 'rc_pro' | 'decennale' | 'multirisque' | 'autre'
+type Couverture = 'decennale'
 
 function Formulaire({ entreprise, idFormulaire }: { entreprise: Entreprise; idFormulaire: string }) {
   const navigate = useNavigate()
@@ -65,23 +65,19 @@ function Formulaire({ entreprise, idFormulaire }: { entreprise: Entreprise; idFo
 
   return (
     <form id={idFormulaire} noValidate onSubmit={handleSubmit(envoyer)} className="flex flex-col gap-4" aria-busy={modifier.isPending}>
-      <Carte titre="Type de couverture · plusieurs choix">
+      <Bientot id="e04.scan-attestation" icone="scan" sousTitre="Photo ou PDF · remplit les champs pour vous" />
+      <Carte titre="Type de couverture">
         <Pastilles<Couverture>
           libelle="Type de couverture"
           multiple
           colonnes={2}
           options={[
-            { valeur: 'rc_pro', libelle: 'RC Pro', desactivee: true },
             { valeur: 'decennale', libelle: 'Décennale' },
-            { valeur: 'multirisque', libelle: 'Multirisque', desactivee: true },
-            { valeur: 'autre', libelle: 'Autre', desactivee: true },
           ]}
           valeurs={soumis ? ['decennale'] : []}
           onChange={(v) => setValue('soumis_decennale', v.includes('decennale'), { shouldDirty: true })}
         />
-        <p className="flex items-center gap-2 text-meta text-secondary">
-          RC Pro, multirisque et autres couvertures <BadgeBientot />
-        </p>
+        <Bientot id="e04.autres-couvertures" forme="texte" />
       </Carte>
       {soumis ? (
         <Carte titre="Contrat décennale">

@@ -1,0 +1,34 @@
+/**
+ * Registre UNIQUE des fonctionnalités maquettées mais pas encore disponibles (DEC-026,
+ * CLAUDE.md §6). Chaque élément s'affiche grisé avec le badge « Bientôt » via
+ * `<Bientot id="…">` (ui/Bientot.tsx), jamais masqué, jamais rempli de données inventées.
+ *
+ * Pour activer une fonctionnalité : implémenter l'élément, retirer `<Bientot>` et l'entrée
+ * ci-dessous (le test du registre vérifie que chaque entrée est utilisée).
+ */
+export interface EntreeBientot {
+  /** Nom de la fonctionnalité, lu par les lecteurs d'écran avec « Bientôt disponible ». */
+  libelle: string
+  /** Écran de la maquette Figma (docs/MAQUETTES.md). */
+  ecran: string
+  /** US ou version qui l'activera. */
+  activation: string
+}
+
+export const BIENTOT = {
+  // M1 — onboarding et confidentialité
+  'e03.logo': { libelle: 'Ajouter votre logo', ecran: 'E03', activation: 'US-04 (upload du logo, avant M6)' },
+  'e03.sirene': { libelle: 'Remplissage depuis le registre officiel', ecran: 'E03', activation: 'Hors V1 (API Sirene de l’Insee, service externe)' },
+  'e04.scan-attestation': { libelle: 'Scanner mon attestation', ecran: 'E04', activation: 'V2 (lecture de l’attestation par l’IA)' },
+  'e04.autres-couvertures': { libelle: 'RC Pro, multirisque et autres couvertures', ecran: 'E04', activation: 'Non planifié (US-05 ne couvre que la décennale)' },
+  'e05.acompte': { libelle: 'Demander un acompte', ecran: 'E05', activation: 'US-38 (V2, facture d’acompte)' },
+  'e05.scan-rib': { libelle: 'Scanner un RIB', ecran: 'E05', activation: 'V2 (lecture du RIB par l’IA)' },
+  'e08.capture-vocale': { libelle: 'Capture vocale', ecran: 'E08', activation: 'US-08 (M2)' },
+  'e28.creation-catalogue': { libelle: 'Créer depuis mon catalogue', ecran: 'E28', activation: 'US-16 (M5)' },
+  'e28.creer-devis': { libelle: 'Créer le devis', ecran: 'E28', activation: 'US-16 (M5)' },
+  'e29.retrait-consentement': { libelle: 'Retirer mon consentement', ecran: 'E29', activation: 'Avant M2 (RGPD art. 7.3)' },
+  'e29.export': { libelle: 'Exporter mes données', ecran: 'E29', activation: 'US-46' },
+  'e29.suppression': { libelle: 'Supprimer mon compte', ecran: 'E29', activation: 'US-46' },
+} as const satisfies Record<string, EntreeBientot>
+
+export type IdBientot = keyof typeof BIENTOT

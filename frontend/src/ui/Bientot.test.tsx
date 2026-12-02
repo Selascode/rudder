@@ -1,0 +1,47 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { BIENTOT, type IdBientot } from '../bientot'
+import { Bientot } from './Bientot'
+
+// Sources de l'application (hors tests) : chaque entrée du registre doit y être utilisée.
+const sources = import.meta.glob<string>(['../**/*.tsx', '!../**/*.test.tsx'], { query: '?raw', import: 'default', eager: true })
+
+describe('registre « Bientôt » (DEC-026)', () => {
+  const ids = Object.keys(BIENTOT) as IdBientot[]
+
+  it('décrit chaque élément : libellé, écran Figma et US ou version d’activation', () => {
+    for (const id of ids) {
+      const { libelle, ecran, activation } = BIENTOT[id]
+      expect(libelle.trim(), id).not.toBe('')
+      expect(ecran, id).toMatch(/^E[0-9]{2}/)
+      expect(activation.trim(), id).not.toBe('')
+    }
+  })
+
+  it('ne contient que des éléments affichés quelque part (sinon : retirer l’entrée)', () => {
+    const code = Object.values(sources).join('\n')
+    const inutilises = ids.filter((id) => !code.includes(`id="${id}"`))
+    expect(inutilises).toEqual([])
+  })
+})
+
+describe('<Bientot>', () => {
+  it('grise la structure avec le badge, sans action ni lien, libellé « Bientôt disponible »', async () => {
+    render(<Bientot id="e29.export" icone="export" sousTitre="Clients, devis et catalogue" />)
+    const groupe = screen.getByRole('group', { name: 'Exporter mes données : Bientôt disponible' })
+    expect(groupe).toHaveAttribute('aria-disabled', 'true')
+    expect(groupe).toHaveClass('text-secondary', 'bg-bg', 'cursor-not-allowed')
+    expect(within(groupe).getByText('Bientôt')).toBeVisible()
+    expect(within(groupe).getByText('Exporter mes données')).toBeVisible()
+    expect(within(groupe).queryAllByRole('button')).toEqual([])
+    expect(within(groupe).queryAllByRole('link')).toEqual([])
+    await userEvent.click(groupe) // aucune erreur, aucun effet
+  })
+
+  it.each(['bloc', 'bouton', 'pastille'] as const)('forme « %s » : zone de 48 px minimum', (forme) => {
+    render(<Bientot id="e28.creer-devis" forme={forme} />)
+    const groupe = screen.getByRole('group', { name: 'Créer le devis : Bientôt disponible' })
+    expect(groupe.className).toMatch(/\b(min-h-12|min-h-14|h-12|h-14)\b/)
+  })
+})

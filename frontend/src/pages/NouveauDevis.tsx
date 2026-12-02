@@ -1,6 +1,7 @@
 import { Link, Navigate } from 'react-router'
 import { consentementActif, useConsentements } from '../m1/requetes'
-import { Badge, BadgeBientot } from '../ui/Badge'
+import { Badge } from '../ui/Badge'
+import { Bientot } from '../ui/Bientot'
 import { Carte } from '../ui/Carte'
 import { EnTeteCompact } from '../ui/EnTeteCompact'
 import { Chargement, EchecChargement } from '../ui/Etats'
@@ -25,14 +26,14 @@ export function NouveauDevis() {
         {consentements.isError && <EchecChargement message={consentements.error.message} onReessayer={() => void consentements.refetch()} />}
         {consentements.isSuccess && (
           <Carte>
-            <div className="flex items-center gap-2">
+            <div>
               <Badge ton="succes">Dictée autorisée</Badge>
-              <BadgeBientot />
             </div>
             <h1 className="text-carte leading-tight font-extrabold">Dictée vocale</h1>
             <p className="text-corps font-medium text-secondary">
               Votre consentement est enregistré. La capture vocale arrive avec la prochaine version de Rudder.
             </p>
+            <Bientot id="e08.capture-vocale" icone="micro" sousTitre="Dicter un devis sur le chantier" />
             <Link to="/confidentialite" className="flex h-12 items-center text-corps font-bold text-accent">
               Confidentialité et données
             </Link>

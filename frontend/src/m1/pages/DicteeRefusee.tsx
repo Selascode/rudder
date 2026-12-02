@@ -1,5 +1,6 @@
 import { Link, useNavigate } from 'react-router'
-import { Badge, BadgeBientot } from '../../ui/Badge'
+import { Badge } from '../../ui/Badge'
+import { Bientot } from '../../ui/Bientot'
 import { BarreActions } from '../../ui/BarreActions'
 import { Bouton } from '../../ui/Bouton'
 import { Carte } from '../../ui/Carte'
@@ -20,7 +21,7 @@ export function DicteeRefusee() {
           <div><Badge>Sans dictée</Badge></div>
           <h1 className="text-carte leading-tight font-extrabold">Continuez sans la voix</h1>
           <p className="text-corps font-medium text-secondary">Votre choix est enregistré. Toutes les fonctions sans dictée restent disponibles.</p>
-          <LigneInfo encadree icone="liste" titre="Créer depuis mon catalogue" sousTitre="Ligne par ligne, sans IA" droite={<BadgeBientot />} />
+          <Bientot id="e28.creation-catalogue" icone="liste" sousTitre="Ligne par ligne, sans IA" />
           <Link to="/confidentialite" className="block rounded-cta focus-visible:outline-2 focus-visible:outline-border-focus">
             <LigneInfo encadree icone="cadenas" titre="Changer d’avis plus tard" sousTitre="Paramètres › Confidentialité et données" />
           </Link>
@@ -30,10 +31,7 @@ export function DicteeRefusee() {
         <Bouton variante="secondaire" onClick={() => navigate('/consentement-dictee')}>
           Retour
         </Bouton>
-        <Bouton className="flex-1" disabled aria-describedby="creation-manuelle-bientot">
-          Créer le devis
-        </Bouton>
-        <span id="creation-manuelle-bientot" className="sr-only">Bientôt disponible</span>
+        <Bientot id="e28.creer-devis" forme="bouton" className="flex-1" />
       </BarreActions>
     </div>
   )

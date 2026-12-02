@@ -13,6 +13,3 @@ const TONS: Record<Ton, string> = {
 export function Badge({ ton = 'accent', children }: { ton?: Ton; children: ReactNode }) {
   return <span className={cx('inline-flex items-center rounded-pill px-2.5 py-0.5 text-meta font-semibold', TONS[ton])}>{children}</span>
 }
-
-/** Fonction prévue mais pas encore disponible côté API (décision « A » de la tranche M1). */
-export const BadgeBientot = () => <Badge ton="neutre">Bientôt</Badge>

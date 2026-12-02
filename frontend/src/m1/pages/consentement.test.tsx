@@ -68,7 +68,8 @@ describe('E27 — Consentement avant la première dictée', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Refuser' }))
     expect(await screen.findByRole('heading', { name: 'Continuez sans la voix' })).toBeInTheDocument()
     expect(POST).not.toHaveBeenCalled()
-    expect(screen.getByRole('button', { name: 'Créer le devis' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Créer le devis' })).not.toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Créer le devis : Bientôt disponible' })).toHaveAttribute('aria-disabled', 'true')
     expect(screen.getByRole('link', { name: /Changer d’avis plus tard/ })).toHaveAttribute('href', '/confidentialite')
   })
 
