@@ -57,3 +57,8 @@
 - Décisions : DEC-015 (zxcvbn), DEC-016 (TypeScript 5.9, proxy, session, routage). Côté porteur de projet : code APE et « Valable jusqu'au » à ajouter au backend (tranche suivante) ; RC Pro, multirisque et autres couvertures en « Bientôt ».
 - Écarts avec la maquette : E23 « J'ai activé mon compte » au lieu de « Ouvrir ma messagerie » (`mailto:` ouvre un nouveau message, pas la boîte de réception) ; champs exigés par `profil_complet` ajoutés à E03–E05 ; logo entièrement blanc sur fond sombre (SVG monochrome).
 - Reste : PR frontend, tranche backend « champs entreprise manquants », commit 8.
+
+## 2026-12-02 — feat/m1-frontend (correctif « Nouveau devis »)
+- Constat : reproduit dans Chromium. Avec un consentement à la dictée déjà actif, le clic sur « Nouveau devis » laissait l'URL sur `/accueil`, sans erreur dans la console ni sur le réseau (le gestionnaire ne faisait rien dans ce cas). Le compte de test avait reçu ce consentement lors de la vérification par l'API du commit 7, d'où E27 jamais affiché. Le test existant validait ce comportement.
+- Fait : porte unique `/devis/nouveau` (E27 sans consentement, dictée provisoire sinon) ; E27 renvoie vers la porte si le consentement est actif et l'ouvre après acceptation ; états de chargement et d'erreur avec « Réessayer » sur E27, E29 et la porte ; `errorElement` racine (`PageErreur`). 59 tests, dont la régression (échoue sur l'ancien accueil). Parcours E27, E28, E29, « Autoriser » et panne simulée (503) vérifiés dans Chromium.
+- Décision : DEC-017.

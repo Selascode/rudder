@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../../api/client'
@@ -22,45 +22,77 @@ beforeEach(() => {
 })
 
 describe('Accueil — « Nouveau devis »', () => {
-  it('mène à E27 tant que la dictée n’est pas autorisée', async () => {
+  // Régression : avec un consentement déjà donné, le bouton ne menait nulle part (clic sans effet).
+  it('ouvre E27 quand la dictée n’est pas autorisée', async () => {
     GET.mockImplementation(getParChemin({ '/me': moi, '/consentements': signature }) as never)
     const { routeur } = rendreApplication('/accueil', connecte)
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Nouveau devis' })).toBeEnabled())
-    await userEvent.click(screen.getByRole('button', { name: 'Nouveau devis' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Nouveau devis' }))
+    expect(await screen.findByRole('heading', { name: 'Avant votre première dictée' })).toBeInTheDocument()
     expect(routeur.state.location.pathname).toBe('/consentement-dictee')
   })
 
-  it('ne redemande pas le consentement quand il est actif', async () => {
+  it('ouvre la dictée, et non E27, quand le consentement est déjà donné', async () => {
     GET.mockImplementation(getParChemin({ '/me': moi, '/consentements': [...signature, consentement('TRAITEMENT_VOCAL_IA')] }) as never)
     const { routeur } = rendreApplication('/accueil', connecte)
-    expect(await screen.findByText(/la capture vocale arrive avec la tranche M2/)).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Nouveau devis' }))
-    expect(routeur.state.location.pathname).toBe('/accueil')
+    await userEvent.click(await screen.findByRole('button', { name: 'Nouveau devis' }))
+    expect(await screen.findByRole('heading', { name: 'Dictée vocale' })).toBeInTheDocument()
+    expect(routeur.state.location.pathname).toBe('/devis/nouveau')
+    expect(screen.queryByRole('heading', { name: 'Avant votre première dictée' })).not.toBeInTheDocument()
   })
 })
 
 describe('E27 — Consentement avant la première dictée', () => {
-  it('n’active « Accepter et dicter » qu’une fois la case cochée, puis enregistre le consentement', async () => {
-    GET.mockImplementation(getParChemin({ '/me': moi, '/consentements': signature }) as never)
-    POST.mockResolvedValue(reponseApi(201, consentement('TRAITEMENT_VOCAL_IA')) as never)
+  it('n’active « Accepter et dicter » qu’une fois la case cochée, enregistre le consentement puis ouvre la dictée', async () => {
+    // Comme le serveur : après le POST, GET /consentements renvoie aussi le nouveau consentement.
+    let enBase = signature
+    GET.mockImplementation(((chemin: string) => getParChemin({ '/me': moi, '/consentements': enBase })(chemin)) as never)
+    POST.mockImplementation((() => {
+      enBase = [consentement('TRAITEMENT_VOCAL_IA'), ...signature]
+      return Promise.resolve(reponseApi(201, enBase[0]))
+    }) as never)
     const { routeur } = rendreApplication('/consentement-dictee', connecte)
-    const accepter = screen.getByRole('button', { name: 'Accepter et dicter' })
+    const accepter = await screen.findByRole('button', { name: 'Accepter et dicter' })
     expect(accepter).toBeDisabled()
     await userEvent.click(screen.getByRole('checkbox'))
     await userEvent.click(accepter)
-    await waitFor(() => expect(routeur.state.location.pathname).toBe('/accueil'))
+    expect(await screen.findByRole('heading', { name: 'Dictée vocale' })).toBeInTheDocument()
+    expect(routeur.state.location.pathname).toBe('/devis/nouveau')
     expect(POST).toHaveBeenCalledWith('/consentements', {
       body: { type_consentement: 'TRAITEMENT_VOCAL_IA', version_document: VERSION_TRAITEMENT_VOCAL },
     })
   })
 
   it('« Refuser » mène à E28 sans rien enregistrer', async () => {
+    GET.mockImplementation(getParChemin({ '/consentements': signature }) as never)
     rendreApplication('/consentement-dictee', connecte)
-    await userEvent.click(screen.getByRole('button', { name: 'Refuser' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Refuser' }))
     expect(await screen.findByRole('heading', { name: 'Continuez sans la voix' })).toBeInTheDocument()
     expect(POST).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'Créer le devis' })).toBeDisabled()
     expect(screen.getByRole('link', { name: /Changer d’avis plus tard/ })).toHaveAttribute('href', '/confidentialite')
+  })
+
+  it('affiche un état de chargement, jamais un écran vide', () => {
+    GET.mockReturnValue(new Promise(() => {}) as never)
+    rendreApplication('/consentement-dictee', connecte)
+    expect(screen.getByRole('status')).toHaveTextContent('Chargement…')
+    expect(screen.getByText('Nouveau devis')).toBeInTheDocument()
+  })
+
+  it('affiche l’erreur et permet de réessayer', async () => {
+    GET.mockResolvedValueOnce(reponseApi(503, { detail: 'Service indisponible' }) as never)
+    GET.mockImplementation(getParChemin({ '/consentements': signature }) as never)
+    rendreApplication('/consentement-dictee', connecte)
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }))
+    expect(await screen.findByRole('heading', { name: 'Avant votre première dictée' })).toBeInTheDocument()
+  })
+
+  it('renvoie vers la dictée quand le consentement est déjà actif', async () => {
+    GET.mockImplementation(getParChemin({ '/consentements': [...signature, consentement('TRAITEMENT_VOCAL_IA')] }) as never)
+    const { routeur } = rendreApplication('/consentement-dictee', connecte)
+    expect(await screen.findByRole('heading', { name: 'Dictée vocale' })).toBeInTheDocument()
+    expect(routeur.state.location.pathname).toBe('/devis/nouveau')
   })
 })
 
@@ -80,5 +112,23 @@ describe('E29 — Confidentialité et données', () => {
     rendreApplication('/confidentialite', connecte)
     expect(await screen.findByText('Non autorisée')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Autoriser' })).toHaveAttribute('href', '/consentement-dictee')
+  })
+
+  it('affiche l’erreur de chargement et permet de réessayer', async () => {
+    GET.mockResolvedValueOnce(reponseApi(503, { detail: 'Service indisponible' }) as never)
+    GET.mockImplementation(getParChemin({ '/consentements': signature }) as never)
+    rendreApplication('/confidentialite', connecte)
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(screen.getByText('Indisponible')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Réessayer' }))
+    expect(await screen.findByText('Non autorisée')).toBeInTheDocument()
+  })
+
+  it('« Autoriser » mène à E27', async () => {
+    GET.mockImplementation(getParChemin({ '/consentements': signature }) as never)
+    const { routeur } = rendreApplication('/confidentialite', connecte)
+    await userEvent.click(await screen.findByRole('link', { name: 'Autoriser' }))
+    expect(await screen.findByRole('heading', { name: 'Avant votre première dictée' })).toBeInTheDocument()
+    expect(routeur.state.location.pathname).toBe('/consentement-dictee')
   })
 })

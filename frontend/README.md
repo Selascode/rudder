@@ -80,7 +80,7 @@ frontend/
     ├── auth/               # jeton en mémoire, refresh unique, session, route protégée
     ├── ui/                 # composants de la charte (Bouton, ChampTexte, Pastilles, Carte…)
     ├── m1/                 # module M1 : pages, onboarding, schémas Zod, requêtes TanStack Query
-    ├── pages/Accueil.tsx   # accueil provisoire (E07 n'a pas d'US)
+    ├── pages/              # accueil et porte de la dictée provisoires, page d'erreur (errorElement)
     ├── routes.tsx          # table des routes (React Router v7)
     └── index.css           # tokens du doc 05 + Tailwind
 ```
@@ -93,8 +93,13 @@ frontend/
 | `/verification-envoyee`, `/verification-email`, `/lien-expire` | E23, vérification, E24 | `/verification-email` est fixé par le lien des emails |
 | `/mot-de-passe-oublie`, `/reinitialisation-mot-de-passe` | E25, E26 | `/reinitialisation-mot-de-passe` est fixé par le lien des emails |
 | `/onboarding/entreprise`, `/assurance`, `/paiement` | E03, E04, E05 | `PATCH /entreprise` par étape ; profil incomplet → onboarding après connexion |
-| `/consentement-dictee`, `/consentement-dictee/refus` | E27, E28 | consentement `TRAITEMENT_VOCAL_IA` |
+| `/devis/nouveau` | porte de la dictée | sans consentement → E27 ; sinon dictée (provisoire jusqu'à M2), DEC-017 |
+| `/consentement-dictee`, `/consentement-dictee/refus` | E27, E28 | consentement `TRAITEMENT_VOCAL_IA` ; E27 renvoie vers `/devis/nouveau` si déjà donné |
 | `/confidentialite` | E29 | export, suppression et retrait du consentement : « Bientôt » |
+
+Toute erreur de rendu affiche `PageErreur` (`errorElement` de la route racine) ; les écrans qui
+chargent des données affichent un état de chargement et, en cas d'échec, un message avec
+« Réessayer » (`src/ui/Etats.tsx`). Aucun échec ne doit produire un écran blanc.
 
 Les éléments maquettés sans API sont affichés désactivés avec « Bientôt » (logo, acompte, couvertures
 autres que la décennale, export et suppression, retrait du consentement) ; les fonctions hors V1

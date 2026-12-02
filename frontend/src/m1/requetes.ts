@@ -77,6 +77,11 @@ export function useAccepterDictee() {
       if (!data) throw new Error(messageErreur(error))
       return data
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: CLE_CONSENTEMENTS }),
+    onSuccess: (cree) => {
+      // Cache mis à jour tout de suite : /devis/nouveau ne doit pas relire un état périmé
+      // et renvoyer vers E27 ; la relecture serveur suit.
+      queryClient.setQueryData<Consentement[]>(CLE_CONSENTEMENTS, (liste) => [cree, ...(liste ?? [])])
+      void queryClient.invalidateQueries({ queryKey: CLE_CONSENTEMENTS })
+    },
   })
 }

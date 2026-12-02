@@ -14,9 +14,14 @@ import { EtapeAssurance } from './m1/onboarding/EtapeAssurance'
 import { EtapeIdentite } from './m1/onboarding/EtapeIdentite'
 import { EtapePaiement } from './m1/onboarding/EtapePaiement'
 import { Accueil } from './pages/Accueil'
+import { NouveauDevis } from './pages/NouveauDevis'
+import { PageErreur } from './pages/PageErreur'
 
-/** /verification-email et /reinitialisation-mot-de-passe sont fixés par le backend (liens des emails, core/mail.py). */
-export const routes = [
+/**
+ * /verification-email et /reinitialisation-mot-de-passe sont fixés par le backend (liens des emails, core/mail.py).
+ * Route racine sans chemin : son errorElement (PageErreur) intercepte toute erreur de rendu des écrans.
+ */
+const ecrans = [
   { path: '/', element: <Navigate to="/accueil" replace /> },
   { path: '/connexion', element: <Connexion /> },
   { path: '/inscription', element: <Inscription /> },
@@ -26,6 +31,7 @@ export const routes = [
   { path: '/mot-de-passe-oublie', element: <MotDePasseOublie /> },
   { path: '/reinitialisation-mot-de-passe', element: <NouveauMotDePasse /> },
   { path: '/accueil', element: <RouteProtegee><Accueil /></RouteProtegee> },
+  { path: '/devis/nouveau', element: <RouteProtegee><NouveauDevis /></RouteProtegee> },
   { path: '/consentement-dictee', element: <RouteProtegee><ConsentementDictee /></RouteProtegee> },
   { path: '/consentement-dictee/refus', element: <RouteProtegee><DicteeRefusee /></RouteProtegee> },
   { path: '/confidentialite', element: <RouteProtegee><Confidentialite /></RouteProtegee> },
@@ -35,5 +41,7 @@ export const routes = [
   { path: '/onboarding/paiement', element: <RouteProtegee><EtapePaiement /></RouteProtegee> },
   { path: '*', element: <Navigate to="/" replace /> },
 ]
+
+export const routes = [{ errorElement: <PageErreur />, children: ecrans }]
 
 export const routeur = createBrowserRouter(routes)

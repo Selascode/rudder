@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
-import { Alerte } from '../../ui/Alerte'
 import { Badge, BadgeBientot } from '../../ui/Badge'
 import { Carte } from '../../ui/Carte'
+import { Chargement, EchecChargement } from '../../ui/Etats'
 import { Icone } from '../../ui/Icone'
 import { LigneInfo } from '../../ui/LigneInfo'
 import { consentementActif, useConsentements } from '../requetes'
@@ -48,12 +48,13 @@ export function Confidentialite() {
           <LigneInfo icone="document" titre="Devis envoyés" sousTitre="Conservés selon vos obligations légales" />
         </Carte>
         <Carte titre="Vos choix">
-          {consentements.isError && <Alerte ton="erreur">{consentements.error.message}</Alerte>}
+          {consentements.isPending && <Chargement libelle="Chargement de vos choix…" />}
+          {consentements.isError && <EchecChargement message={consentements.error.message} onReessayer={() => void consentements.refetch()} />}
           <LigneInfo
             icone="micro"
             titre="Dictée vocale"
             sousTitre={
-              consentements.isPending ? 'Chargement…' : dictee ? `Acceptée le ${dateFr(dictee.accepte_le)} · version ${dictee.version_document}` : 'Non autorisée'
+              consentements.isPending ? '…' : consentements.isError ? 'Indisponible' : dictee ? `Acceptée le ${dateFr(dictee.accepte_le)} · version ${dictee.version_document}` : 'Non autorisée'
             }
             droite={dictee ? <Badge ton="succes">Active</Badge> : consentements.data && <Link to="/consentement-dictee" className="flex h-12 items-center text-corps font-bold text-accent">Autoriser</Link>}
           />
