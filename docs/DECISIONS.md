@@ -113,3 +113,45 @@
 - **Alternatives écartées** : bloquer la validation d'un devis si l'attestation est expirée (l'artisan peut être couvert par une attestation pas encore saisie) ; rendre les champs obligatoires dans `profil_complet` (bloquerait les profils existants) ; colonne générée en base (dépend de la date du jour, non immuable).
 - **Impact** : le frontend affiche l'alerte (commit 8) ; la downgrade restaure `valider_devis` depuis la copie figée du MPD (DEC-003).
 
+
+## DEC-019 — `prix_a_confirmer` calculé par le serveur (2026-12-02)
+- **Contexte** : le MPD a deux colonnes, `prix_unitaire_ht` (nullable) et `prix_a_confirmer`, liées par `ck_cat_prix` ; un client pourrait les envoyer incohérentes.
+- **Choix** : `prix_a_confirmer` est en lecture seule dans l'API et vaut vrai si et seulement si le prix est vide (RG_02). Un prix absent reste `NULL`, sans valeur par défaut. L'envoyer à la création ou en modification donne 422.
+- **Alternatives écartées** : champ modifiable (prix renseigné mais « à confirmer », sens flou en V1) ; prix 0 par défaut (prix inventé).
+- **Impact** : m5 lit `prix_a_confirmer` par le contrat ; une ligne sans prix reste « À renseigner » jusqu'à la saisie de l'artisan.
+
+## DEC-020 — Montants en texte dans l'API (2026-12-02)
+- **Contexte** : RG_03 interdit les `float` ; un nombre JSON est souvent décodé en flottant avant même d'atteindre le serveur.
+- **Choix** : type partagé `PrixHT` (`app/core/types_api.py`) : chaîne `^[0-9]{1,8}(\.[0-9]{1,2})?$` uniquement, convertie en `Decimal` ; nombre JSON, virgule, signe, exposant, `NaN` et plus de 2 décimales refusés (422). Sortie toujours en texte (`"45.50"`).
+- **Alternatives écartées** : accepter les nombres JSON (perte de précision silencieuse) ; montants en centimes entiers (contrat d'API moins lisible, conversions partout).
+- **Impact** : `PATCH /entreprise` accepte encore un nombre pour `capital_social` et `taux_tva_defaut` (m1) ; alignement noté dans AVANCEMENT.
+
+## DEC-021 — Pas de suppression : désactivation par `PATCH {actif}` (2026-12-02)
+- **Contexte** : le MPD retire `DELETE` à `app_user` sur `prestation_catalogue`, `client` et `chantier` ; une ligne de devis peut référencer une prestation.
+- **Choix** : aucune route `DELETE` (405) ; « supprimer » une prestation (US-24) = `PATCH {"actif": false}`, réactivation par `{"actif": true}`. Une réactivation ou un renommage qui crée un doublon actif (`uq_cat_designation_actif`, casse et espaces de bord ignorés) donne 409. Les lignes de devis recopient désignation, unité, type et prix : un devis validé n'est jamais touché.
+- **Alternatives écartées** : suppression physique (droit absent, historique perdu) ; route `POST /{id}/desactiver` (deux routes pour un booléen).
+- **Impact** : les listes masquent les inactifs par défaut (`inclure_inactives` / `inclure_inactifs`) ; les contrats m3 et m4 ne rendent que des éléments actifs.
+
+## DEC-022 — Fiche client : un seul champ de nom, chantier facultatif à la création (2026-12-02)
+- **Contexte** : la maquette E10 bis 1a sépare prénom et nom ; le MPD n'a qu'une colonne `nom_ou_raison_sociale`. US-15 : l'adresse du chantier peut différer de celle du client.
+- **Choix** : un champ unique, « Nom et prénom » (particulier, exemple « DUPONT Jean ») ou « Raison sociale » (pro), sans migration. `POST /clients` accepte un `chantier` facultatif, créé dans la même transaction (tout ou rien). Si « Le chantier est à cette adresse », le frontend envoie l'adresse de facturation comme adresse de chantier, avec le libellé « Adresse du client ». SIRET (14 chiffres, espaces retirés) réservé aux PRO : schéma, plus `ck_client_siret` traduit en 422.
+- **Alternatives écartées** : colonnes prénom et nom (migration, et le MPD fige `snapshot_legal` sur `nom_ou_raison_sociale`) ; chantier créé par un second appel (client orphelin si le second échoue).
+- **Impact** : `GET /clients/{id}` renvoie la fiche avec ses chantiers actifs ; `POST /clients/{id}/chantiers` et `PATCH /chantiers/{id}` complètent.
+
+## DEC-023 — Recherche « contient » limitée à 200 résultats (2026-12-02)
+- **Contexte** : E17 et E18 ont une barre de recherche ; pas de pagination maquettée, catalogues et carnets d'adresses courts en pilote.
+- **Choix** : `q` = « contient », casse ignorée, accents pris en compte (`lower(...) LIKE`, `%`, `_` et `\` échappés) ; tri alphabétique ; 200 résultats au plus, sans pagination (`app/core/recherche.py`, partagé par m3 et m4).
+- **Alternatives écartées** : `unaccent` (extension et index à ajouter par migration) ; recherche trigramme (index existants, mais classement par similarité inutile ici).
+- **Impact** : recherche insensible aux accents et pagination au-delà de 200 : prérequis de l'import CSV (US-23) et de M2 (recherche par la voix), notés dans AVANCEMENT.
+
+## DEC-024 — Périmètre de l'interface M3/M4 minimale (2026-12-02)
+- **Contexte** : E16 à E19 montrent bien plus que la tranche minimale (import, alias, photos, historique des devis).
+- **Choix** : libellés des unités (« m² », « heure »…) côté frontend, l'API gardant les codes du MPD ; fiche E19 réduite aux coordonnées et chantiers ; `actif` des clients et chantiers exposé par l'API mais sans commande dans l'interface ; les éléments maquettés hors périmètre s'affichent « Bientôt » (règle DEC-026).
+- **Alternatives écartées** : libellés servis par l'API (traduction côté serveur sans besoin) ; écrans complets avec données fictives.
+- **Impact** : US-34 (historique des devis du client) se complète avec M5.
+
+## DEC-025 — Numérotation des user stories : le document Tal Academy fait foi (2026-12-02)
+- **Contexte** : le document « Tal academy » (Google Drive, cahier des charges) liste US-34 « Dossier client simplifié – V1 Should », absente de `docs/01_User_Stories_V1.md`.
+- **Choix** : comparaison faite le 2026-12-02 : **même numérotation** de US-01 à US-49. `docs/01` en est une copie condensée qui omet US-03 (V2), US-22 (V2) et US-34 (V1 Should), et regroupe US-37 à US-41. Le document Drive fait foi pour le contenu des stories ; `docs/01` sera complété (branche `docs/` séparée).
+- **Alternatives écartées** : renuméroter `docs/01` (casse les références dans le code, les tests et la maquette) ; ignorer US-34 (la fiche client E19 en dépend).
+- **Impact** : la tranche M3/M4 couvre US-24, US-25 et US-34 (partie coordonnées), et prépare US-15.

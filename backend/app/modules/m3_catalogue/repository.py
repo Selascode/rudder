@@ -11,19 +11,13 @@ from uuid import UUID
 from sqlalchemy import RowMapping, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.recherche import LIMITE_LISTE, motif_contient
 from app.modules.m3_catalogue.schemas import PrestationOut
 
 _COLONNES = ", ".join(PrestationOut.model_fields)
 _MODIFIABLES = frozenset(
     {"designation", "type_ligne", "unite", "prix_unitaire_ht", "prix_a_confirmer", "actif"}
 )
-LIMITE_LISTE = 200
-
-
-def motif_contient(q: str) -> str:
-    """Motif LIKE « contient » avec %, _ et \\ échappés (la saisie reste du texte)."""
-    echappe = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-    return f"%{echappe}%"
 
 
 async def lister(s: AsyncSession, *, q: str | None, inclure_inactives: bool) -> list[RowMapping]:

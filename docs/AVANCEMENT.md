@@ -1,7 +1,7 @@
 # Avancement Rudder
 
 ## Étape en cours
-Tranche M1 **terminée** (backend et frontend). Commit 8 sur `feat/m1-front-entreprise-champs` (PR à ouvrir). Prochaine étape : à choisir (voir « Prochaine tâche »).
+Étape 2 : M3 (catalogue) et M4 (clients), version minimale. Backend fait sur `feat/m3-m4-backend` (commits m3 et m4, non poussés) ; **point d'arrêt** : validation de l'API par le porteur de projet avant la tranche frontend (`feat/m3-m4-frontend`, depuis main après fusion).
 
 ## Fait
 - [x] Étape 0 backend (PR #1 fusionnée) : docker-compose (PostgreSQL 16, MinIO + bucket `minio-init`, Mailpit, service `api` cloisonné), `init-roles.sh`, Alembic 0001 (MPD figé), un engine par rôle + `set_config(..., true)` fail-closed, `/health`, sondes S3/SMTP, ruff + mypy strict + pytest. Décisions DEC-001 à 003 et DEC-008 à 011.
@@ -17,15 +17,21 @@ Tranche M1 **terminée** (backend et frontend). Commit 8 sur `feat/m1-front-entr
 - [x] Tranche M1 frontend (`feat/m1-frontend`) : client API typé depuis `backend/openapi.json`, session (jeton en mémoire, refresh unique), proxy Vite `/api` ; écrans E01, E02, E23–E26 (inscription, vérification, mot de passe), jauge zxcvbn (DEC-015), onboarding E03–E05 (`PATCH /entreprise`, `profil_complet`), consentement à la dictée E27 / E28, confidentialité E29 ; porte unique de la dictée `/devis/nouveau` et garde-fou d'erreur (correctif « Nouveau devis » sans effet quand le consentement était déjà donné). 59 tests Vitest ; parcours vérifiés dans Chromium contre l'API Docker. DEC-016, DEC-017. PR #5 fusionnée.
 - [x] Champs entreprise manquants (`feat/m1-entreprise-champs`) : migration `0004` (`code_ape`, `decennale_date_validite`, droits par colonne, `valider_devis` qui les fige dans `snapshot_legal`), `PATCH /entreprise` et `GET /me` (normalisation du code APE, date `AAAA-MM-JJ`, indicateur `decennale_expiree` sans blocage), `openapi.json` régénéré. 140 tests verts. DEC-018. PR #6 fusionnée.
 - [x] Commit 8 frontend (`feat/m1-front-entreprise-champs`) : types régénérés ; code APE (E03, normalisé comme l'API) et « Valable jusqu'au » (E04, sélecteur de date natif) ; alerte d'attestation expirée sur E04 et sur l'accueil, sans blocage. Correctif : le bandeau bleu nuit manquait à l'en-tête d'onboarding (texte blanc sur fond clair). 72 tests Vitest ; parcours vérifiés dans Chromium contre l'API du dépôt.
+- [x] Étape 2 backend M3/M4 (`feat/m3-m4-backend`) : `/prestations` (liste, recherche, création, lecture, modification, désactivation), `/clients` (liste, recherche, filtre par type, création avec chantier facultatif, fiche avec chantiers actifs, modification), `POST /clients/{id}/chantiers`, `PATCH /chantiers/{id}`. Aucune route DELETE. Prix en texte, `prix_a_confirmer` calculé. Contrats en lecture seule pour m5 (`m3_catalogue/contrat.py`, `m4_clients/contrat.py`) : dataclasses immuables, éléments actifs seulement. Aucune migration. 211 tests verts (71 nouveaux), quatre régressions volontaires détectées. DEC-019 à DEC-025.
 - [x] US-44 : E12, E13 et D05 complétés (mention « Données personnelles » dans le PDF, encart « Information RGPD incluse » à l'envoi). Toutes les US V1 Must ont un écran, sauf US-45 (traitement automatique).
 
 ## Prochaine tâche
-1. Pousser `feat/m1-front-entreprise-champs` et ouvrir la PR.
-2. Choisir la suite avec le porteur de projet : prérequis avant M2 (retrait du consentement `TRAITEMENT_VOCAL_IA`, purge m8), versions PC des écrans M1, ou étape 2 (M3 catalogue, M4 clients).
+1. Validation de l'API M3/M4 par le porteur de projet, puis PR `feat/m3-m4-backend`.
+2. Tranche frontend M3/M4 (`feat/m3-m4-frontend`) : composant `<Bientot>` et registre `frontend/src/bientot.ts` (DEC-026), catalogue E17 (E16 en « Bientôt »), clients E18, création E10 bis 1a, fiche E19 réduite, chantier.
+3. **Tranche suivante, juste après M3/M4 et avant M5 : import CSV du catalogue (US-23).**
+4. Branche `docs/` séparée : ajout des docs 01, 03, 04, 06 et des stories manquantes de `docs/01` (US-03, US-22, US-34 ; DEC-025), contenu à valider par le porteur de projet.
 
 ## Prérequis notés (décision du porteur de projet)
 - **Retrait du consentement `TRAITEMENT_VOCAL_IA`** (RGPD art. 7.3) : obligatoire **avant M2 et avant les pilotes**. Aujourd'hui, E29 affiche « Retirer mon consentement » en « Bientôt » ; aucune route API n'existe.
 - **Upload du logo** (US-04) : à faire **avant M6** (PDF). E03 affiche « Ajouter votre logo » en « Bientôt ».
+
+- **Recherche insensible aux accents et pagination au-delà de 200 résultats** (DEC-023) : prérequis de l'import CSV (US-23) et de M2 (recherche d'une prestation ou d'un client par la voix).
+- **Montants en texte dans `PATCH /entreprise`** (DEC-020, RG_03) : `capital_social` et `taux_tva_defaut` acceptent encore un nombre JSON ; à aligner sur le type `PrixHT` (refus des nombres) avec le frontend M1.
 
 ## Points bloquants / à trancher
 - **Maquette Figma, points ouverts** :
