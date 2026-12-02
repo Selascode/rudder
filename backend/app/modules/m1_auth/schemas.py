@@ -5,22 +5,25 @@ rend `statut_abonnement`, `cloture_le` et `profil_complet` non modifiables via l
 (422), en plus de la restriction de colonnes du `GRANT UPDATE` côté PostgreSQL.
 """
 
-from datetime import datetime
+import re
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import (
     BaseModel,
+    BeforeValidator,
     ConfigDict,
     EmailStr,
     Field,
     StringConstraints,
+    computed_field,
     field_validator,
     model_validator,
 )
 
-from app.modules.m1_auth.constants import PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH
+from app.modules.m1_auth.constants import FUSEAU_LEGAL, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH
 
 Email = Annotated[EmailStr, StringConstraints(max_length=255)]
 NouveauMotDePasse = Annotated[
@@ -106,6 +109,37 @@ class ResetPasswordRequest(_Requete):
 _Texte = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
+def _normaliser_code_ape(valeur: object) -> object:
+    """« 43.22a » ou « 43 22 A » (saisie recopiée de l'Insee) -> « 4322A » (DEC-018)."""
+    if isinstance(valeur, str):
+        return "".join(c for c in valeur if c not in ". ").upper()
+    return valeur
+
+
+# Code NAF rév. 2 : 4 chiffres + 1 lettre (CHECK ck_entreprise_code_ape, migration 0004).
+CodeApe = Annotated[
+    str, BeforeValidator(_normaliser_code_ape), StringConstraints(pattern=r"^[0-9]{4}[A-Z]$")
+]
+
+
+def _date_iso_stricte(valeur: object) -> object:
+    """Seul le format AAAA-MM-JJ est accepté : le mode souple de Pydantic prendrait aussi
+    un horodatage Unix (nombre ou chaîne numérique) pour une date."""
+    if valeur is None or isinstance(valeur, date):
+        return valeur
+    if isinstance(valeur, str) and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", valeur):
+        return valeur
+    raise ValueError("Date attendue au format AAAA-MM-JJ")
+
+
+DateIso = Annotated[date, BeforeValidator(_date_iso_stricte)]
+
+
+def aujourd_hui_legal() -> date:
+    """Date du jour à Paris : référence des échéances légales (décennale)."""
+    return datetime.now(FUSEAU_LEGAL).date()
+
+
 class EntrepriseUpdate(_Requete):
     """Mise à jour partielle : seuls les champs fournis sont modifiés, `null` efface.
 
@@ -131,6 +165,9 @@ class EntrepriseUpdate(_Requete):
     decennale_assureur_adresse: _Texte | None = None
     decennale_numero: Annotated[_Texte, StringConstraints(max_length=100)] | None = None
     decennale_zone: Annotated[_Texte, StringConstraints(max_length=255)] | None = None
+    # Date ISO stricte (AAAA-MM-JJ) ; une date passée est acceptée (alerte, pas de blocage).
+    decennale_date_validite: DateIso | None = None
+    code_ape: CodeApe | None = None
     regime_tva: Literal["ASSUJETTI", "FRANCHISE_BASE"] | None = None
     taux_tva_defaut: Decimal | None = Field(
         default=None, ge=0, le=100, max_digits=5, decimal_places=2
@@ -167,6 +204,8 @@ class EntrepriseOut(_Lecture):
     decennale_assureur_adresse: str | None
     decennale_numero: str | None
     decennale_zone: str | None
+    decennale_date_validite: date | None
+    code_ape: str | None
     regime_tva: str | None
     taux_tva_defaut: Decimal | None
     conditions_paiement_defaut: str | None
@@ -177,6 +216,21 @@ class EntrepriseOut(_Lecture):
     profil_complet: bool
     statut_abonnement: str
     created_at: datetime
+
+    @computed_field(
+        description=(
+            "Vrai si l'entreprise est soumise à la décennale et que la date de validité est "
+            "dépassée (heure de Paris). Avertissement seulement : ne bloque aucune validation."
+        )
+    )
+    def decennale_expiree(self) -> bool:
+        # Sans @property : computed_field l'ajoute lui-même (mypy refuse un décorateur
+        # au-dessus de @property, et la règle du projet exclut tout « type: ignore »).
+        return (
+            self.soumis_decennale
+            and self.decennale_date_validite is not None
+            and self.decennale_date_validite < aujourd_hui_legal()
+        )
 
 
 class UtilisateurOut(_Lecture):

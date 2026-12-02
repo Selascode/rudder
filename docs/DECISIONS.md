@@ -106,3 +106,10 @@
 - **Choix** : route `/devis/nouveau`, **seule porte vers la dictée** : sans consentement `TRAITEMENT_VOCAL_IA` actif, elle redirige vers E27 ; sinon elle ouvre la dictée (écran provisoire jusqu'à M2). E27 renvoie vers cette route si le consentement est déjà actif. Route racine sans chemin avec `errorElement` (`PageErreur`) ; états de chargement et d'erreur avec « Réessayer » (`ui/Etats.tsx`) sur E27, E29 et la porte.
 - **Alternatives écartées** : décider de la destination dans l'accueil (règle à recopier partout où l'on lance une dictée, et contournable par l'URL) ; bouton désactivé avec « Bientôt » (masque le fait que le consentement est pris en compte).
 - **Impact** : M2 remplacera le contenu de `NouveauDevis` en gardant la porte, ce qui garantit qu'aucune dictée ne démarre sans consentement (US-42).
+
+## DEC-018 — Code APE, validité de la décennale et alerte d'expiration (2026-12-02)
+- **Contexte** : E03 (code APE) et E04 (« Valable jusqu'au ») sont maquettés, mais le MPD n'a pas ces colonnes.
+- **Choix** : migration `0004` avec `code_ape` (`^[0-9]{4}[A-Z]$`, CHECK) et `decennale_date_validite` (`date`), facultatifs (`profil_complet` inchangé) et figés dans `snapshot_legal` (`valider_devis` redéfinie). L'API normalise la saisie Insee (« 43.22a » donne `4322A`) et n'accepte que des dates `AAAA-MM-JJ`. `decennale_expiree` est calculé à la lecture (soumis, date renseignée et antérieure au jour à Paris ; le jour même reste valable) : **avertissement seulement**, aucune validation bloquée, non figé dans le snapshot.
+- **Alternatives écartées** : bloquer la validation d'un devis si l'attestation est expirée (l'artisan peut être couvert par une attestation pas encore saisie) ; rendre les champs obligatoires dans `profil_complet` (bloquerait les profils existants) ; colonne générée en base (dépend de la date du jour, non immuable).
+- **Impact** : le frontend affiche l'alerte (commit 8) ; la downgrade restaure `valider_devis` depuis la copie figée du MPD (DEC-003).
+

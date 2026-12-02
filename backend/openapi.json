@@ -94,6 +94,17 @@
             ],
             "title": "Capital Social"
           },
+          "code_ape": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code Ape"
+          },
           "conditions_paiement_defaut": {
             "anyOf": [
               {
@@ -131,6 +142,24 @@
               }
             ],
             "title": "Decennale Assureur Adresse"
+          },
+          "decennale_date_validite": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decennale Date Validite"
+          },
+          "decennale_expiree": {
+            "description": "Vrai si l'entreprise est soumise à la décennale et que la date de validité est dépassée (heure de Paris). Avertissement seulement : ne bloque aucune validation.",
+            "readOnly": true,
+            "title": "Decennale Expiree",
+            "type": "boolean"
           },
           "decennale_numero": {
             "anyOf": [
@@ -344,6 +373,8 @@
           "decennale_assureur_adresse",
           "decennale_numero",
           "decennale_zone",
+          "decennale_date_validite",
+          "code_ape",
           "regime_tva",
           "taux_tva_defaut",
           "conditions_paiement_defaut",
@@ -352,7 +383,8 @@
           "mediateur_consommation",
           "profil_complet",
           "statut_abonnement",
-          "created_at"
+          "created_at",
+          "decennale_expiree"
         ],
         "title": "EntrepriseOut",
         "type": "object"
@@ -387,6 +419,17 @@
               }
             ],
             "title": "Capital Social"
+          },
+          "code_ape": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code Ape"
           },
           "conditions_paiement_defaut": {
             "anyOf": [
@@ -424,6 +467,18 @@
               }
             ],
             "title": "Decennale Assureur Adresse"
+          },
+          "decennale_date_validite": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decennale Date Validite"
           },
           "decennale_numero": {
             "anyOf": [

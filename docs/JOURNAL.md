@@ -62,3 +62,10 @@
 - Constat : reproduit dans Chromium. Avec un consentement à la dictée déjà actif, le clic sur « Nouveau devis » laissait l'URL sur `/accueil`, sans erreur dans la console ni sur le réseau (le gestionnaire ne faisait rien dans ce cas). Le compte de test avait reçu ce consentement lors de la vérification par l'API du commit 7, d'où E27 jamais affiché. Le test existant validait ce comportement.
 - Fait : porte unique `/devis/nouveau` (E27 sans consentement, dictée provisoire sinon) ; E27 renvoie vers la porte si le consentement est actif et l'ouvre après acceptation ; états de chargement et d'erreur avec « Réessayer » sur E27, E29 et la porte ; `errorElement` racine (`PageErreur`). 59 tests, dont la régression (échoue sur l'ancien accueil). Parcours E27, E28, E29, « Autoriser » et panne simulée (503) vérifiés dans Chromium.
 - Décision : DEC-017.
+
+## 2026-12-02 — feat/m1-entreprise-champs
+- Fait : migration `0004` (colonnes `code_ape` et `decennale_date_validite`, CHECK, droits par colonne pour `app_user`, `valider_devis` qui fige les deux champs dans `snapshot_legal`, downgrade qui restaure la fonction du MPD) ; API `PATCH /entreprise` et `GET /me` (normalisation du code APE, date ISO stricte, `decennale_expiree` calculé) ; `openapi.json` régénéré. 30 nouveaux tests, 140 au total ; deux régressions volontaires détectées (snapshot sans `code_ape`, expiration le jour même). `check-rls` : 5 points OK.
+- Décision : DEC-018 (alerte sans blocage, saisie Insee normalisée).
+- Constats : l'adresse de l'assureur était déjà stockée, relue et figée dans le snapshot (vérifié par test) ; aucune route `GET /entreprise`, l'entreprise se lit par `GET /me`. Outils de test des migrations mis en commun (`tests/outils_migrations.py`).
+- Reste : PR, puis commit 8 frontend.
+

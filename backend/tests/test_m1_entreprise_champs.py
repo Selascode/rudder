@@ -2,23 +2,27 @@
 
 Base : migration aller-retour, contrainte du code APE, indépendance de `profil_complet`,
 isolation RLS entre deux entreprises, `snapshot_legal` figé par `valider_devis`.
+API : `PATCH /entreprise` et `GET /me` (validation, normalisation, `decennale_expiree`).
 """
 
 import json
 import random
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 from uuid import UUID
 
 import asyncpg
 import pytest
+from httpx import AsyncClient
 from sqlalchemy import CursorResult, Result, text
 from sqlalchemy.exc import DBAPIError
 
 from app.core.database import DbRole, get_sessionmaker, tenant_transaction
 from app.modules.m1_auth.repository import sqlstate
-from tests.conftest import DeuxEntreprises
+from app.modules.m1_auth.schemas import aujourd_hui_legal
+from tests.conftest import DeuxEntreprises, OutboxEmailSender, RegistreComptes
 from tests.outils_migrations import alembic, dsn_asyncpg
+from tests.test_m1_auth import _compte_verifie, _profil_complet
 
 # ---------------------------------------------------------------------------
 # Migration 0004 : aller-retour sur base jetable
@@ -274,3 +278,147 @@ async def test_snapshot_legal_fige_les_champs(deux_entreprises: DeuxEntreprises)
     assert entreprise["code_ape"] == "4322A"
     assert entreprise["decennale_date_validite"] == "2027-12-31"
     assert entreprise["decennale_assureur_adresse"] == profil["decennale_assureur_adresse"]
+
+
+# ---------------------------------------------------------------------------
+# API : PATCH /entreprise et GET /me
+# ---------------------------------------------------------------------------
+
+
+async def test_api_expose_et_modifie_les_champs(
+    client: AsyncClient, outbox: OutboxEmailSender, registre: RegistreComptes
+) -> None:
+    compte = await _compte_verifie(client, outbox, registre)
+    me = (await client.get("/me", headers=compte.auth)).json()["entreprise"]
+    assert me["code_ape"] is None
+    assert me["decennale_date_validite"] is None
+    assert me["decennale_expiree"] is False
+
+    resp = await client.patch(
+        "/entreprise",
+        json={"code_ape": "43.22a", "decennale_date_validite": "2027-12-31"},
+        headers=compte.auth,
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["code_ape"] == "4322A"  # saisie Insee normalisée (DEC-018)
+    assert resp.json()["decennale_date_validite"] == "2027-12-31"
+
+    me = (await client.get("/me", headers=compte.auth)).json()["entreprise"]
+    assert (me["code_ape"], me["decennale_date_validite"]) == ("4322A", "2027-12-31")
+
+    resp = await client.patch(
+        "/entreprise", json={"code_ape": None, "decennale_date_validite": None}, headers=compte.auth
+    )
+    assert resp.status_code == 200
+    assert (resp.json()["code_ape"], resp.json()["decennale_date_validite"]) == (None, None)
+
+
+@pytest.mark.parametrize(
+    "corps",
+    [
+        {"code_ape": "4322"},
+        {"code_ape": "ABCDE"},
+        {"code_ape": "4322AB"},
+        {"code_ape": ""},
+        {"code_ape": 4322},
+        {"decennale_date_validite": "31/12/2027"},
+        {"decennale_date_validite": "2027-13-01"},
+        {"decennale_date_validite": "2027-02-30"},
+        {"decennale_date_validite": "demain"},
+        {"decennale_date_validite": 1830211200},
+    ],
+)
+async def test_api_refuse_les_valeurs_invalides(
+    client: AsyncClient,
+    outbox: OutboxEmailSender,
+    registre: RegistreComptes,
+    corps: dict[str, object],
+) -> None:
+    compte = await _compte_verifie(client, outbox, registre)
+    resp = await client.patch("/entreprise", json=corps, headers=compte.auth)
+    assert resp.status_code == 422, resp.text
+    me = (await client.get("/me", headers=compte.auth)).json()["entreprise"]
+    assert (me["code_ape"], me["decennale_date_validite"]) == (None, None)
+
+
+async def test_api_profil_complet_inchange(
+    client: AsyncClient, outbox: OutboxEmailSender, registre: RegistreComptes
+) -> None:
+    compte = await _compte_verifie(client, outbox, registre)
+    resp = await client.patch(
+        "/entreprise",
+        json={"code_ape": "4322A", "decennale_date_validite": "2027-12-31"},
+        headers=compte.auth,
+    )
+    assert resp.json()["profil_complet"] is False
+
+    resp = await client.patch("/entreprise", json=_profil_complet(), headers=compte.auth)
+    assert resp.json()["profil_complet"] is True
+    resp = await client.patch(
+        "/entreprise", json={"code_ape": None, "decennale_date_validite": None}, headers=compte.auth
+    )
+    assert resp.json()["profil_complet"] is True
+
+
+@pytest.mark.parametrize(
+    ("decalage_jours", "soumis", "expiree"),
+    [
+        (-1, True, True),  # hier : expirée
+        (0, True, False),  # aujourd'hui : encore valable (« valable jusqu'au »)
+        (1, True, False),  # demain
+        (-1, False, False),  # non soumis à la décennale : jamais d'alerte
+    ],
+)
+async def test_api_decennale_expiree(
+    client: AsyncClient,
+    outbox: OutboxEmailSender,
+    registre: RegistreComptes,
+    decalage_jours: int,
+    soumis: bool,
+    expiree: bool,
+) -> None:
+    compte = await _compte_verifie(client, outbox, registre)
+    echeance = aujourd_hui_legal() + timedelta(days=decalage_jours)
+    resp = await client.patch(
+        "/entreprise",
+        json={"soumis_decennale": soumis, "decennale_date_validite": echeance.isoformat()},
+        headers=compte.auth,
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["decennale_expiree"] is expiree
+    me = (await client.get("/me", headers=compte.auth)).json()["entreprise"]
+    assert me["decennale_expiree"] is expiree
+
+
+async def test_api_decennale_expiree_ne_bloque_pas_le_profil(
+    client: AsyncClient, outbox: OutboxEmailSender, registre: RegistreComptes
+) -> None:
+    """Avertissement seulement : une attestation expirée n'empêche ni l'enregistrement ni
+    un profil complet (donc la validation d'un devis reste possible, DEC-018)."""
+    compte = await _compte_verifie(client, outbox, registre)
+    resp = await client.patch(
+        "/entreprise",
+        json={**_profil_complet(), "decennale_date_validite": "2020-01-31"},
+        headers=compte.auth,
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["decennale_expiree"] is True
+    assert resp.json()["profil_complet"] is True
+
+
+async def test_api_isolation_entre_deux_entreprises(
+    client: AsyncClient, outbox: OutboxEmailSender, registre: RegistreComptes
+) -> None:
+    a = await _compte_verifie(client, outbox, registre)
+    b = await _compte_verifie(client, outbox, registre)
+    await client.patch(
+        "/entreprise",
+        json={"code_ape": "4322A", "decennale_date_validite": "2027-12-31"},
+        headers=a.auth,
+    )
+    await client.patch("/entreprise", json={"code_ape": "4321A"}, headers=b.auth)
+
+    me_a = (await client.get("/me", headers=a.auth)).json()["entreprise"]
+    me_b = (await client.get("/me", headers=b.auth)).json()["entreprise"]
+    assert (me_a["code_ape"], me_a["decennale_date_validite"]) == ("4322A", "2027-12-31")
+    assert (me_b["code_ape"], me_b["decennale_date_validite"]) == ("4321A", None)
