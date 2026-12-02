@@ -24,7 +24,7 @@ function Anneau({ pourcentage }: { pourcentage: number }) {
 export function EnTeteOnboarding({ etape, titre, sousTitre, pourcentage }: { etape: 1 | 2 | 3; titre: string; sousTitre: string; pourcentage: number }) {
   return (
     <header
-      className="px-6 pt-14 pb-12 text-on-ink"
+      className="bg-ink px-6 pt-14 pb-12 text-on-ink"
       style={{
         backgroundImage:
           'linear-gradient(to right, rgb(255 255 255 / 0.05) 1px, transparent 1px), linear-gradient(to bottom, rgb(255 255 255 / 0.05) 1px, transparent 1px)',

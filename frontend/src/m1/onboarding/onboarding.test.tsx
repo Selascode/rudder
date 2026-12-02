@@ -85,6 +85,13 @@ describe('E03 — Identité', () => {
     expect(screen.getByLabelText('SIRET')).toHaveAttribute('aria-invalid', 'true')
   })
 
+  it('affiche l’en-tête sur le bandeau bleu nuit (texte clair lisible)', async () => {
+    avecMoi(entrepriseVide())
+    rendreApplication('/onboarding/entreprise', connecte)
+    const entete = (await screen.findByRole('heading', { name: 'Votre entreprise' })).closest('header')
+    expect(entete).toHaveClass('bg-ink', 'text-on-ink')
+  })
+
   it('présente le logo comme « Bientôt » (upload S3 non disponible)', async () => {
     avecMoi(entrepriseVide())
     rendreApplication('/onboarding/entreprise', connecte)
