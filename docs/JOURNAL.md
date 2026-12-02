@@ -69,3 +69,10 @@
 - Constats : l'adresse de l'assureur était déjà stockée, relue et figée dans le snapshot (vérifié par test) ; aucune route `GET /entreprise`, l'entreprise se lit par `GET /me`. Outils de test des migrations mis en commun (`tests/outils_migrations.py`).
 - Reste : PR, puis commit 8 frontend.
 
+## 2026-12-02 — feat/m1-front-entreprise-champs (commit 8)
+- Fait : `schema.d.ts` régénéré ; code APE sur E03 (normalisé comme l'API, facultatif) ; « Valable jusqu'au » sur E04 (date native, facultative) ; alerte d'attestation expirée sur E04 pendant la saisie (même règle que l'API, jour à Paris) et sur l'accueil (indicateur `decennale_expiree`), sans blocage. 13 nouveaux tests, 72 au total ; régressions volontaires détectées (code APE non normalisé, bandeau absent).
+- Constat et correctif : l'en-tête d'onboarding n'avait pas de fond `bg-ink` depuis le commit 6 (titre blanc sur fond clair), visible pour la première fois en capture ; corrigé dans un commit séparé, avec un test.
+- Écarts : code APE et date de validité en pleine largeur plutôt que côte à côte (troncature à 390 px).
+- Vérifié dans Chromium contre l'API du dépôt (port 8001, le conteneur `api` précède 0004) : saisie refusée puis normalisée, date passée acceptée avec alerte, alerte et lien « Mettre à jour » sur l'accueil, disparition après une date future, valeurs relues.
+- Reste : PR ; reconstruire l'image `api` (`docker compose up -d --build api`) pour tester par le port 8000.
+

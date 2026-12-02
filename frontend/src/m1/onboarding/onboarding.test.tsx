@@ -16,6 +16,7 @@ const entrepriseVide = (surcharges: Partial<Entreprise> = {}): Entreprise =>
     id: 'e1', nom_commercial: null, forme_juridique: null, capital_social: null, siret: null, immatriculation_registre: null,
     numero_tva_intracom: null, adresse_siege: null, email_contact: null, telephone_contact: null, iban_rib: null, logo_url: null,
     soumis_decennale: true, decennale_assureur: null, decennale_assureur_adresse: null, decennale_numero: null, decennale_zone: null,
+    decennale_date_validite: null, decennale_expiree: false, code_ape: null,
     regime_tva: null, taux_tva_defaut: null, conditions_paiement_defaut: null, penalites_retard_defaut: null,
     mention_dechets_defaut: null, mediateur_consommation: null, profil_complet: false, statut_abonnement: 'ACTIF',
     created_at: '2026-12-02T00:00:00Z', ...surcharges,
@@ -85,6 +86,45 @@ describe('E03 — Identité', () => {
     expect(screen.getByLabelText('SIRET')).toHaveAttribute('aria-invalid', 'true')
   })
 
+  it('envoie le code APE normalisé (saisie Insee « 43.22a »)', async () => {
+    avecMoi(entrepriseVide())
+    PATCH.mockResolvedValue(reponseApi(200, entrepriseVide()) as never)
+    rendreApplication('/onboarding/entreprise', connecte)
+    await remplir('732 829 320 00074')
+    await userEvent.type(screen.getByLabelText('Code APE (facultatif)'), '43.22a')
+    await userEvent.click(screen.getByRole('button', { name: 'Continuer' }))
+    await waitFor(() => expect(PATCH).toHaveBeenCalledWith('/entreprise', { body: expect.objectContaining({ code_ape: '4322A' }) }))
+  })
+
+  it('envoie null quand le code APE (facultatif) est vide', async () => {
+    avecMoi(entrepriseVide())
+    PATCH.mockResolvedValue(reponseApi(200, entrepriseVide()) as never)
+    rendreApplication('/onboarding/entreprise', connecte)
+    await remplir('732 829 320 00074')
+    await userEvent.click(screen.getByRole('button', { name: 'Continuer' }))
+    await waitFor(() => expect(PATCH).toHaveBeenCalledWith('/entreprise', { body: expect.objectContaining({ code_ape: null }) }))
+  })
+
+  it('refuse un code APE mal formé sans appeler l’API, et préremplit le code enregistré', async () => {
+    avecMoi(entrepriseVide({ code_ape: '4321A' }))
+    rendreApplication('/onboarding/entreprise', connecte)
+    const champ = await screen.findByLabelText('Code APE (facultatif)')
+    expect(champ).toHaveValue('4321A')
+    await remplir('732 829 320 00074')
+    await userEvent.clear(champ)
+    await userEvent.type(champ, '4322')
+    await userEvent.click(screen.getByRole('button', { name: 'Continuer' }))
+    expect(await screen.findByText('4 chiffres et une lettre (ex. 4322A).')).toBeInTheDocument()
+    expect(PATCH).not.toHaveBeenCalled()
+  })
+
+  it('affiche l’en-tête sur le bandeau bleu nuit (texte clair lisible)', async () => {
+    avecMoi(entrepriseVide())
+    rendreApplication('/onboarding/entreprise', connecte)
+    const entete = (await screen.findByRole('heading', { name: 'Votre entreprise' })).closest('header')
+    expect(entete).toHaveClass('bg-ink', 'text-on-ink')
+  })
+
   it('présente le logo comme « Bientôt » (upload S3 non disponible)', async () => {
     avecMoi(entrepriseVide())
     rendreApplication('/onboarding/entreprise', connecte)
@@ -103,6 +143,35 @@ describe('E04 — Assurance', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Continuer' }))
     await waitFor(() => expect(routeur.state.location.pathname).toBe('/onboarding/paiement'))
     expect(PATCH).toHaveBeenCalledWith('/entreprise', { body: { soumis_decennale: false } })
+  })
+
+  it('envoie la date de validité saisie, sans alerte quand elle est à venir', async () => {
+    avecMoi(entrepriseVide({ decennale_assureur: 'MAAF', decennale_assureur_adresse: 'Niort', decennale_numero: 'DEC-1', decennale_zone: 'France' }))
+    PATCH.mockResolvedValue(reponseApi(200, entrepriseVide()) as never)
+    rendreApplication('/onboarding/assurance', connecte)
+    const date = await screen.findByLabelText('Valable jusqu’au (facultatif)')
+    await userEvent.type(date, '2999-12-31')
+    expect(screen.queryByText(/Attestation expirée/)).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Continuer' }))
+    await waitFor(() => expect(PATCH).toHaveBeenCalledWith('/entreprise', { body: expect.objectContaining({ decennale_date_validite: '2999-12-31' }) }))
+  })
+
+  it('alerte sur une attestation expirée sans bloquer l’enregistrement', async () => {
+    avecMoi(entrepriseVide({ decennale_assureur: 'MAAF', decennale_assureur_adresse: 'Niort', decennale_numero: 'DEC-1', decennale_zone: 'France', decennale_date_validite: '2020-01-31' }))
+    PATCH.mockResolvedValue(reponseApi(200, entrepriseVide()) as never)
+    const { routeur } = rendreApplication('/onboarding/assurance', connecte)
+    expect(await screen.findByText(/Attestation expirée depuis le 31\/01\/2020/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Continuer' }))
+    await waitFor(() => expect(routeur.state.location.pathname).toBe('/onboarding/paiement'))
+    expect(PATCH).toHaveBeenCalledWith('/entreprise', { body: expect.objectContaining({ decennale_date_validite: '2020-01-31' }) })
+  })
+
+  it('envoie null quand la date de validité est vide', async () => {
+    avecMoi(entrepriseVide({ decennale_assureur: 'MAAF', decennale_assureur_adresse: 'Niort', decennale_numero: 'DEC-1', decennale_zone: 'France' }))
+    PATCH.mockResolvedValue(reponseApi(200, entrepriseVide()) as never)
+    rendreApplication('/onboarding/assurance', connecte)
+    await userEvent.click(await screen.findByRole('button', { name: 'Continuer' }))
+    await waitFor(() => expect(PATCH).toHaveBeenCalledWith('/entreprise', { body: expect.objectContaining({ decennale_date_validite: null }) }))
   })
 
   it('exige les champs du contrat quand la décennale est cochée', async () => {
@@ -168,5 +237,21 @@ describe('E05 — Paiement et TVA', () => {
     avecMoi(entrepriseVide())
     rendreApplication('/onboarding/paiement', connecte)
     expect(await screen.findByRole('switch', { name: 'Demander un acompte' })).toBeDisabled()
+  })
+})
+
+describe('Accueil — attestation décennale', () => {
+  it('signale une attestation expirée (indicateur de l’API) avec un lien vers E04', async () => {
+    avecMoi(entrepriseVide({ profil_complet: true, decennale_date_validite: '2020-01-31', decennale_expiree: true }))
+    rendreApplication('/accueil', connecte)
+    expect(await screen.findByText(/Votre attestation décennale a expiré le 31\/01\/2020/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Mettre à jour' })).toHaveAttribute('href', '/onboarding/assurance')
+  })
+
+  it('ne signale rien quand l’API indique une attestation valable', async () => {
+    avecMoi(entrepriseVide({ profil_complet: true, decennale_date_validite: '2020-01-31', decennale_expiree: false }))
+    rendreApplication('/accueil', connecte)
+    expect(await screen.findByRole('button', { name: 'Nouveau devis' })).toBeInTheDocument()
+    expect(screen.queryByText(/attestation décennale a expiré/)).not.toBeInTheDocument()
   })
 })

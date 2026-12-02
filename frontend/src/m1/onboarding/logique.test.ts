@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { components } from '../../api/schema'
 import { delaiVersTexte, texteVersDelai } from './delaiPaiement'
 import { pourcentageProfil } from './progression'
-import { decimalTexte, ibanValide, siretValide, tvaIntracomValide } from './validation'
+import { aujourdHuiParis, codeApeValide, dateFr, decennaleExpiree, decimalTexte, ibanValide, normaliserCodeApe, siretValide, tvaIntracomValide } from './validation'
 
 describe('validation locale', () => {
   it('SIRET : clé de Luhn', () => {
@@ -56,5 +56,30 @@ describe('progression du profil', () => {
   it('ne compte pas la décennale ni la TVA quand elles ne s’appliquent pas', () => {
     const franchise = { ...vide, soumis_decennale: false, regime_tva: 'FRANCHISE_BASE', nom_commercial: 'Atelier' }
     expect(pourcentageProfil(franchise)).toBe(20) // 2 champs sur 10
+  })
+})
+
+describe('code APE et décennale (DEC-018)', () => {
+  it('normalise la saisie Insee et contrôle le format', () => {
+    expect(normaliserCodeApe(' 43.22 a ')).toBe('4322A')
+    expect(codeApeValide('43.22a')).toBe(true)
+    expect(codeApeValide('4322')).toBe(false)
+    expect(codeApeValide('4322AB')).toBe(false)
+  })
+
+  it('date du jour prise à Paris, pas en UTC', () => {
+    // 31 décembre 23 h 30 UTC : déjà le 1er janvier à Paris.
+    expect(aujourdHuiParis(new Date('2026-12-31T23:30:00Z'))).toBe('2027-01-01')
+  })
+
+  it('expirée seulement avant le jour même (« valable jusqu’au »)', () => {
+    expect(decennaleExpiree('2026-12-01', '2026-12-02')).toBe(true)
+    expect(decennaleExpiree('2026-12-02', '2026-12-02')).toBe(false)
+    expect(decennaleExpiree('2026-12-03', '2026-12-02')).toBe(false)
+    expect(decennaleExpiree('', '2026-12-02')).toBe(false)
+  })
+
+  it('formate une date ISO en français sans décalage de fuseau', () => {
+    expect(dateFr('2027-12-31')).toBe('31/12/2027')
   })
 })

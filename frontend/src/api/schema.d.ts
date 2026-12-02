@@ -252,6 +252,8 @@ export interface components {
             adresse_siege: string | null;
             /** Capital Social */
             capital_social: string | null;
+            /** Code Ape */
+            code_ape: string | null;
             /** Conditions Paiement Defaut */
             conditions_paiement_defaut: string | null;
             /**
@@ -263,6 +265,13 @@ export interface components {
             decennale_assureur: string | null;
             /** Decennale Assureur Adresse */
             decennale_assureur_adresse: string | null;
+            /** Decennale Date Validite */
+            decennale_date_validite: string | null;
+            /**
+             * Decennale Expiree
+             * @description Vrai si l'entreprise est soumise à la décennale et que la date de validité est dépassée (heure de Paris). Avertissement seulement : ne bloque aucune validation.
+             */
+            readonly decennale_expiree: boolean;
             /** Decennale Numero */
             decennale_numero: string | null;
             /** Decennale Zone */
@@ -320,12 +329,16 @@ export interface components {
             adresse_siege?: string | null;
             /** Capital Social */
             capital_social?: number | string | null;
+            /** Code Ape */
+            code_ape?: string | null;
             /** Conditions Paiement Defaut */
             conditions_paiement_defaut?: string | null;
             /** Decennale Assureur */
             decennale_assureur?: string | null;
             /** Decennale Assureur Adresse */
             decennale_assureur_adresse?: string | null;
+            /** Decennale Date Validite */
+            decennale_date_validite?: string | null;
             /** Decennale Numero */
             decennale_numero?: string | null;
             /** Decennale Zone */

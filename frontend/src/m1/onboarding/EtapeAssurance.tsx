@@ -12,6 +12,7 @@ import { Pastilles } from '../../ui/Pastilles'
 import { type Entreprise, useModifierEntreprise } from '../requetes'
 import { appliquerErreurs } from './erreurs'
 import { GabaritOnboarding } from './GabaritOnboarding'
+import { dateFr, decennaleExpiree } from './validation'
 
 const texte = (max: number) => z.string().trim().max(max, { error: `${max} caractères maximum.` })
 const schema = z
@@ -21,6 +22,8 @@ const schema = z
     decennale_assureur_adresse: texte(500),
     decennale_numero: texte(100),
     decennale_zone: texte(255),
+    // Facultative (DEC-018) ; le champ natif type="date" fournit '' ou AAAA-MM-JJ.
+    decennale_date_validite: z.string().refine((v) => v === '' || /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(v), { error: 'Date invalide.' }),
   })
   .superRefine((v, ctx) => {
     if (!v.soumis_decennale) return
@@ -29,7 +32,7 @@ const schema = z
     }
   })
 type Valeurs = z.infer<typeof schema>
-const CHAMPS: Array<keyof Valeurs> = ['decennale_assureur', 'decennale_assureur_adresse', 'decennale_numero', 'decennale_zone']
+const CHAMPS: Array<keyof Valeurs> = ['decennale_assureur', 'decennale_assureur_adresse', 'decennale_numero', 'decennale_zone', 'decennale_date_validite']
 
 type Couverture = 'rc_pro' | 'decennale' | 'multirisque' | 'autre'
 
@@ -45,14 +48,16 @@ function Formulaire({ entreprise, idFormulaire }: { entreprise: Entreprise; idFo
       decennale_assureur_adresse: entreprise.decennale_assureur_adresse ?? '',
       decennale_numero: entreprise.decennale_numero ?? '',
       decennale_zone: entreprise.decennale_zone ?? '',
+      decennale_date_validite: entreprise.decennale_date_validite ?? '',
     },
   })
   const soumis = watch('soumis_decennale')
+  const validite = watch('decennale_date_validite')
   const e = formState.errors
 
   const envoyer = (v: Valeurs) => {
     setErreurGlobale(null)
-    modifier.mutate(v.soumis_decennale ? v : { soumis_decennale: false }, {
+    modifier.mutate(v.soumis_decennale ? { ...v, decennale_date_validite: v.decennale_date_validite || null } : { soumis_decennale: false }, {
       onSuccess: () => navigate('/onboarding/paiement'),
       onError: (echec) => setErreurGlobale(appliquerErreurs<Valeurs>(echec, CHAMPS, setError)),
     })
@@ -83,6 +88,14 @@ function Formulaire({ entreprise, idFormulaire }: { entreprise: Entreprise; idFo
           <ChampTexte libelle="Assureur" erreur={e.decennale_assureur?.message} {...register('decennale_assureur')} />
           <ChampTexte libelle="Adresse de l’assureur" erreur={e.decennale_assureur_adresse?.message} {...register('decennale_assureur_adresse')} />
           <ChampTexte libelle="N° de contrat" erreur={e.decennale_numero?.message} {...register('decennale_numero')} />
+          {/* Pleine largeur (la maquette la met à côté du n° de contrat) : en demi-colonne à 390 px,
+              le sélecteur de date natif tronque la date. */}
+          <ChampTexte libelle="Valable jusqu’au (facultatif)" type="date" erreur={e.decennale_date_validite?.message} {...register('decennale_date_validite')} />
+          {decennaleExpiree(validite) && (
+            <Alerte ton="alerte">
+              Attestation expirée depuis le {dateFr(validite)} : demandez la nouvelle à votre assureur. Vous pouvez continuer en attendant.
+            </Alerte>
+          )}
           <ChampTexte libelle="Zone géographique couverte" placeholder="Ex. France métropolitaine" erreur={e.decennale_zone?.message} {...register('decennale_zone')} />
         </Carte>
       ) : (

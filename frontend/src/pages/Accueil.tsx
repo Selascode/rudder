@@ -1,6 +1,7 @@
 import { Link, useLocation, useNavigate } from 'react-router'
 import { useSession } from '../auth/contexte'
 import { pourcentageProfil } from '../m1/onboarding/progression'
+import { dateFr } from '../m1/onboarding/validation'
 import { useMoi } from '../m1/requetes'
 import { Alerte } from '../ui/Alerte'
 import { Bouton } from '../ui/Bouton'
@@ -27,6 +28,15 @@ export function Accueil() {
           Profil complété à {pourcentageProfil(moi.data.entreprise)} % : il est nécessaire pour générer vos devis.{' '}
           <Link to="/onboarding/entreprise" className="underline">
             Compléter mon profil
+          </Link>
+        </Alerte>
+      )}
+      {/* Indicateur calculé par l'API (DEC-018) : avertissement seulement, rien n'est bloqué. */}
+      {moi.data?.entreprise.decennale_expiree && moi.data.entreprise.decennale_date_validite && (
+        <Alerte ton="alerte">
+          Votre attestation décennale a expiré le {dateFr(moi.data.entreprise.decennale_date_validite)}.{' '}
+          <Link to="/onboarding/assurance" className="underline">
+            Mettre à jour
           </Link>
         </Alerte>
       )}
