@@ -76,3 +76,10 @@
 - Vérifié dans Chromium contre l'API du dépôt (port 8001, le conteneur `api` précède 0004) : saisie refusée puis normalisée, date passée acceptée avec alerte, alerte et lien « Mettre à jour » sur l'accueil, disparition après une date future, valeurs relues.
 - Reste : PR ; reconstruire l'image `api` (`docker compose up -d --build api`) pour tester par le port 8000.
 
+
+## 2026-12-02 — feat/m3-m4-backend (étape 2, M3 et M4 minimaux)
+- Fait : commit m3 (`/prestations`, contrat `trouver_prestation_active`, 36 tests) et commit m4 (`/clients`, `/clients/{id}/chantiers`, `/chantiers/{id}`, contrats `trouver_client_actif` et `trouver_chantier_actif`, 35 tests). Types partagés `PrixHT` et `TexteNonVide`, lecture des erreurs PostgreSQL et recherche « contient » dans `app/core`. `openapi.json` régénéré. 211 tests verts ; ruff et mypy stricts propres.
+- Vérifié par les tests : isolation A/B en API (404, liste vide) et en base (lecture vide, UPDATE sans effet, INSERT au nom de A refusé, chantier rattaché au client de A refusé par la clé étrangère, DELETE refusé même sur ses propres lignes) ; validation (prix négatif, nombre JSON, unité ou type hors MPD, SIRET d'un particulier) ; doublons 409 ; création client + chantier tout ou rien ; devis validé intact après modification puis désactivation de sa prestation (scénario annulé).
+- Régressions volontaires détectées : contrat m3 rendant une prestation inactive ; prix en nombre JSON accepté ; contrat m4 rendant un chantier désactivé ; PATCH client écrasant les champs non fournis.
+- Décisions : DEC-019 à DEC-025. US-34 : même numérotation dans le document Tal Academy et `docs/01`, qui en omet trois stories (DEC-025).
+- Reste : point d'arrêt (validation de l'API), PR, puis tranche frontend.

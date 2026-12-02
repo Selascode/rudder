@@ -1,6 +1,505 @@
 {
   "components": {
     "schemas": {
+      "ChantierCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "adresse_chantier": {
+            "minLength": 1,
+            "title": "Adresse Chantier",
+            "type": "string"
+          },
+          "libelle": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Libelle",
+            "type": "string"
+          },
+          "notes_acces": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes Acces"
+          }
+        },
+        "required": [
+          "libelle",
+          "adresse_chantier"
+        ],
+        "title": "ChantierCreate",
+        "type": "object"
+      },
+      "ChantierOut": {
+        "properties": {
+          "actif": {
+            "title": "Actif",
+            "type": "boolean"
+          },
+          "adresse_chantier": {
+            "title": "Adresse Chantier",
+            "type": "string"
+          },
+          "client_id": {
+            "format": "uuid",
+            "title": "Client Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "libelle": {
+            "title": "Libelle",
+            "type": "string"
+          },
+          "notes_acces": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes Acces"
+          }
+        },
+        "required": [
+          "id",
+          "client_id",
+          "libelle",
+          "adresse_chantier",
+          "notes_acces",
+          "actif",
+          "created_at"
+        ],
+        "title": "ChantierOut",
+        "type": "object"
+      },
+      "ChantierUpdate": {
+        "additionalProperties": false,
+        "description": "Mise à jour partielle ; `actif: false` désactive (pas de DELETE pour app_user).",
+        "properties": {
+          "actif": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actif"
+          },
+          "adresse_chantier": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adresse Chantier"
+          },
+          "libelle": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Libelle"
+          },
+          "notes_acces": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes Acces"
+          }
+        },
+        "title": "ChantierUpdate",
+        "type": "object"
+      },
+      "ClientCreate": {
+        "additionalProperties": false,
+        "description": "Création d'un client, avec en option son premier chantier (créés ensemble ou pas du\ntout). Un seul champ de nom : « Nom et prénom » ou « Raison sociale » (DEC-022).",
+        "properties": {
+          "adresse_facturation": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adresse Facturation"
+          },
+          "chantier": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChantierCreate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "email": {
+            "anyOf": [
+              {
+                "format": "email",
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "nom_ou_raison_sociale": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Nom Ou Raison Sociale",
+            "type": "string"
+          },
+          "siret": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Siret"
+          },
+          "telephone": {
+            "anyOf": [
+              {
+                "maxLength": 30,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telephone"
+          },
+          "type_client": {
+            "enum": [
+              "PARTICULIER",
+              "PRO"
+            ],
+            "title": "Type Client",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nom_ou_raison_sociale",
+          "type_client"
+        ],
+        "title": "ClientCreate",
+        "type": "object"
+      },
+      "ClientDetail": {
+        "description": "Fiche client (E19 réduite) : coordonnées et chantiers ACTIFS.",
+        "properties": {
+          "actif": {
+            "title": "Actif",
+            "type": "boolean"
+          },
+          "adresse_facturation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adresse Facturation"
+          },
+          "chantiers": {
+            "items": {
+              "$ref": "#/components/schemas/ChantierOut"
+            },
+            "title": "Chantiers",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "nom_ou_raison_sociale": {
+            "title": "Nom Ou Raison Sociale",
+            "type": "string"
+          },
+          "siret": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Siret"
+          },
+          "telephone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telephone"
+          },
+          "type_client": {
+            "title": "Type Client",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nom_ou_raison_sociale",
+          "type_client",
+          "siret",
+          "email",
+          "telephone",
+          "adresse_facturation",
+          "actif",
+          "created_at",
+          "chantiers"
+        ],
+        "title": "ClientDetail",
+        "type": "object"
+      },
+      "ClientOut": {
+        "properties": {
+          "actif": {
+            "title": "Actif",
+            "type": "boolean"
+          },
+          "adresse_facturation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adresse Facturation"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "nom_ou_raison_sociale": {
+            "title": "Nom Ou Raison Sociale",
+            "type": "string"
+          },
+          "siret": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Siret"
+          },
+          "telephone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telephone"
+          },
+          "type_client": {
+            "title": "Type Client",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nom_ou_raison_sociale",
+          "type_client",
+          "siret",
+          "email",
+          "telephone",
+          "adresse_facturation",
+          "actif",
+          "created_at"
+        ],
+        "title": "ClientOut",
+        "type": "object"
+      },
+      "ClientUpdate": {
+        "additionalProperties": false,
+        "description": "Mise à jour partielle. La cohérence SIRET / type, qui dépend aussi de l'état en base,\nest garantie par `ck_client_siret` (violation renvoyée en 422).",
+        "properties": {
+          "actif": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actif"
+          },
+          "adresse_facturation": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adresse Facturation"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "format": "email",
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "nom_ou_raison_sociale": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nom Ou Raison Sociale"
+          },
+          "siret": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Siret"
+          },
+          "telephone": {
+            "anyOf": [
+              {
+                "maxLength": 30,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telephone"
+          },
+          "type_client": {
+            "anyOf": [
+              {
+                "enum": [
+                  "PARTICULIER",
+                  "PRO"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Client"
+          }
+        },
+        "title": "ClientUpdate",
+        "type": "object"
+      },
       "ConsentementCreate": {
         "additionalProperties": false,
         "properties": {
@@ -771,6 +1270,225 @@
         "title": "MessageResponse",
         "type": "object"
       },
+      "PrestationCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "designation": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Designation",
+            "type": "string"
+          },
+          "prix_unitaire_ht": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "decimal_places": 2,
+                "examples": [
+                  "45.50"
+                ],
+                "ge": 0,
+                "max_digits": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prix Unitaire Ht"
+          },
+          "type_ligne": {
+            "enum": [
+              "MAIN_OEUVRE",
+              "FOURNITURE",
+              "FORFAIT"
+            ],
+            "title": "Type Ligne",
+            "type": "string"
+          },
+          "unite": {
+            "enum": [
+              "HEURE",
+              "JOUR",
+              "UNITE",
+              "FORFAIT",
+              "LOT",
+              "M",
+              "ML",
+              "M2",
+              "M3",
+              "KG"
+            ],
+            "title": "Unite",
+            "type": "string"
+          }
+        },
+        "required": [
+          "designation",
+          "type_ligne",
+          "unite"
+        ],
+        "title": "PrestationCreate",
+        "type": "object"
+      },
+      "PrestationOut": {
+        "properties": {
+          "actif": {
+            "title": "Actif",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "designation": {
+            "title": "Designation",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "prix_a_confirmer": {
+            "title": "Prix A Confirmer",
+            "type": "boolean"
+          },
+          "prix_unitaire_ht": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prix Unitaire Ht"
+          },
+          "type_ligne": {
+            "title": "Type Ligne",
+            "type": "string"
+          },
+          "unite": {
+            "title": "Unite",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "designation",
+          "type_ligne",
+          "unite",
+          "prix_unitaire_ht",
+          "prix_a_confirmer",
+          "actif",
+          "created_at"
+        ],
+        "title": "PrestationOut",
+        "type": "object"
+      },
+      "PrestationUpdate": {
+        "additionalProperties": false,
+        "description": "Mise à jour partielle : seuls les champs fournis changent. `actif: false` désactive\n(US-24 : pas de suppression, le MPD retire DELETE à app_user).",
+        "properties": {
+          "actif": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actif"
+          },
+          "designation": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Designation"
+          },
+          "prix_unitaire_ht": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "decimal_places": 2,
+                "examples": [
+                  "45.50"
+                ],
+                "ge": 0,
+                "max_digits": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prix Unitaire Ht"
+          },
+          "type_ligne": {
+            "anyOf": [
+              {
+                "enum": [
+                  "MAIN_OEUVRE",
+                  "FOURNITURE",
+                  "FORFAIT"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Ligne"
+          },
+          "unite": {
+            "anyOf": [
+              {
+                "enum": [
+                  "HEURE",
+                  "JOUR",
+                  "UNITE",
+                  "FORFAIT",
+                  "LOT",
+                  "M",
+                  "ML",
+                  "M2",
+                  "M3",
+                  "KG"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unite"
+          }
+        },
+        "title": "PrestationUpdate",
+        "type": "object"
+      },
       "RegisterRequest": {
         "additionalProperties": false,
         "properties": {
@@ -1356,6 +2074,362 @@
         ]
       }
     },
+    "/chantiers/{chantier_id}": {
+      "patch": {
+        "operationId": "modifier_chantier_chantiers__chantier_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "chantier_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Chantier Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChantierUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChantierOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Modifier Chantier",
+        "tags": [
+          "clients"
+        ]
+      }
+    },
+    "/clients": {
+      "get": {
+        "description": "Clients de l'entreprise, triés par nom (200 au plus).",
+        "operationId": "lister_clients_clients_get",
+        "parameters": [
+          {
+            "description": "Contient (casse ignorée)",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Contient (casse ignorée)",
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "type_client",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "PARTICULIER",
+                    "PRO"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Type Client"
+            }
+          },
+          {
+            "in": "query",
+            "name": "inclure_inactifs",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Inclure Inactifs",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ClientOut"
+                  },
+                  "title": "Response Lister Clients Clients Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lister Clients",
+        "tags": [
+          "clients"
+        ]
+      },
+      "post": {
+        "operationId": "creer_client_clients_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Creer Client",
+        "tags": [
+          "clients"
+        ]
+      }
+    },
+    "/clients/{client_id}": {
+      "get": {
+        "operationId": "lire_client_clients__client_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lire Client",
+        "tags": [
+          "clients"
+        ]
+      },
+      "patch": {
+        "operationId": "modifier_client_clients__client_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Modifier Client",
+        "tags": [
+          "clients"
+        ]
+      }
+    },
+    "/clients/{client_id}/chantiers": {
+      "post": {
+        "operationId": "ajouter_chantier_clients__client_id__chantiers_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChantierCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChantierOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Ajouter Chantier",
+        "tags": [
+          "clients"
+        ]
+      }
+    },
     "/consentements": {
       "get": {
         "operationId": "get_consentements_consentements_get",
@@ -1519,6 +2593,226 @@
         "summary": "Me",
         "tags": [
           "profil"
+        ]
+      }
+    },
+    "/prestations": {
+      "get": {
+        "description": "Prestations de l'entreprise, triées par désignation (200 au plus).",
+        "operationId": "lister_prestations_prestations_get",
+        "parameters": [
+          {
+            "description": "Contient (casse ignorée)",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Contient (casse ignorée)",
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "inclure_inactives",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Inclure Inactives",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PrestationOut"
+                  },
+                  "title": "Response Lister Prestations Prestations Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lister Prestations",
+        "tags": [
+          "catalogue"
+        ]
+      },
+      "post": {
+        "operationId": "creer_prestation_prestations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrestationCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrestationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Creer Prestation",
+        "tags": [
+          "catalogue"
+        ]
+      }
+    },
+    "/prestations/{prestation_id}": {
+      "get": {
+        "operationId": "lire_prestation_prestations__prestation_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "prestation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Prestation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrestationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lire Prestation",
+        "tags": [
+          "catalogue"
+        ]
+      },
+      "patch": {
+        "operationId": "modifier_prestation_prestations__prestation_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "prestation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Prestation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrestationUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrestationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Modifier Prestation",
+        "tags": [
+          "catalogue"
         ]
       }
     }
