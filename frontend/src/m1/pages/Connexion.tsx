@@ -46,6 +46,9 @@ export function Connexion() {
       <form noValidate onSubmit={handleSubmit((v) => { setEchec(null); connexion.mutate(v) })} className="mt-6 flex flex-col gap-4">
         <ChampTexte libelle="Email" type="email" autoComplete="email" inputMode="email" erreur={formState.errors.email?.message} {...register('email')} />
         <ChampTexte libelle="Mot de passe" type="password" autoComplete="current-password" erreur={formState.errors.password?.message} {...register('password')} />
+        <Link to="/mot-de-passe-oublie" className="-mt-2 inline-flex h-12 items-center self-end text-corps font-bold text-accent">
+          Mot de passe oublié ?
+        </Link>
 
         {echec && (
           <Alerte ton="erreur">

@@ -3,11 +3,13 @@ import { RouteProtegee } from './auth/RouteProtegee'
 import { Connexion } from './m1/pages/Connexion'
 import { Inscription } from './m1/pages/Inscription'
 import { LienExpire } from './m1/pages/LienExpire'
+import { MotDePasseOublie } from './m1/pages/MotDePasseOublie'
+import { NouveauMotDePasse } from './m1/pages/NouveauMotDePasse'
 import { VerificationEmail } from './m1/pages/VerificationEmail'
 import { VerificationEnvoyee } from './m1/pages/VerificationEnvoyee'
 import { Accueil } from './pages/Accueil'
 
-/** Les chemins /verification-email est fixé par le backend (lien des emails, core/mail.py). */
+/** /verification-email et /reinitialisation-mot-de-passe sont fixés par le backend (liens des emails, core/mail.py). */
 export const routes = [
   { path: '/', element: <Navigate to="/accueil" replace /> },
   { path: '/connexion', element: <Connexion /> },
@@ -15,6 +17,8 @@ export const routes = [
   { path: '/verification-envoyee', element: <VerificationEnvoyee /> },
   { path: '/verification-email', element: <VerificationEmail /> },
   { path: '/lien-expire', element: <LienExpire /> },
+  { path: '/mot-de-passe-oublie', element: <MotDePasseOublie /> },
+  { path: '/reinitialisation-mot-de-passe', element: <NouveauMotDePasse /> },
   { path: '/accueil', element: <RouteProtegee><Accueil /></RouteProtegee> },
   { path: '*', element: <Navigate to="/" replace /> },
 ]

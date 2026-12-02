@@ -30,3 +30,9 @@ export const schemaEmail = z.object({ email })
 export type Connexion = z.infer<typeof schemaConnexion>
 export type Inscription = z.infer<typeof schemaInscription>
 export type FormulaireEmail = z.infer<typeof schemaEmail>
+
+export const schemaNouveauMotDePasse = z
+  .object({ nouveau: motDePasse, confirmation: z.string() })
+  .refine((v) => v.nouveau === v.confirmation, { path: ['confirmation'], error: 'Les deux mots de passe ne correspondent pas.' })
+
+export type NouveauMotDePasse = z.infer<typeof schemaNouveauMotDePasse>
