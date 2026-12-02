@@ -48,6 +48,9 @@ export function Accueil() {
         <Link to="/catalogue" className="rounded-cta focus-visible:outline-2 focus-visible:outline-border-focus">
           <LigneInfo encadree icone="liste" titre="Catalogue de prix" sousTitre="Prestations, unités et prix" droite={<Icone nom="chevron" className="size-5 text-secondary" />} />
         </Link>
+        <Link to="/clients" className="rounded-cta focus-visible:outline-2 focus-visible:outline-border-focus">
+          <LigneInfo encadree icone="repertoire" titre="Clients" sousTitre="Coordonnées et chantiers" droite={<Icone nom="chevron" className="size-5 text-secondary" />} />
+        </Link>
       </nav>
       <Link to="/confidentialite" className="flex h-12 items-center text-corps font-bold text-accent">
         Confidentialité et données

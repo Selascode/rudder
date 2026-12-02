@@ -36,6 +36,13 @@ export const BIENTOT = {
   'e16.metiers': { libelle: 'Regroupement par métier', ecran: 'E16', activation: 'US-26' },
   'e17.filtres-metier': { libelle: 'Filtrer par métier', ecran: 'E17', activation: 'US-26' },
   'e17.alias': { libelle: 'Alias et synonymes vocaux', ecran: 'E17', activation: 'US-27' },
+  // M4 — clients
+  'e18.devis-en-cours': { libelle: 'Devis en cours', ecran: 'E18', activation: 'US-33 (M5)' },
+  'e19.itineraire': { libelle: 'Itinéraire', ecran: 'E19', activation: 'Non planifié (service de cartographie externe)' },
+  'e19.photos-notes': { libelle: 'Photos et notes de chantier', ecran: 'E19', activation: 'US-35' },
+  'e19.historique': { libelle: 'Devis, factures et historique du client', ecran: 'E19', activation: 'US-34 avec M5 (devis), US-39 et US-41 (V2, factures), US-36 (V2, historique)' },
+  'e19.nouveau-devis': { libelle: 'Nouveau devis pour ce client', ecran: 'E19', activation: 'US-15 et US-16 (M5)' },
+  'e10bis1a.photos': { libelle: 'Photos du chantier', ecran: 'E10 bis 1a', activation: 'US-35' },
 } as const satisfies Record<string, EntreeBientot>
 
 export type IdBientot = keyof typeof BIENTOT
