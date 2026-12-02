@@ -1,7 +1,7 @@
 # Avancement Rudder
 
 ## Étape en cours
-Tranche backend « champs entreprise manquants » **terminée** sur `feat/m1-entreprise-champs` (PR à ouvrir). Prochaine étape : commit 8 frontend (code APE, « Valable jusqu'au », alerte d'expiration).
+Tranche M1 **terminée** (backend et frontend). Commit 8 sur `feat/m1-front-entreprise-champs` (PR à ouvrir). Prochaine étape : à choisir (voir « Prochaine tâche »).
 
 ## Fait
 - [x] Étape 0 backend (PR #1 fusionnée) : docker-compose (PostgreSQL 16, MinIO + bucket `minio-init`, Mailpit, service `api` cloisonné), `init-roles.sh`, Alembic 0001 (MPD figé), un engine par rôle + `set_config(..., true)` fail-closed, `/health`, sondes S3/SMTP, ruff + mypy strict + pytest. Décisions DEC-001 à 003 et DEC-008 à 011.
@@ -15,12 +15,13 @@ Tranche backend « champs entreprise manquants » **terminée** sur `feat/m1-ent
 - [x] Socle frontend : Vite 8 + React 19 + TypeScript 7, Tailwind v4 avec les tokens du doc 05 (palette restreinte à la charte), Plus Jakarta Sans auto-hébergée, PWA (manifeste, service worker uniquement dans le build, icônes générées depuis le SVG officiel). DEC-014.
 - [x] Logos SVG officiels fournis (couleur passée au bleu nuit `#17243A`) ; chemins à jour dans CLAUDE.md et le doc 05.
 - [x] Tranche M1 frontend (`feat/m1-frontend`) : client API typé depuis `backend/openapi.json`, session (jeton en mémoire, refresh unique), proxy Vite `/api` ; écrans E01, E02, E23–E26 (inscription, vérification, mot de passe), jauge zxcvbn (DEC-015), onboarding E03–E05 (`PATCH /entreprise`, `profil_complet`), consentement à la dictée E27 / E28, confidentialité E29 ; porte unique de la dictée `/devis/nouveau` et garde-fou d'erreur (correctif « Nouveau devis » sans effet quand le consentement était déjà donné). 59 tests Vitest ; parcours vérifiés dans Chromium contre l'API Docker. DEC-016, DEC-017. PR #5 fusionnée.
-- [x] Champs entreprise manquants (`feat/m1-entreprise-champs`) : migration `0004` (`code_ape`, `decennale_date_validite`, droits par colonne, `valider_devis` qui les fige dans `snapshot_legal`), `PATCH /entreprise` et `GET /me` (normalisation du code APE, date `AAAA-MM-JJ`, indicateur `decennale_expiree` sans blocage), `openapi.json` régénéré. 140 tests verts. DEC-018.
+- [x] Champs entreprise manquants (`feat/m1-entreprise-champs`) : migration `0004` (`code_ape`, `decennale_date_validite`, droits par colonne, `valider_devis` qui les fige dans `snapshot_legal`), `PATCH /entreprise` et `GET /me` (normalisation du code APE, date `AAAA-MM-JJ`, indicateur `decennale_expiree` sans blocage), `openapi.json` régénéré. 140 tests verts. DEC-018. PR #6 fusionnée.
+- [x] Commit 8 frontend (`feat/m1-front-entreprise-champs`) : types régénérés ; code APE (E03, normalisé comme l'API) et « Valable jusqu'au » (E04, sélecteur de date natif) ; alerte d'attestation expirée sur E04 et sur l'accueil, sans blocage. Correctif : le bandeau bleu nuit manquait à l'en-tête d'onboarding (texte blanc sur fond clair). 72 tests Vitest ; parcours vérifiés dans Chromium contre l'API du dépôt.
 - [x] US-44 : E12, E13 et D05 complétés (mention « Données personnelles » dans le PDF, encart « Information RGPD incluse » à l'envoi). Toutes les US V1 Must ont un écran, sauf US-45 (traitement automatique).
 
 ## Prochaine tâche
-1. Pousser `feat/m1-entreprise-champs` et ouvrir la PR.
-2. **Commit 8 frontend** (après la fusion) : régénérer `src/api/schema.d.ts` (`npm run api:types`) ; réafficher le code APE (E03) et « Valable jusqu'au » (E04), masqués jusqu'ici ; afficher l'avertissement quand `decennale_expiree` est vrai (sans bloquer la saisie).
+1. Pousser `feat/m1-front-entreprise-champs` et ouvrir la PR.
+2. Choisir la suite avec le porteur de projet : prérequis avant M2 (retrait du consentement `TRAITEMENT_VOCAL_IA`, purge m8), versions PC des écrans M1, ou étape 2 (M3 catalogue, M4 clients).
 
 ## Prérequis notés (décision du porteur de projet)
 - **Retrait du consentement `TRAITEMENT_VOCAL_IA`** (RGPD art. 7.3) : obligatoire **avant M2 et avant les pilotes**. Aujourd'hui, E29 affiche « Retirer mon consentement » en « Bientôt » ; aucune route API n'existe.
@@ -37,6 +38,8 @@ Tranche backend « champs entreprise manquants » **terminée** sur `feat/m1-ent
 - **Texte RGPD provisoire (RG_07)** : la mention « Données personnelles » et l'encart « Information RGPD incluse » (E12, E13, D05), ainsi que les textes d'information de E27 et E29, sont provisoires. Ils doivent être validés par un professionnel (juriste ou DPO) avant la mise en production.
 - **`npm audit`** : 4 vulnérabilités modérées dans l'outillage de build (`minimatch` via `workbox-build`) ; à réévaluer à chaque mise à jour de `vite-plugin-pwa` (DEC-014).
 - **Vérification visuelle du frontend** : le serveur Playwright MCP attend un Chrome système, absent de la machine (`npx playwright install chrome` pour l'activer). En attendant, les parcours sont vérifiés par un script Playwright hors dépôt, avec le Chromium déjà en cache.
+- **Forme juridique hors liste** : une valeur enregistrée qui ne figure pas dans la liste de E03 (par exemple « EI » saisi par l'API) s'affiche vide et doit être re-sélectionnée. Ne se produit pas avec une saisie par l'interface.
+- **Écarts de mise en page assumés (E03, E04)** : code APE sous la forme juridique et « Valable jusqu'au » sous le n° de contrat, au lieu de côte à côte : en demi-colonne à 390 px, la forme juridique et la date étaient tronquées.
 - **Écrans sans US** : E06 et ses équivalents (gestion des accès), E07 / D02 (tableau de bord), E22 / D09 (planning).
 - `docs/03_Architecture_et_Stack.md` indique « PostgreSQL 15+ » ; PostgreSQL 16 imposé par CLAUDE.md (doc non modifiée).
 - Politiques `owner_access` non exercées en local (owner superutilisateur, DEC-011) : à valider sur une recette Scaleway.

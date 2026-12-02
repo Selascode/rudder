@@ -103,5 +103,7 @@ chargent des données affichent un état de chargement et, en cas d'échec, un m
 
 Les éléments maquettés sans API sont affichés désactivés avec « Bientôt » (logo, acompte, couvertures
 autres que la décennale, export et suppression, retrait du consentement) ; les fonctions hors V1
-(remplissage SIRENE, scan d'attestation, scan de RIB) sont masquées. Le code APE et la date de
-validité de la décennale reviendront avec la tranche backend « champs entreprise manquants ».
+(remplissage SIRENE, scan d'attestation, scan de RIB) sont masquées. Le code APE (E03) et la date
+de validité de la décennale (E04) sont facultatifs ; une attestation expirée déclenche une alerte
+sur E04 pendant la saisie et sur l'accueil (indicateur `decennale_expiree` de l'API), sans rien
+bloquer (DEC-018).

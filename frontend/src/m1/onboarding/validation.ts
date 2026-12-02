@@ -42,3 +42,24 @@ export function decimalTexte(valeur: string): string | null {
   const v = valeur.trim().replace(',', '.')
   return /^[0-9]+(\.[0-9]{1,2})?$/.test(v) ? v : null
 }
+
+/** Code APE recopié de l'Insee (« 43.22a ») → « 4322A » ; même normalisation que l'API (DEC-018). */
+export const normaliserCodeApe = (valeur: string): string => valeur.replace(/[.\s]/g, '').toUpperCase()
+
+/** Code NAF rév. 2 : 4 chiffres et une lettre (CHECK ck_entreprise_code_ape). */
+export const codeApeValide = (valeur: string): boolean => /^[0-9]{4}[A-Z]$/.test(normaliserCodeApe(valeur))
+
+/** Date du jour à Paris au format AAAA-MM-JJ (référence des échéances légales, comme l'API). */
+export const aujourdHuiParis = (maintenant: Date = new Date()): string =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(maintenant)
+
+/**
+ * Attestation décennale expirée : date antérieure au jour (le jour même reste valable).
+ * Même règle que `decennale_expiree` de l'API (DEC-018), appliquée pendant la saisie ;
+ * à l'affichage d'une entreprise enregistrée, c'est l'indicateur de l'API qui fait foi.
+ */
+export const decennaleExpiree = (dateIso: string, aujourdHui: string = aujourdHuiParis()): boolean =>
+  /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(dateIso) && dateIso < aujourdHui
+
+/** « 2027-12-31 » → « 31/12/2027 » (sans passer par Date : aucun décalage de fuseau). */
+export const dateFr = (dateIso: string): string => dateIso.split('-').reverse().join('/')
