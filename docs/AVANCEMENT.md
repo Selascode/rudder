@@ -25,10 +25,10 @@ Tranche M1 frontend : écrans E01–E05 et E23–E29, branchés sur l'API M1 (Ta
   - avatar « CL » de D10 en blanc sur menthe (conservé tel quel, décision du 2026-12-01) ;
   - état survol du primaire non dessiné ;
   - teintes ponctuelles à confirmer (doc 05 §2).
+- **Longueur minimale du mot de passe, 10 ou 12 caractères** : la maquette E02 annonce 12, alors que le backend (`PASSWORD_MIN_LENGTH`) et le frontend appliquent 10. Décision attendue du porteur de projet ; le backend n'est pas modifié d'ici là.
 - **Texte RGPD provisoire (RG_07)** : la mention « Données personnelles » et l'encart « Information RGPD incluse » (E12, E13, D05) sont provisoires. Ils doivent être validés par un professionnel (juriste ou DPO) avant la mise en production.
 - **`npm audit`** : 4 vulnérabilités modérées dans l'outillage de build (`minimatch` via `workbox-build`) ; à réévaluer à chaque mise à jour de `vite-plugin-pwa` (DEC-014).
 - **Vérification visuelle du frontend** : le serveur Playwright attend un Chrome système, absent de la machine. Installer `chrome` (`npx playwright install chrome`) pour activer les captures automatiques.
 - **Écrans sans US** : E06 et ses équivalents (gestion des accès), E07 / D02 (tableau de bord), E22 / D09 (planning).
 - `docs/03_Architecture_et_Stack.md` indique « PostgreSQL 15+ » ; PostgreSQL 16 imposé par CLAUDE.md (doc non modifiée).
 - Politiques `owner_access` non exercées en local (owner superutilisateur, DEC-011) : à valider sur une recette Scaleway.
-- Branches déjà fusionnées encore présentes : `chore/socle-backend-cloture` (PR #1) et `feat/m1-renvoi-verification` (PR #3), en local et sur le remote.

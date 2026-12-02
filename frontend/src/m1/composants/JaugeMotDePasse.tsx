@@ -1,31 +1,59 @@
+import { useEffect, useState } from 'react'
 import { cx } from '../../ui/classes'
+import { type Evaluation, evaluerMotDePasse, type Niveau } from '../robustesse'
 import { MOT_DE_PASSE_MIN } from '../schemas'
 
-/** Score indicatif de 0 à 4 (longueur et variété) : aide à la saisie, pas une règle serveur. */
-export function scoreMotDePasse(valeur: string): number {
-  if (valeur.length < MOT_DE_PASSE_MIN) return valeur.length > 0 ? 1 : 0
-  let score = 2
-  if (valeur.length >= 14) score += 1
-  if (/[0-9]/.test(valeur) && /[a-zA-Z]/.test(valeur) && /[^a-zA-Z0-9]/.test(valeur)) score += 1
-  return score
+const SEGMENTS: Record<Niveau, { remplis: number; couleur: string }> = {
+  faible: { remplis: 1, couleur: 'bg-error' },
+  moyen: { remplis: 2, couleur: 'bg-warning' },
+  bon: { remplis: 3, couleur: 'bg-success' },
+  excellent: { remplis: 4, couleur: 'bg-success-strong' },
 }
 
-const LIBELLES = ['', 'Trop court', 'Correct', 'Bon', 'Robuste']
+/**
+ * Jauge de robustesse (E02, E26) : 4 segments colorés ET un libellé texte annoncé aux
+ * lecteurs d'écran (la couleur seule ne suffit pas). Indicative : elle ne bloque rien.
+ */
+export function JaugeMotDePasse({ valeur, motsDuContexte = [] }: { valeur: string; motsDuContexte?: string[] }) {
+  const [evaluation, setEvaluation] = useState<Evaluation | null>(null)
+  const contexte = motsDuContexte.join('\u0000')
 
-/** Jauge à 4 segments de E02 (menthe / gris contrôle). */
-export function JaugeMotDePasse({ valeur }: { valeur: string }) {
-  const score = scoreMotDePasse(valeur)
+  useEffect(() => {
+    if (!valeur) {
+      setEvaluation(null)
+      return
+    }
+    let actif = true
+    const minuteur = setTimeout(() => {
+      void evaluerMotDePasse(valeur, contexte ? contexte.split('\u0000') : []).then((e) => {
+        if (actif) setEvaluation(e)
+      })
+    }, 150)
+    return () => {
+      actif = false
+      clearTimeout(minuteur)
+    }
+  }, [valeur, contexte])
+
+  const segments = evaluation ? SEGMENTS[evaluation.niveau] : { remplis: 0, couleur: '' }
+
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex gap-1.5" aria-hidden="true">
         {[1, 2, 3, 4].map((i) => (
-          <span key={i} className={cx('h-1 flex-1 rounded-full', i <= score ? 'bg-primary' : 'bg-border-control')} />
+          <span key={i} className={cx('h-1 flex-1 rounded-full', i <= segments.remplis ? segments.couleur : 'bg-border-control')} />
         ))}
       </div>
-      <span>
-        {score > 0 ? `${LIBELLES[score]} · ` : ''}
-        {MOT_DE_PASSE_MIN} caractères minimum
-      </span>
+      <p aria-live="polite" className="text-meta font-medium text-label">
+        {evaluation ? (
+          <>
+            <span className="font-bold text-text">Robustesse : {evaluation.libelle}</span>
+            {evaluation.conseil && ` · ${evaluation.conseil}`}
+          </>
+        ) : (
+          `${MOT_DE_PASSE_MIN} caractères minimum`
+        )}
+      </p>
     </div>
   )
 }

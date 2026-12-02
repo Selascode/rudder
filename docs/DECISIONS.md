@@ -88,3 +88,9 @@
   - `vite-plugin-pwa` 2 : service worker actif seulement dans le build, icônes générées depuis le SVG officiel et commitées.
 - **Alternatives écartées** : pnpm (outil de plus) ; Google Fonts en CDN (transfert d'IP à un tiers, RGPD) ; TypeScript 5.9 (la v7 fonctionne avec `tsc -b`) ; icônes générées à chaque build (dépendance `sharp` en CI, rendu non relu).
 - **Impact** : 4 vulnérabilités modérées (`minimatch` via `workbox-build`), limitées à l'outillage de build ; le seul correctif rétrograderait `vite-plugin-pwa` en v1, il n'est pas appliqué. Dexie, React Hook Form, Zod, TanStack Query et `openapi-typescript` arriveront avec les tranches qui les utilisent.
+
+## DEC-015 — Robustesse du mot de passe : zxcvbn indicatif, sans règle de complexité (2026-12-02)
+- **Contexte** : E02 (inscription) et E26 (nouveau mot de passe) affichent une jauge de robustesse ; un comptage de chiffres et de symboles juge « fort » un mot de passe trivial comme `password123`.
+- **Choix** : `@zxcvbn-ts/core` (v4) avec les dictionnaires commun et français, évalué **dans le navigateur** (le mot de passe n'est jamais envoyé pour l'estimation), chargé par `import()` dans un chunk exclu du bundle initial et du précache PWA. Prénom, nom et email servent de mots du contexte. Quatre niveaux (Faible, Moyen, Bon, Excellent), toujours doublés d'un libellé texte en `aria-live`. **La jauge est indicative** : aucune exigence de majuscule, de chiffre ou de symbole ; seule la règle du backend (10 à 128 caractères) bloque.
+- **Alternatives écartées** : règles de composition (contournées par `Password1!`, déconseillées par les recommandations actuelles de l'ANSSI et du NIST) ; estimation côté serveur (envoi du mot de passe en clair avant inscription) ; zxcvbn dans le bundle initial (~1,1 Mo).
+- **Impact** : nouveau token `--rudder-success-strong` (`#166534`) pour « Excellent » ; dictionnaires mis en cache au premier usage (`CacheFirst`).

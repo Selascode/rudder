@@ -62,7 +62,7 @@ export function Inscription() {
           type="password"
           autoComplete="new-password"
           erreur={formState.errors.password?.message}
-          aide={<JaugeMotDePasse valeur={watch('password')} />}
+          aide={<JaugeMotDePasse valeur={watch('password')} motsDuContexte={[watch('prenom'), watch('nom'), watch('email')]} />}
           {...register('password')}
         />
         <CaseACocher erreur={formState.errors.accepte?.message} {...register('accepte')}>

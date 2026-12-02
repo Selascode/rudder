@@ -48,9 +48,29 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,woff2,png,svg,ico}'],
         navigateFallback: 'index.html',
         navigateFallbackDenylist: [/^\/api\//],
+        // zxcvbn (~1 Mo de dictionnaires) n'est pas précaché : chargé et mis en cache au premier usage.
+        globIgnores: ['**/zxcvbn-*.js'],
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => /\/assets\/zxcvbn-.*\.js$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: { cacheName: 'zxcvbn', expiration: { maxEntries: 10 } },
+          },
+        ],
       },
     }),
   ],
+  build: {
+    // Le chunk zxcvbn (~1,1 Mo, dictionnaires) dépasse le seuil par défaut : il est voulu et
+    // chargé à la demande, jamais dans le bundle initial ni dans le précache.
+    chunkSizeWarningLimit: 1200,
+    rollupOptions: {
+      output: {
+        // Bibliothèque et dictionnaires zxcvbn dans un chunk nommé, chargé à la demande.
+        manualChunks: (id) => (id.includes('@zxcvbn-ts') ? 'zxcvbn' : undefined),
+      },
+    },
+  },
   server: { port: 5173, strictPort: true, proxy: proxyApi },
   preview: { port: 4173, strictPort: true, proxy: proxyApi },
 })

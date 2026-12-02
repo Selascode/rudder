@@ -47,6 +47,19 @@ describe('E02 — Inscription', () => {
     expect(routeur.state.location.search).toBe('?email=camille%40exemple.fr')
   })
 
+  it('affiche la robustesse en texte, sans bloquer un mot de passe faible mais assez long', async () => {
+    POST.mockResolvedValue(reponseApi(201, { message: 'ok' }) as never)
+    const { routeur } = rendreApplication('/inscription')
+    await userEvent.type(screen.getByLabelText('Email professionnel'), 'camille@exemple.fr')
+    await userEvent.type(screen.getByLabelText('Mot de passe'), 'password123')
+    expect(await screen.findByText('Robustesse : Faible', {}, { timeout: 3000 })).toBeInTheDocument()
+    expect(screen.getByText(/Allongez-le ou évitez les mots courants/).closest('[aria-live]')).toHaveAttribute('aria-live', 'polite')
+    await userEvent.click(screen.getByRole('checkbox'))
+    await userEvent.click(screen.getByRole('button', { name: 'Créer mon compte' }))
+    // 11 caractères : la règle backend (10 à 128) est respectée, la jauge ne bloque pas.
+    await waitFor(() => expect(routeur.state.location.pathname).toBe('/verification-envoyee'))
+  })
+
   it('affiche l’erreur 409 sous le champ email', async () => {
     POST.mockResolvedValue(reponseApi(409, { detail: 'Un compte existe déjà pour cet email' }) as never)
     rendreApplication('/inscription')

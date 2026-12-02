@@ -39,7 +39,7 @@ et le cookie de refresh n'est jamais traité comme un cookie tiers.
 - **Service worker** : il ignore `/api/*` (`navigateFallbackDenylist`).
 - **En production**, le reverse proxy devra servir l'API sous `/api` avec la même
   réécriture du chemin du cookie, ou bien l'API devra poser directement `Path=/api/auth`
-  (DEC-015).
+  (DEC-016).
 
 ### Tester le parcours d'inscription
 

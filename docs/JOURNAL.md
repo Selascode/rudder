@@ -46,3 +46,8 @@
 ## 2026-12-01 — chore/socle-frontend (fusion de main après la PR #3)
 - Fait : `origin/main` fusionné dans la branche (pas de rebase sur un historique déjà poussé). Les conflits dans AVANCEMENT, JOURNAL et DECISIONS sont résolus en gardant les deux côtés : DEC-012, DEC-013 et DEC-014 dans l'ordre, journal chronologique, avancement mis à jour (PR #3 fusionnée).
 - Reste : tranche M1 frontend.
+
+## 2026-12-02 — feat/m1-frontend (jauge de robustesse)
+- Fait : jauge zxcvbn-ts (dictionnaires commun et français, chargés à la demande dans un chunk exclu du précache) ; 4 niveaux colorés et un libellé `aria-live` ; aucune règle de complexité. Nouveau token `--rudder-success-strong`. 5 nouveaux tests (22 au total).
+- Décision : DEC-015.
+- Question ouverte : mot de passe de 10 ou 12 caractères minimum (maquette 12, backend 10), notée dans AVANCEMENT.
