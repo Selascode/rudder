@@ -1,6 +1,9 @@
 import { createBrowserRouter, Navigate } from 'react-router'
 import { RouteProtegee } from './auth/RouteProtegee'
+import { Confidentialite } from './m1/pages/Confidentialite'
 import { Connexion } from './m1/pages/Connexion'
+import { ConsentementDictee } from './m1/pages/ConsentementDictee'
+import { DicteeRefusee } from './m1/pages/DicteeRefusee'
 import { Inscription } from './m1/pages/Inscription'
 import { LienExpire } from './m1/pages/LienExpire'
 import { MotDePasseOublie } from './m1/pages/MotDePasseOublie'
@@ -23,6 +26,9 @@ export const routes = [
   { path: '/mot-de-passe-oublie', element: <MotDePasseOublie /> },
   { path: '/reinitialisation-mot-de-passe', element: <NouveauMotDePasse /> },
   { path: '/accueil', element: <RouteProtegee><Accueil /></RouteProtegee> },
+  { path: '/consentement-dictee', element: <RouteProtegee><ConsentementDictee /></RouteProtegee> },
+  { path: '/consentement-dictee/refus', element: <RouteProtegee><DicteeRefusee /></RouteProtegee> },
+  { path: '/confidentialite', element: <RouteProtegee><Confidentialite /></RouteProtegee> },
   { path: '/onboarding', element: <Navigate to="/onboarding/entreprise" replace /> },
   { path: '/onboarding/entreprise', element: <RouteProtegee><EtapeIdentite /></RouteProtegee> },
   { path: '/onboarding/assurance', element: <RouteProtegee><EtapeAssurance /></RouteProtegee> },

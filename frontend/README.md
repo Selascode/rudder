@@ -73,11 +73,30 @@ frontend/
 ├── index.html              # lang="fr", theme-color, favicon / apple-touch-icon
 ├── public/assets/          # logos (SVG officiels + PNG) et icônes PWA générées
 ├── pwa-assets.config.ts    # génération des icônes
-├── src/
-│   ├── index.css           # tokens du doc 05 + Tailwind
-│   ├── main.tsx            # polices, styles, montage React
-│   └── App.tsx             # écran témoin du socle (remplacé par E01 à la tranche M1)
-└── vite.config.ts          # React, Tailwind, PWA, port 5173
+├── vite.config.ts          # React, Tailwind, PWA, proxy /api, chunk zxcvbn
+├── vitest.config.ts        # tests (jsdom)
+└── src/
+    ├── api/                # schema.d.ts (généré), client openapi-fetch, fetch authentifié, erreurs
+    ├── auth/               # jeton en mémoire, refresh unique, session, route protégée
+    ├── ui/                 # composants de la charte (Bouton, ChampTexte, Pastilles, Carte…)
+    ├── m1/                 # module M1 : pages, onboarding, schémas Zod, requêtes TanStack Query
+    ├── pages/Accueil.tsx   # accueil provisoire (E07 n'a pas d'US)
+    ├── routes.tsx          # table des routes (React Router v7)
+    └── index.css           # tokens du doc 05 + Tailwind
 ```
 
-Arriveront avec les tranches qui les utilisent : Dexie.js (hors-ligne), React Hook Form et Zod, TanStack Query, `openapi-typescript`.
+## Écrans de la tranche M1
+
+| Route | Écran | Remarque |
+|---|---|---|
+| `/connexion`, `/inscription` | E01, E02 | onglets, jauge de robustesse (DEC-015) |
+| `/verification-envoyee`, `/verification-email`, `/lien-expire` | E23, vérification, E24 | `/verification-email` est fixé par le lien des emails |
+| `/mot-de-passe-oublie`, `/reinitialisation-mot-de-passe` | E25, E26 | `/reinitialisation-mot-de-passe` est fixé par le lien des emails |
+| `/onboarding/entreprise`, `/assurance`, `/paiement` | E03, E04, E05 | `PATCH /entreprise` par étape ; profil incomplet → onboarding après connexion |
+| `/consentement-dictee`, `/consentement-dictee/refus` | E27, E28 | consentement `TRAITEMENT_VOCAL_IA` |
+| `/confidentialite` | E29 | export, suppression et retrait du consentement : « Bientôt » |
+
+Les éléments maquettés sans API sont affichés désactivés avec « Bientôt » (logo, acompte, couvertures
+autres que la décennale, export et suppression, retrait du consentement) ; les fonctions hors V1
+(remplissage SIRENE, scan d'attestation, scan de RIB) sont masquées. Le code APE et la date de
+validité de la décennale reviendront avec la tranche backend « champs entreprise manquants ».

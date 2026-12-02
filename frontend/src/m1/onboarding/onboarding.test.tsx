@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../../api/client'
 import type { components } from '../../api/schema'
-import { rendreApplication, reponseApi } from '../../test/rendu'
+import { getParChemin, rendreApplication, reponseApi } from '../../test/rendu'
 
 vi.mock('../../api/client', () => ({ api: { POST: vi.fn(), GET: vi.fn(), PATCH: vi.fn() } }))
 const POST = vi.mocked(api.POST)
@@ -21,7 +21,8 @@ const entrepriseVide = (surcharges: Partial<Entreprise> = {}): Entreprise =>
     created_at: '2026-12-02T00:00:00Z', ...surcharges,
   }) as Entreprise
 
-const avecMoi = (e: Entreprise) => GET.mockResolvedValue(reponseApi(200, { utilisateur: { prenom: 'Camille' }, entreprise: e }) as never)
+const avecMoi = (e: Entreprise) =>
+  GET.mockImplementation(getParChemin({ '/me': { utilisateur: { prenom: 'Camille' }, entreprise: e }, '/consentements': [] }) as never)
 const connecte = { statut: 'connecte' as const }
 
 beforeEach(() => {

@@ -2,7 +2,7 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../../api/client'
-import { rendreApplication, reponseApi } from '../../test/rendu'
+import { getParChemin, rendreApplication, reponseApi } from '../../test/rendu'
 
 vi.mock('../../api/client', () => ({ api: { POST: vi.fn(), GET: vi.fn() } }))
 const POST = vi.mocked(api.POST)
@@ -74,7 +74,7 @@ describe('E02 — Inscription', () => {
 describe('E01 — Connexion', () => {
   it('enregistre le jeton et ouvre l’accueil', async () => {
     POST.mockResolvedValue(reponseApi(200, { access_token: 'jeton', token_type: 'bearer' }) as never)
-    GET.mockResolvedValue(reponseApi(200, { utilisateur: { prenom: 'Camille' }, entreprise: { nom_commercial: 'Atelier', profil_complet: true } }) as never)
+    GET.mockImplementation(getParChemin({ '/me': { utilisateur: { prenom: 'Camille' }, entreprise: { nom_commercial: 'Atelier', profil_complet: true } }, '/consentements': [] }) as never)
     // Session déjà « connectée » : la fausse session ne change pas d'état à l'appel de connecter().
     const { routeur, session } = rendreApplication('/connexion', { statut: 'connecte' })
     await userEvent.type(screen.getByLabelText('Email'), 'camille@exemple.fr')

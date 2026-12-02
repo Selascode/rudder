@@ -39,3 +39,44 @@ export function useModifierEntreprise() {
     },
   })
 }
+
+/**
+ * Version du document d'information auquel se rapporte le consentement à la dictée :
+ * celle de la politique de confidentialité (backend, m1_auth/constants.py,
+ * POLITIQUE_CONFIDENTIALITE_VERSION). À tenir alignée tant que l'API ne l'expose pas (DEC-016).
+ */
+export const VERSION_TRAITEMENT_VOCAL = '2026-11'
+
+export type Consentement = components['schemas']['ConsentementOut']
+export const CLE_CONSENTEMENTS = ['consentements'] as const
+
+/** Consentements de l'utilisateur (GET /consentements, plus récent en premier). */
+export function useConsentements() {
+  return useQuery({
+    queryKey: CLE_CONSENTEMENTS,
+    queryFn: async () => {
+      const { data, error } = await api.GET('/consentements')
+      if (!data) throw new Error(messageErreur(error))
+      return data
+    },
+  })
+}
+
+/** Dernier consentement actif (non révoqué) d'un type donné. */
+export const consentementActif = (liste: Consentement[] | undefined, type: Consentement['type_consentement']) =>
+  liste?.find((c) => c.type_consentement === type && c.revoque_le === null)
+
+/** POST /consentements pour le traitement de la voix par l'IA (US-42). */
+export function useAccepterDictee() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async () => {
+      const { data, error } = await api.POST('/consentements', {
+        body: { type_consentement: 'TRAITEMENT_VOCAL_IA', version_document: VERSION_TRAITEMENT_VOCAL },
+      })
+      if (!data) throw new Error(messageErreur(error))
+      return data
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: CLE_CONSENTEMENTS }),
+  })
+}

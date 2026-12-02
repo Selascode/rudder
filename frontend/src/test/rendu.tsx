@@ -29,3 +29,7 @@ export const reponseApi = (statut: number, corps: unknown) => ({
   error: statut >= 300 ? corps : undefined,
   response: new Response(null, { status: statut }),
 })
+
+/** Réponses GET par chemin (ex. { '/me': …, '/consentements': [] }) ; chemin inconnu : 404. */
+export const getParChemin = (reponses: Record<string, unknown>) => (chemin: string) =>
+  Promise.resolve(chemin in reponses ? reponseApi(200, reponses[chemin]) : reponseApi(404, { detail: 'Introuvable' }))
