@@ -1,6 +1,7 @@
 """Constantes du module m1_auth."""
 
 from datetime import timedelta
+from zoneinfo import ZoneInfo
 
 # Versions des documents légaux acceptés à l'inscription (preuve de consentement, US-42).
 # À incrémenter à chaque nouvelle version publiée des CGU / de la politique de confidentialité.
@@ -30,3 +31,6 @@ ROLE_PROPRIETAIRE = "PROPRIETAIRE"
 STATUT_CLOTURE = "CLOTURE"
 
 USER_AGENT_MAX_LENGTH = 255  # varchar(255) du MPD
+
+# Fuseau de référence des dates légales (validité de la décennale : « valable jusqu'au »).
+FUSEAU_LEGAL = ZoneInfo("Europe/Paris")

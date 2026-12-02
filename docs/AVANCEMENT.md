@@ -1,7 +1,7 @@
 # Avancement Rudder
 
 ## Étape en cours
-Tranche M1 frontend **terminée** sur `feat/m1-frontend` (PR à ouvrir). Prochaine étape : tranche backend « champs entreprise manquants », puis commit 8 frontend.
+Tranche backend « champs entreprise manquants » **terminée** sur `feat/m1-entreprise-champs` (PR à ouvrir). Prochaine étape : commit 8 frontend (code APE, « Valable jusqu'au », alerte d'expiration).
 
 ## Fait
 - [x] Étape 0 backend (PR #1 fusionnée) : docker-compose (PostgreSQL 16, MinIO + bucket `minio-init`, Mailpit, service `api` cloisonné), `init-roles.sh`, Alembic 0001 (MPD figé), un engine par rôle + `set_config(..., true)` fail-closed, `/health`, sondes S3/SMTP, ruff + mypy strict + pytest. Décisions DEC-001 à 003 et DEC-008 à 011.
@@ -14,24 +14,13 @@ Tranche M1 frontend **terminée** sur `feat/m1-frontend` (PR à ouvrir). Prochai
 - [x] 21 écrans générés dans Figma : E23–E30, E10 bis 2 et 3 (mobile), D13–D20 (PC), B01–B03 (page `05 Back-office`). Couvrent US-01, 02, 16, 42, 43, 47 et 49.
 - [x] Socle frontend : Vite 8 + React 19 + TypeScript 7, Tailwind v4 avec les tokens du doc 05 (palette restreinte à la charte), Plus Jakarta Sans auto-hébergée, PWA (manifeste, service worker uniquement dans le build, icônes générées depuis le SVG officiel). DEC-014.
 - [x] Logos SVG officiels fournis (couleur passée au bleu nuit `#17243A`) ; chemins à jour dans CLAUDE.md et le doc 05.
-- [x] Tranche M1 frontend (`feat/m1-frontend`) : client API typé depuis `backend/openapi.json`, session (jeton en mémoire, refresh unique), proxy Vite `/api` ; écrans E01, E02, E23–E26 (inscription, vérification, mot de passe), jauge zxcvbn (DEC-015), onboarding E03–E05 (`PATCH /entreprise`, `profil_complet`), consentement à la dictée E27 / E28, confidentialité E29 ; porte unique de la dictée `/devis/nouveau` et garde-fou d'erreur (correctif « Nouveau devis » sans effet quand le consentement était déjà donné). 59 tests Vitest ; parcours vérifiés dans Chromium contre l'API Docker. DEC-016, DEC-017.
+- [x] Tranche M1 frontend (`feat/m1-frontend`) : client API typé depuis `backend/openapi.json`, session (jeton en mémoire, refresh unique), proxy Vite `/api` ; écrans E01, E02, E23–E26 (inscription, vérification, mot de passe), jauge zxcvbn (DEC-015), onboarding E03–E05 (`PATCH /entreprise`, `profil_complet`), consentement à la dictée E27 / E28, confidentialité E29 ; porte unique de la dictée `/devis/nouveau` et garde-fou d'erreur (correctif « Nouveau devis » sans effet quand le consentement était déjà donné). 59 tests Vitest ; parcours vérifiés dans Chromium contre l'API Docker. DEC-016, DEC-017. PR #5 fusionnée.
+- [x] Champs entreprise manquants (`feat/m1-entreprise-champs`) : migration `0004` (`code_ape`, `decennale_date_validite`, droits par colonne, `valider_devis` qui les fige dans `snapshot_legal`), `PATCH /entreprise` et `GET /me` (normalisation du code APE, date `AAAA-MM-JJ`, indicateur `decennale_expiree` sans blocage), `openapi.json` régénéré. 140 tests verts. DEC-018.
 - [x] US-44 : E12, E13 et D05 complétés (mention « Données personnelles » dans le PDF, encart « Information RGPD incluse » à l'envoi). Toutes les US V1 Must ont un écran, sauf US-45 (traitement automatique).
 
 ## Prochaine tâche
-1. Pousser `feat/m1-frontend` et ouvrir la PR.
-2. **Tranche backend « champs entreprise manquants »** : branche `feat/m1-entreprise-champs`, depuis `main`, après la fusion de la PR frontend. Plan court à valider avant de coder.
-   1. **Migration `0004`** (le MPD n'est jamais modifié) :
-      - `entreprise.code_ape` : nullable, format `^[0-9]{4}[A-Z]$`, contrainte CHECK ;
-      - date de validité de la décennale : nullable, type `date` ;
-      - GRANT par colonne pour `app_user` (champs modifiables via `PATCH /entreprise`) ; RLS et FORCE intacts.
-   2. **Champs optionnels** : ils ne modifient pas le calcul de `profil_complet`.
-   3. **Adresse de l'assureur** : vérifier qu'elle est stockée, relue par `GET /entreprise` et présente dans `snapshot_legal`.
-   4. **`valider_devis`** (redéfini dans la migration) : `snapshot_legal` inclut le code APE, la date de validité de la décennale et l'adresse de l'assureur. Aucun test existant ne doit casser.
-   5. **API** : `PATCH` et `GET /entreprise` exposent les nouveaux champs, avec validation Pydantic. Ajouter un indicateur calculé `decennale_expiree` (date passée) dans `GET /entreprise`. Il s'agit d'un **avertissement seulement, sans aucun blocage de validation**, à consigner dans une DEC.
-   6. **Tests** : cycle des migrations, format APE refusé, date acceptée ou refusée, `profil_complet` inchangé, `snapshot_legal` contenant les champs, isolation RLS entre deux entreprises.
-   7. **`backend/openapi.json`** régénéré (le test de fraîcheur doit passer).
-   8. DECISIONS, AVANCEMENT et JOURNAL mis à jour.
-3. **Commit 8 frontend** : réafficher le code APE (E03) et « Valable jusqu'au » (E04), masqués en attendant la tranche backend ; afficher l'avertissement `decennale_expiree`.
+1. Pousser `feat/m1-entreprise-champs` et ouvrir la PR.
+2. **Commit 8 frontend** (après la fusion) : régénérer `src/api/schema.d.ts` (`npm run api:types`) ; réafficher le code APE (E03) et « Valable jusqu'au » (E04), masqués jusqu'ici ; afficher l'avertissement quand `decennale_expiree` est vrai (sans bloquer la saisie).
 
 ## Prérequis notés (décision du porteur de projet)
 - **Retrait du consentement `TRAITEMENT_VOCAL_IA`** (RGPD art. 7.3) : obligatoire **avant M2 et avant les pilotes**. Aujourd'hui, E29 affiche « Retirer mon consentement » en « Bientôt » ; aucune route API n'existe.

@@ -63,6 +63,7 @@ L'API conteneurisée répond sur <http://localhost:8000/health>. Pour développe
 | `tests/test_socle_roles.py` | Attributs des rôles, `alembic_version`, DDL interdits, `journal_administration`, config du conteneur API | base migrée |
 | `tests/test_socle_migrations.py` | `upgrade head` → `downgrade base` → `upgrade head` sur une base **jetable** (créée puis supprimée) | `DATABASE_URL_OWNER` |
 | `tests/test_socle_services.py` | Bucket MinIO, SMTP Mailpit, santé 503 | pile Docker |
+| `tests/test_m1_entreprise_champs.py` | Migration `0004` aller-retour (base jetable), code APE et date de validité de la décennale (base et API), `decennale_expiree`, `profil_complet` inchangé, isolation A/B, `snapshot_legal` (scénario annulé par ROLLBACK) | base migrée, `DATABASE_URL_OWNER` |
 
 Les tests ne touchent jamais au schéma de la base de développement ; les données de test sont
 créées puis supprimées par les fixtures.
