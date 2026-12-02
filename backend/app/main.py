@@ -11,6 +11,7 @@ from sqlalchemy import text
 from app.core.config import get_settings
 from app.core.database import DbRole, dispose_engines, get_engine
 from app.modules.m1_auth import router as m1_auth_router
+from app.modules.m3_catalogue import router as m3_catalogue_router
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +37,7 @@ if get_settings().cors_origins_list:
     )
 
 app.include_router(m1_auth_router)
+app.include_router(m3_catalogue_router)
 
 
 @app.get("/health", tags=["socle"])

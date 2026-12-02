@@ -63,14 +63,16 @@ class DeuxEntreprises:
 async def _supprimer_entreprises(*entreprise_ids: UUID) -> None:
     """Nettoyage idempotent (backoffice_user : politique backoffice_access USING (true)).
 
-    Supprime aussi toute ligne `client` qu'un test aurait pu créer à tort dans A ou B.
+    Supprime d'abord les lignes m4 et m3 que les tests créent dans A ou B
+    (chantier avant client : clé étrangère).
     """
     ids = [str(e) for e in entreprise_ids]
     async with backoffice_transaction() as s:
-        await s.execute(
-            text("DELETE FROM client WHERE entreprise_id = ANY(CAST(:ids AS uuid[]))"),
-            {"ids": ids},
-        )
+        for table in ("chantier", "client", "prestation_catalogue"):
+            await s.execute(
+                text(f"DELETE FROM {table} WHERE entreprise_id = ANY(CAST(:ids AS uuid[]))"),
+                {"ids": ids},
+            )
         await s.execute(
             text("DELETE FROM entreprise WHERE id = ANY(CAST(:ids AS uuid[]))"), {"ids": ids}
         )
@@ -195,6 +197,10 @@ async def _purger_comptes(emails: list[str], entreprises: list[str]) -> None:
             if not ids:
                 return
             for table in (
+                # m4 puis m3 : chantier avant client (clé étrangère).
+                "chantier",
+                "client",
+                "prestation_catalogue",
                 "session_auth",
                 "jeton_authentification",
                 "consentement_utilisateur",

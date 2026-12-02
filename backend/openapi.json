@@ -771,6 +771,225 @@
         "title": "MessageResponse",
         "type": "object"
       },
+      "PrestationCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "designation": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Designation",
+            "type": "string"
+          },
+          "prix_unitaire_ht": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "decimal_places": 2,
+                "examples": [
+                  "45.50"
+                ],
+                "ge": 0,
+                "max_digits": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prix Unitaire Ht"
+          },
+          "type_ligne": {
+            "enum": [
+              "MAIN_OEUVRE",
+              "FOURNITURE",
+              "FORFAIT"
+            ],
+            "title": "Type Ligne",
+            "type": "string"
+          },
+          "unite": {
+            "enum": [
+              "HEURE",
+              "JOUR",
+              "UNITE",
+              "FORFAIT",
+              "LOT",
+              "M",
+              "ML",
+              "M2",
+              "M3",
+              "KG"
+            ],
+            "title": "Unite",
+            "type": "string"
+          }
+        },
+        "required": [
+          "designation",
+          "type_ligne",
+          "unite"
+        ],
+        "title": "PrestationCreate",
+        "type": "object"
+      },
+      "PrestationOut": {
+        "properties": {
+          "actif": {
+            "title": "Actif",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "designation": {
+            "title": "Designation",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "prix_a_confirmer": {
+            "title": "Prix A Confirmer",
+            "type": "boolean"
+          },
+          "prix_unitaire_ht": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prix Unitaire Ht"
+          },
+          "type_ligne": {
+            "title": "Type Ligne",
+            "type": "string"
+          },
+          "unite": {
+            "title": "Unite",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "designation",
+          "type_ligne",
+          "unite",
+          "prix_unitaire_ht",
+          "prix_a_confirmer",
+          "actif",
+          "created_at"
+        ],
+        "title": "PrestationOut",
+        "type": "object"
+      },
+      "PrestationUpdate": {
+        "additionalProperties": false,
+        "description": "Mise à jour partielle : seuls les champs fournis changent. `actif: false` désactive\n(US-24 : pas de suppression, le MPD retire DELETE à app_user).",
+        "properties": {
+          "actif": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actif"
+          },
+          "designation": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Designation"
+          },
+          "prix_unitaire_ht": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "decimal_places": 2,
+                "examples": [
+                  "45.50"
+                ],
+                "ge": 0,
+                "max_digits": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prix Unitaire Ht"
+          },
+          "type_ligne": {
+            "anyOf": [
+              {
+                "enum": [
+                  "MAIN_OEUVRE",
+                  "FOURNITURE",
+                  "FORFAIT"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Ligne"
+          },
+          "unite": {
+            "anyOf": [
+              {
+                "enum": [
+                  "HEURE",
+                  "JOUR",
+                  "UNITE",
+                  "FORFAIT",
+                  "LOT",
+                  "M",
+                  "ML",
+                  "M2",
+                  "M3",
+                  "KG"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unite"
+          }
+        },
+        "title": "PrestationUpdate",
+        "type": "object"
+      },
       "RegisterRequest": {
         "additionalProperties": false,
         "properties": {
@@ -1519,6 +1738,226 @@
         "summary": "Me",
         "tags": [
           "profil"
+        ]
+      }
+    },
+    "/prestations": {
+      "get": {
+        "description": "Prestations de l'entreprise, triées par désignation (200 au plus).",
+        "operationId": "lister_prestations_prestations_get",
+        "parameters": [
+          {
+            "description": "Contient (casse ignorée)",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Contient (casse ignorée)",
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "inclure_inactives",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Inclure Inactives",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PrestationOut"
+                  },
+                  "title": "Response Lister Prestations Prestations Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lister Prestations",
+        "tags": [
+          "catalogue"
+        ]
+      },
+      "post": {
+        "operationId": "creer_prestation_prestations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrestationCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrestationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Creer Prestation",
+        "tags": [
+          "catalogue"
+        ]
+      }
+    },
+    "/prestations/{prestation_id}": {
+      "get": {
+        "operationId": "lire_prestation_prestations__prestation_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "prestation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Prestation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrestationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lire Prestation",
+        "tags": [
+          "catalogue"
+        ]
+      },
+      "patch": {
+        "operationId": "modifier_prestation_prestations__prestation_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "prestation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Prestation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrestationUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrestationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Modifier Prestation",
+        "tags": [
+          "catalogue"
         ]
       }
     }
