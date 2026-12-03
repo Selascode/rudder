@@ -272,7 +272,10 @@ function Contenu({ devis }: { devis: Devis }) {
             Retour à la liste
           </Bouton>
         ) : (
-          <Bientot id="e10.apercu-envoi" forme="bouton" className="flex-1" />
+          <Bouton pleineLargeur onClick={() => navigate(`/devis/${devis.id}/apercu`)}>
+            <Icone nom="oeil" className="size-5 text-text" />
+            Aperçu et envoi
+          </Bouton>
         )}
       </BarreActions>
     </>
@@ -282,7 +285,7 @@ function Contenu({ devis }: { devis: Devis }) {
 /**
  * E10 — Révision du devis (US-13, US-15, US-16, US-17). Devis manuel : pas d'audio ni de
  * transcription (DEC-033). Une fois validé, le devis est en lecture seule (RG_05) : nouvelle
- * version, duplication, archivage ; « Aperçu et envoi » arrive avec M6.
+ * version, duplication, archivage, puis « Aperçu et envoi » (E12, E13).
  */
 export function EditionDevis() {
   return <GabaritDevis retour={() => '/devis'} contenu={(d) => <Contenu key={d.id} devis={d} />} />

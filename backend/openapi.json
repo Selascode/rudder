@@ -2038,6 +2038,47 @@
         "title": "EnvoiOut",
         "type": "object"
       },
+      "EnvoiPrerempli": {
+        "description": "E13 : valeurs proposées à l'artisan, qu'il peut modifier avant d'envoyer.",
+        "properties": {
+          "destinataire": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destinataire"
+          },
+          "envoyable": {
+            "title": "Envoyable",
+            "type": "boolean"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "nom_fichier": {
+            "title": "Nom Fichier",
+            "type": "string"
+          },
+          "objet": {
+            "title": "Objet",
+            "type": "string"
+          }
+        },
+        "required": [
+          "destinataire",
+          "objet",
+          "message",
+          "nom_fichier",
+          "envoyable"
+        ],
+        "title": "EnvoiPrerempli",
+        "type": "object"
+      },
       "ErreurImport": {
         "properties": {
           "motif_rejet": {
@@ -4552,6 +4593,55 @@
         "summary": "Dupliquer Devis",
         "tags": [
           "devis"
+        ]
+      }
+    },
+    "/devis/{devis_id}/envoi": {
+      "get": {
+        "description": "E13 : valeurs proposées avant l'envoi ; rien n'est envoyé ni tracé.",
+        "operationId": "envoi_prerempli_devis__devis_id__envoi_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devis_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devis Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvoiPrerempli"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Envoi Prerempli",
+        "tags": [
+          "documents"
         ]
       }
     },

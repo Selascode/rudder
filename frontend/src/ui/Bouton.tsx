@@ -1,9 +1,10 @@
-import type { ButtonHTMLAttributes } from 'react'
+import type { ComponentProps } from 'react'
 import { cx } from './classes'
 
 type Variante = 'primaire' | 'secondaire'
 
-interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
+// ComponentProps (React 19) : inclut `ref`, transmis au <button> avec les autres props.
+interface Props extends ComponentProps<'button'> {
   variante?: Variante
   enCours?: boolean
   pleineLargeur?: boolean

@@ -223,3 +223,9 @@
 - **Choix** (porteur de projet) : `CREATE OR REPLACE` qui ne change que cette ligne (`lien_partage_devis.expire_le`), droits et `SECURITY DEFINER` inchangés ; descente vers le texte d'origine extrait du MPD figé. Testé aller-retour.
 - **Alternatives écartées** : contourner la fonction par une requête directe d'auth_user (droits élargis sur la table) ; modifier le MPD (interdit).
 - **Impact** : `alembic upgrade head` obligatoire sur toute base existante (appliquée sur la base Docker locale).
+
+## DEC-037 — E12 / E13 : aperçu isolé, envoi prérempli par le serveur, partage depuis le téléphone (2026-12-03)
+- **Contexte** : US-29, US-32, US-44 côté écran ; l'aperçu affiche du HTML produit par le serveur, et les navigateurs mobiles refusent copie, partage ou ouverture d'un fichier qui ne suivent pas directement un geste de l'utilisateur.
+- **Choix** (porteur de projet pour le prérempli) : `GET /devis/{id}/envoi` renvoie destinataire (email du client figé), objet et message par défaut, qui restent écrits à un seul endroit, le backend. E12 : iframe `sandbox="allow-same-origin"` sans `allow-scripts` (hauteur lue, aucun script), CSP recopiée dans le `srcdoc`, réduite par `transform` (plus lisible que `zoom` dans Chromium). PDF chargé dès l'ouverture : « PDF complet » est un vrai lien, « Partager le PDF » ouvre la feuille de partage dans le geste ; l'envoi MANUEL n'est tracé qu'après un partage réussi (annulé = rien), téléchargement sans partage de fichiers. « Copier le lien » : confirmation, création, copie, puis lien affiché avec un second bouton si le navigateur refuse la copie.
+- **Alternatives écartées** : texte par défaut recopié dans le frontend (deux sources qui divergent) ; aperçu en images (pdf.js, lourd) ; tracer l'envoi avant le partage (devis marqué envoyé sans rien transmis).
+- **Impact** : page de E13 sans nombre de pages (non fourni par l'API) ni « signer en ligne » (US-38, V2) ; `Bouton` accepte `ref` (React 19).
