@@ -77,13 +77,16 @@ async def inserer_vocal(
     )
 
 
-async def inserer_ecrit(s: AsyncSession, demande_id: UUID, texte: str) -> None:
+async def inserer_ecrit(
+    s: AsyncSession, demande_id: UUID, texte: str, *, retention: timedelta
+) -> None:
+    """Texte tapé ; effacé au plus tard après `retention`, comme un audio (DEC-041)."""
     await s.execute(
         text(
-            "INSERT INTO saisie_ecrite (id, entreprise_id, texte_saisi) "
-            "VALUES (:id, app_entreprise_id(), :texte)"
+            "INSERT INTO saisie_ecrite (id, entreprise_id, texte_saisi, date_suppression_prevue) "
+            "VALUES (:id, app_entreprise_id(), :texte, now() + CAST(:retention AS interval))"
         ),
-        {"id": demande_id, "texte": texte},
+        {"id": demande_id, "texte": texte, "retention": retention},
     )
 
 

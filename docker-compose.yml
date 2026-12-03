@@ -147,6 +147,32 @@ services:
       minio:
         condition: service_healthy
 
+  # Purge RGPD (M8, US-45, DEC-041) : audios, transcriptions et saisies écrites, sous
+  # backoffice_user SEUL (ni app_user, ni auth_user, ni owner). Profil « jobs » : lancé à la
+  # demande (`docker compose --profile jobs up -d purge`) et arrêté avant `pytest`.
+  purge:
+    build: ./backend
+    image: rudder-api:local
+    profiles: ["jobs"]
+    restart: unless-stopped
+    command: ["python", "-m", "app.modules.m8_jobs"]
+    healthcheck:
+      disable: true
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      DATABASE_URL_BACKOFFICE: postgresql+asyncpg://backoffice_user:${POSTGRES_BACKOFFICE_PASSWORD:?définir POSTGRES_BACKOFFICE_PASSWORD dans .env}@db:5432/${POSTGRES_DB:-rudder}
+      PURGE_INTERVAL_MINUTES: ${PURGE_INTERVAL_MINUTES:-60}
+      S3_ENDPOINT_URL: http://minio:9000
+      S3_REGION: ${S3_REGION:-fr-par}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?définir S3_ACCESS_KEY dans .env}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?définir S3_SECRET_KEY dans .env}
+      S3_BUCKET_NAME: ${S3_BUCKET_NAME:?définir S3_BUCKET_NAME dans .env}
+    depends_on:
+      db:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+
 volumes:
   postgres_data:
   minio_data:

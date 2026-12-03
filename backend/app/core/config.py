@@ -59,9 +59,10 @@ class Settings(BaseSettings):
 
     # --- PostgreSQL : une URL par rôle (RG_06) ---
     # Owner (Alembic) et back-office : absents du conteneur API public en production ;
-    # auth_user : absent du conteneur du worker IA (seul app_user y est défini).
+    # auth_user : absent du conteneur du worker IA (seul app_user y est défini) ;
+    # app_user : absent du conteneur de purge M8 (seul backoffice_user y est défini).
     DATABASE_URL_OWNER: SecretStr | None = None
-    DATABASE_URL_APP: SecretStr
+    DATABASE_URL_APP: SecretStr | None = None
     DATABASE_URL_AUTH: SecretStr | None = None
     DATABASE_URL_BACKOFFICE: SecretStr | None = None
 
@@ -100,6 +101,11 @@ class Settings(BaseSettings):
     # Bail d'une demande en cours : au-delà, le worker est réputé arrêté et elle est reprise.
     WORKER_BAIL_MINUTES: int = 10
     WORKER_MAX_TENTATIVES: int = 3
+    # Purge RGPD (US-45, DEC-041) : passage périodique, par lots ; un objet `audios/` sans
+    # ligne en base n'est effacé qu'au-delà de ce délai (dépôt en cours d'enregistrement).
+    PURGE_INTERVAL_MINUTES: int = 60
+    PURGE_LOT: int = 200
+    PURGE_DELAI_ORPHELINS_MINUTES: int = 60
 
     @property
     def cors_origins_list(self) -> list[str]:
