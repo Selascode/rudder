@@ -58,10 +58,11 @@ class Settings(BaseSettings):
     IP_HASH_PEPPER: SecretStr | None = None
 
     # --- PostgreSQL : une URL par rôle (RG_06) ---
-    # Owner (Alembic) et back-office : absents du conteneur API public en production.
+    # Owner (Alembic) et back-office : absents du conteneur API public en production ;
+    # auth_user : absent du conteneur du worker IA (seul app_user y est défini).
     DATABASE_URL_OWNER: SecretStr | None = None
     DATABASE_URL_APP: SecretStr
-    DATABASE_URL_AUTH: SecretStr
+    DATABASE_URL_AUTH: SecretStr | None = None
     DATABASE_URL_BACKOFFICE: SecretStr | None = None
 
     # --- Stockage objet S3 ---
@@ -86,6 +87,8 @@ class Settings(BaseSettings):
     SCW_PROJECT_ID: str | None = None
 
     # --- Pipeline IA UE (M2) ---
+    # « simulateur » : déterministe, sans réseau (refusé en production, DEC-039).
+    AI_PROVIDER: str = "simulateur"
     AI_PROVIDER_BASE_URL: str | None = None
     AI_API_KEY: SecretStr | None = None
     AI_STT_MODEL: str | None = None
@@ -94,6 +97,9 @@ class Settings(BaseSettings):
     # --- Jobs & conformité RGPD (M8) ---
     RGPD_AUDIO_RETENTION_DAYS: int = 7
     WORKER_POLL_INTERVAL_SECONDS: int = 5
+    # Bail d'une demande en cours : au-delà, le worker est réputé arrêté et elle est reprise.
+    WORKER_BAIL_MINUTES: int = 10
+    WORKER_MAX_TENTATIVES: int = 3
 
     @property
     def cors_origins_list(self) -> list[str]:

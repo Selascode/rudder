@@ -1,0 +1,215 @@
+"""Worker IA (docs/03, séquence 2 de docs/04) : `python -m app.modules.m2_ia.worker`.
+
+Pour chaque demande réclamée dans la file (`reclamer_demande()`, DEC-039) :
+1. contexte de son entreprise (app_user + RLS) ; consentement revérifié (retrait possible
+   entre l'envoi et le traitement, US-42) ;
+2. vocal : audio relu dans S3, transcrit, transcription enregistrée -> EXTRACTION ;
+3. extraction structurée avec le catalogue SANS prix ; réponse validée (`Extraction`) ;
+4. rapprochement déterministe avec le catalogue (m3), brouillon A_VALIDER créé par m5 et
+   demande PRET, dans la même transaction. Prix : catalogue ou « À renseigner » (RG_02).
+
+Aucun appel à l'IA ne se fait transaction ouverte. Toute erreur passe la demande en ERREUR
+avec un message pour l'artisan (bouton « Réessayer », US-09) ; les transitions sont gardées
+par statut : un worker en retard ne réécrit jamais une demande reprise ou terminée.
+"""
+
+import asyncio
+import logging
+from dataclasses import dataclass
+from datetime import timedelta
+from typing import Literal
+from uuid import UUID
+
+from pydantic import ValidationError
+
+from app.core.config import get_settings
+from app.core.database import dispose_engines, file_transaction, tenant_transaction
+from app.core.storage import StorageError, lire_objet
+from app.modules.m1_auth import contrat as m1
+from app.modules.m2_ia import audio
+from app.modules.m2_ia import repository as repo
+from app.modules.m2_ia.fournisseurs import FournisseurIndisponible, Fournisseurs, fournisseurs
+from app.modules.m2_ia.schemas import Extraction, LigneExtraite
+from app.modules.m3_catalogue import contrat as m3
+from app.modules.m5_devis import contrat as m5
+
+logger = logging.getLogger(__name__)
+
+EN_COURS = ("TRANSCRIPTION", "EXTRACTION")
+_ERREUR_INTERNE = "Erreur inattendue pendant le traitement. Réessayez."
+_CONSENTEMENT_RETIRE = "Traitement par l'IA non autorisé (consentement retiré)."
+_AUDIO_ILLISIBLE = "L'enregistrement est illisible : dictez à nouveau."
+_EXTRACTION_ILLISIBLE = "La réponse de l'IA est inexploitable. Réessayez."
+_AUCUNE_LIGNE = "Aucune prestation comprise : reformulez ou créez le devis à la main."
+
+
+class EchecTraitement(Exception):
+    """Échec attendu (message pour l'artisan) : la demande passe en ERREUR."""
+
+
+@dataclass(frozen=True, slots=True)
+class _Source:
+    type_source: str
+    texte: str | None  # transcription déjà faite, ou saisie écrite
+    cle_audio: str | None
+
+
+async def _source(entreprise_id: UUID, demande_id: UUID, utilisateur_id: UUID) -> _Source:
+    async with tenant_transaction(entreprise_id) as s:
+        if not await m1.consentement_ia_actif(s, utilisateur_id):
+            raise EchecTraitement(_CONSENTEMENT_RETIRE)
+        ligne = await repo.lire(s, demande_id)
+    if ligne is None:
+        raise EchecTraitement(_ERREUR_INTERNE)
+    return _Source(ligne["type_source"], ligne["texte"], ligne["fichier_audio_url"])
+
+
+async def _transcrire(
+    f: Fournisseurs, entreprise_id: UUID, demande_id: UUID, source: _Source
+) -> str | None:
+    """Transcription (si pas déjà faite) puis passage en EXTRACTION. None : demande reprise
+    ou terminée par un autre worker entre-temps."""
+    texte = source.texte
+    if texte is None:
+        format_audio = audio.format_de_la_cle(source.cle_audio) if source.cle_audio else None
+        if source.cle_audio is None or format_audio is None:
+            raise EchecTraitement(_AUDIO_ILLISIBLE)
+        try:
+            contenu = await lire_objet(source.cle_audio)
+        except StorageError:
+            raise EchecTraitement("Enregistrement momentanément inaccessible. Réessayez.") from None
+        texte = (await f.transcripteur.transcrire(contenu, format_audio.type_mime)).strip()
+        if not texte:
+            raise EchecTraitement("Aucune parole reconnue dans l'enregistrement.")
+    async with tenant_transaction(entreprise_id) as s:
+        if not await repo.changer_statut(s, demande_id, de=("TRANSCRIPTION",), vers="EXTRACTION"):
+            return None
+        if source.texte is None:
+            await repo.enregistrer_transcription(s, demande_id, texte)
+    return texte
+
+
+def _ligne_brouillon(ligne: LigneExtraite, rapprochees: dict[str, UUID]) -> m5.LigneBrouillon:
+    """Prestation rapprochée : tout vient du catalogue (prix compris). Sinon ligne libre
+    « À renseigner » ; type ou unité devinés => faible confiance (US-13)."""
+    reference = ligne.reference_catalogue
+    prestation_id = rapprochees.get(reference) if reference else None
+    if prestation_id is not None:
+        return m5.LigneBrouillon(
+            quantite=ligne.quantite,
+            faible_confiance=ligne.faible_confiance,
+            prestation_id=prestation_id,
+        )
+    return m5.LigneBrouillon(
+        quantite=ligne.quantite,
+        faible_confiance=ligne.faible_confiance or ligne.unite is None or ligne.type_ligne is None,
+        designation=ligne.designation,
+        type_ligne=ligne.type_ligne or "FOURNITURE",
+        unite=ligne.unite or "UNITE",
+    )
+
+
+async def _extraire(
+    f: Fournisseurs, entreprise_id: UUID, demande_id: UUID, type_source: str, texte: str
+) -> UUID | None:
+    """Extraction puis brouillon A_VALIDER et demande PRET (atomiques). Rend le devis, ou None
+    si la demande a été reprise ou terminée par un autre worker."""
+    async with tenant_transaction(entreprise_id) as s:
+        catalogue = await m3.contexte_extraction(s)
+    brut = await f.extracteur.extraire(texte, catalogue)
+    try:
+        extraction = Extraction.model_validate(brut)
+    except ValidationError:
+        raise EchecTraitement(_EXTRACTION_ILLISIBLE) from None
+    if not extraction.lignes:
+        raise EchecTraitement(_AUCUNE_LIGNE)
+
+    mode_creation: Literal["VOCAL", "ECRIT"] = "VOCAL" if type_source == "VOCAL" else "ECRIT"
+    async with tenant_transaction(entreprise_id) as s:
+        # PRET posé en premier (verrou de la demande) ; annulé avec le brouillon en cas d'échec.
+        if not await repo.changer_statut(s, demande_id, de=("EXTRACTION",), vers="PRET"):
+            return None
+        references = [lg.reference_catalogue for lg in extraction.lignes if lg.reference_catalogue]
+        rapprochees = await m3.rapprocher(s, references)
+        try:
+            return await m5.creer_brouillon_ia(
+                s,
+                demande_source_id=demande_id,
+                mode_creation=mode_creation,
+                objet=extraction.objet or None,
+                lignes=[_ligne_brouillon(lg, rapprochees) for lg in extraction.lignes],
+            )
+        except m5.BrouillonImpossible as exc:
+            raise EchecTraitement(str(exc)) from None
+
+
+async def _marquer_erreur(entreprise_id: UUID, demande_id: UUID, message: str) -> None:
+    async with tenant_transaction(entreprise_id) as s:
+        await repo.changer_statut(
+            s, demande_id, de=EN_COURS, vers="ERREUR", erreur_message=message, echec=True
+        )
+
+
+async def traiter(f: Fournisseurs, demande: repo.DemandeReclamee) -> UUID | None:
+    """Traite une demande réclamée ; rend le devis créé, sinon None (erreur ou reprise)."""
+    eid, did = demande.entreprise_id, demande.demande_id
+    try:
+        source = await _source(eid, did, demande.utilisateur_id)
+        texte = source.texte
+        if demande.statut == "TRANSCRIPTION":
+            texte = await _transcrire(f, eid, did, source)
+            if texte is None:
+                return None
+        if texte is None:
+            raise EchecTraitement(_AUDIO_ILLISIBLE)
+        return await _extraire(f, eid, did, demande.type_source, texte)
+    except (EchecTraitement, FournisseurIndisponible) as exc:
+        await _marquer_erreur(eid, did, str(exc))
+    except Exception:
+        logger.exception("Demande %s : échec inattendu du traitement", did)
+        await _marquer_erreur(eid, did, _ERREUR_INTERNE)
+    return None
+
+
+async def reclamer(entreprise_id: UUID | None = None) -> repo.DemandeReclamee | None:
+    reglages = get_settings()
+    async with file_transaction() as s:
+        return await repo.reclamer(
+            s,
+            bail=timedelta(minutes=reglages.WORKER_BAIL_MINUTES),
+            max_tentatives=reglages.WORKER_MAX_TENTATIVES,
+            entreprise_id=entreprise_id,
+        )
+
+
+async def traiter_une_demande(
+    f: Fournisseurs, *, entreprise_id: UUID | None = None
+) -> repo.DemandeReclamee | None:
+    """Réclame et traite la plus ancienne demande ; None si la file est vide.
+    `entreprise_id` : file restreinte à une entreprise (tests sur la base partagée)."""
+    demande = await reclamer(entreprise_id)
+    if demande is not None and demande.statut in EN_COURS:
+        await traiter(f, demande)
+    return demande
+
+
+async def boucle() -> None:
+    f = fournisseurs()
+    pause = get_settings().WORKER_POLL_INTERVAL_SECONDS
+    logger.info("Worker IA démarré (file interrogée toutes les %s s)", pause)
+    try:
+        while True:
+            try:
+                demande = await traiter_une_demande(f)
+            except Exception:
+                logger.exception("File IA indisponible")
+                demande = None
+            if demande is None:
+                await asyncio.sleep(pause)
+    finally:
+        await dispose_engines()
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    asyncio.run(boucle())

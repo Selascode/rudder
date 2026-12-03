@@ -1,4 +1,4 @@
-"""Contrat public de m3_catalogue : SEULE interface que les autres modules (m5) utilisent.
+"""Contrat public de m3_catalogue : SEULE interface que les autres modules (m2, m5) utilisent.
 
 Aucun autre module n'écrit dans `prestation_catalogue` : la seule écriture offerte,
 `ajouter_prestation` (US-17), passe par le service de m3 et ses règles (doublon, RG_02).
@@ -6,6 +6,7 @@ Les objets rendus sont des dataclasses immuables, jamais des lignes SQL ni des m
 l'API.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 from uuid import UUID
@@ -77,3 +78,33 @@ async def ajouter_prestation(
         prix_unitaire_ht=cree.prix_unitaire_ht,
         prix_a_confirmer=cree.prix_a_confirmer,
     )
+
+
+@dataclass(frozen=True, slots=True)
+class EntreeCatalogue:
+    """Prestation active telle que l'IA la voit pour l'extraction : jamais de prix (RG_02)."""
+
+    designation: str
+    type_ligne: str
+    unite: str
+    alias: tuple[str, ...]
+
+
+async def contexte_extraction(s: AsyncSession) -> tuple[EntreeCatalogue, ...]:
+    """Catalogue actif de l'entreprise courante (désignations et alias US-27), sans prix."""
+    return tuple(
+        EntreeCatalogue(
+            designation=ligne["designation"],
+            type_ligne=ligne["type_ligne"],
+            unite=ligne["unite"],
+            alias=tuple(ligne["alias"]),
+        )
+        for ligne in await repo.contexte_extraction(s)
+    )
+
+
+async def rapprocher(s: AsyncSession, references: Sequence[str]) -> dict[str, UUID]:
+    """Rapprochement déterministe (RG_02) : référence citée par l'IA -> prestation active
+    dont la désignation ou un alias lui est identique (casse, accents et espaces ignorés).
+    Une référence inconnue ou ambiguë (plusieurs prestations) est absente du résultat."""
+    return await repo.rapprocher(s, sorted(set(references)))

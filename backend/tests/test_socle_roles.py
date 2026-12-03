@@ -150,6 +150,27 @@ def test_compose_api_ne_recoit_que_app_et_auth() -> None:
         assert interdit not in contenu
 
 
+def test_compose_worker_ne_recoit_que_app_user() -> None:
+    """Worker IA (m2, DEC-039) : app_user seul, ni auth_user ni rôle privilégié."""
+    compose = yaml.safe_load(COMPOSE_FILE.read_text(encoding="utf-8"))
+    service: dict[str, Any] = compose["services"]["worker"]
+    assert "env_file" not in service and "ports" not in service
+    environnement: dict[str, Any] = service.get("environment", {})
+    assert {cle for cle in environnement if cle.startswith("DATABASE_URL")} == {"DATABASE_URL_APP"}
+    contenu = " ".join(f"{cle}={valeur}" for cle, valeur in environnement.items())
+    for interdit in ("auth_user", "backoffice_user", "rudder_owner", "JWT", "PEPPER"):
+        assert interdit not in contenu
+
+
+def test_config_worker_sans_auth_user(monkeypatch: pytest.MonkeyPatch) -> None:
+    for var in ("DATABASE_URL_OWNER", "DATABASE_URL_BACKOFFICE", "DATABASE_URL_AUTH"):
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.setenv("DATABASE_URL_APP", "postgresql+asyncpg://app_user:x@db:5432/rudder")
+    settings_worker = Settings(_env_file=None)
+    with pytest.raises(MissingSettingError, match="DATABASE_URL_AUTH"):
+        settings_worker.database_url("DATABASE_URL_AUTH")
+
+
 def test_config_api_refuse_owner_et_backoffice(monkeypatch: pytest.MonkeyPatch) -> None:
     """Environnement identique à celui du conteneur API : seules les URL app et auth."""
     for var in ("DATABASE_URL_OWNER", "DATABASE_URL_BACKOFFICE"):

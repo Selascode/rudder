@@ -1,23 +1,28 @@
-"""Contrat public de m5_devis pour m6_documents (PDF et envoi, US-29 et US-32).
+"""Contrat public de m5_devis pour m6_documents (PDF et envoi, US-29 et US-32) et m2_ia
+(brouillon issu de l'IA, US-08 à US-10).
 
-m6 ne lit ni n'écrit jamais les tables de m5 : il passe par ces fonctions. Les objets rendus
-sont des dataclasses immuables. Trois écritures seulement, toutes encadrées par les triggers
-du MPD : la clé du PDF d'un devis VALIDE, et le passage VALIDE -> ENVOYE.
+m2 et m6 ne lisent ni n'écrivent jamais les tables de m5 : ils passent par ces fonctions.
+Les objets rendus sont des dataclasses immuables. Écritures, toutes encadrées par les
+triggers du MPD : la clé du PDF d'un devis VALIDE, le passage VALIDE -> ENVOYE, et le
+brouillon A_VALIDER créé par le worker IA (jamais validé ni envoyé par lui, RG_01).
 """
 
 import json
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
+from fastapi import HTTPException
+from pydantic import ValidationError
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.m5_devis import repository as repo
 from app.modules.m5_devis import service
+from app.modules.m5_devis.schemas import LigneCreate
 
 STATUTS_FIGES = ("VALIDE", "ENVOYE", "ACCEPTE", "REFUSE")
 
@@ -160,3 +165,80 @@ async def marquer_envoye(s: AsyncSession, devis_id: UUID) -> bool:
         return False
     await repo.changer_statut(s, devis_id, "ENVOYE")
     return True
+
+
+# ---------------------------------------------------------------------------
+# Brouillon issu de l'IA (m2_ia)
+# ---------------------------------------------------------------------------
+
+
+class BrouillonImpossible(Exception):
+    """Le brouillon ne peut pas être créé (profil sans taux de TVA, ligne invalide…).
+    Le message s'adresse à l'artisan."""
+
+
+@dataclass(frozen=True, slots=True)
+class LigneBrouillon:
+    """Ligne extraite par l'IA. Aucun prix : il vient du catalogue si `prestation_id` est
+    rapprochée, sinon la ligne est « À renseigner » (RG_02)."""
+
+    quantite: Decimal
+    faible_confiance: bool
+    prestation_id: UUID | None = None  # désignation, type, unité et prix du catalogue
+    designation: str | None = None  # ligne libre : désignation, type et unité obligatoires
+    type_ligne: str | None = None
+    unite: str | None = None
+
+
+def _ligne_create(ligne: LigneBrouillon) -> LigneCreate:
+    if ligne.prestation_id is not None:
+        return LigneCreate.model_validate(
+            {"prestation_id": ligne.prestation_id, "quantite": ligne.quantite}
+        )
+    return LigneCreate.model_validate(
+        {
+            "designation": ligne.designation,
+            "type_ligne": ligne.type_ligne,
+            "unite": ligne.unite,
+            "quantite": ligne.quantite,
+        }
+    )
+
+
+async def creer_brouillon_ia(
+    s: AsyncSession,
+    *,
+    demande_source_id: UUID,
+    mode_creation: Literal["VOCAL", "ECRIT"],
+    objet: str | None,
+    lignes: Sequence[LigneBrouillon],
+) -> UUID:
+    """Devis A_VALIDER rattaché à sa demande (`uq_devis_demande` : un seul par demande).
+    `BrouillonImpossible` si une règle de m5 le refuse."""
+    try:
+        a_creer = [(_ligne_create(ligne), ligne.faible_confiance) for ligne in lignes]
+        return await service.creer_depuis_demande(
+            s,
+            demande_source_id=demande_source_id,
+            mode_creation=mode_creation,
+            objet=objet,
+            lignes=a_creer,
+        )
+    except ValidationError:
+        raise BrouillonImpossible("Une ligne extraite est invalide.") from None
+    except HTTPException as exc:
+        raise BrouillonImpossible(str(exc.detail)) from None
+
+
+async def devis_des_demandes(s: AsyncSession, demande_ids: Sequence[UUID]) -> dict[UUID, UUID]:
+    """Demande source -> devis créé à partir d'elle (entreprise du contexte tenant)."""
+    if not demande_ids:
+        return {}
+    lignes = await s.execute(
+        text(
+            "SELECT demande_source_id, id FROM devis "
+            "WHERE demande_source_id = ANY(CAST(:ids AS uuid[]))"
+        ),
+        {"ids": list(demande_ids)},
+    )
+    return {ligne.demande_source_id: ligne.id for ligne in lignes}

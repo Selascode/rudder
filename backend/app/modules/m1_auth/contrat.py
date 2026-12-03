@@ -1,4 +1,4 @@
-"""Contrat public de m1_auth : SEULE interface que les autres modules (m5) utilisent.
+"""Contrat public de m1_auth : SEULE interface que les autres modules (m2, m5, m6) utilisent.
 
 Lecture uniquement : aucun autre module n'écrit dans `entreprise`. Les objets rendus sont
 des dataclasses immuables, jamais des lignes SQL ni des modèles de l'API.
@@ -6,13 +6,25 @@ des dataclasses immuables, jamais des lignes SQL ni des modèles de l'API.
 
 from dataclasses import dataclass
 from decimal import Decimal
+from uuid import UUID
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.m1_auth.service import Logo, lire_logo
 
-__all__ = ["EntrepriseDevis", "Logo", "entreprise_courante", "logo_entreprise"]
+__all__ = [
+    "CONSENTEMENTS_IA",
+    "EntrepriseDevis",
+    "Logo",
+    "consentement_ia_actif",
+    "entreprise_courante",
+    "logo_entreprise",
+]
+
+# Tout envoi au fournisseur d'IA, vocal comme écrit (DEC-039) : CGU, politique de
+# confidentialité ET consentement à la dictée, chacun accepté et non retiré (US-42).
+CONSENTEMENTS_IA = ("CGU", "POLITIQUE_CONFIDENTIALITE", "TRAITEMENT_VOCAL_IA")
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,3 +70,19 @@ async def logo_entreprise(s: AsyncSession, cle: str) -> Logo:
     sinon ; `StorageError` si l'objet est illisible."""
     entreprise_id = (await s.execute(text("SELECT app_entreprise_id()"))).scalar_one()
     return await lire_logo(entreprise_id, cle)
+
+
+async def consentement_ia_actif(s: AsyncSession, utilisateur_id: UUID) -> bool:
+    """Vrai si l'utilisateur a accepté, sans les retirer, les trois consentements exigés
+    avant tout traitement par l'IA (`CONSENTEMENTS_IA`). Lu sous RLS (contexte tenant)."""
+    actifs = (
+        await s.execute(
+            text(
+                "SELECT count(DISTINCT type_consentement) FROM consentement_utilisateur "
+                "WHERE utilisateur_id = :uid AND revoque_le IS NULL "
+                "AND type_consentement = ANY(CAST(:types AS text[]))"
+            ),
+            {"uid": utilisateur_id, "types": list(CONSENTEMENTS_IA)},
+        )
+    ).scalar_one()
+    return bool(actifs == len(CONSENTEMENTS_IA))

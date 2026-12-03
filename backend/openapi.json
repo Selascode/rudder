@@ -1,6 +1,69 @@
 {
   "components": {
     "schemas": {
+      "Body_deposer_demande_demandes_post": {
+        "properties": {
+          "duree_secondes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Durée du message vocal",
+            "title": "Duree Secondes"
+          },
+          "fichier": {
+            "anyOf": [
+              {
+                "contentMediaType": "application/octet-stream",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Message vocal (WebM, MP4, Ogg, MP3, WAV ; 20 Mo)",
+            "title": "Fichier"
+          },
+          "idempotency_key": {
+            "description": "Clé générée par la PWA (US-10)",
+            "format": "uuid",
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "texte": {
+            "anyOf": [
+              {
+                "maxLength": 5000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Saisie écrite",
+            "title": "Texte"
+          },
+          "type_source": {
+            "enum": [
+              "VOCAL",
+              "ECRIT"
+            ],
+            "title": "Type Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "idempotency_key",
+          "type_source"
+        ],
+        "title": "Body_deposer_demande_demandes_post",
+        "type": "object"
+      },
       "Body_importer_csv_catalogue_import_csv_post": {
         "properties": {
           "fichier": {
@@ -597,6 +660,205 @@
           "revoque_le"
         ],
         "title": "ConsentementOut",
+        "type": "object"
+      },
+      "DemandeDetail": {
+        "description": "Avec le texte source : transcription (vocal, effacée par la purge US-45) ou saisie.",
+        "properties": {
+          "audio_disponible": {
+            "title": "Audio Disponible",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "devis_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Devis Id"
+          },
+          "duree_secondes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duree Secondes"
+          },
+          "erreur_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Erreur Message"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "idempotency_key": {
+            "format": "uuid",
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "nb_tentatives": {
+            "title": "Nb Tentatives",
+            "type": "integer"
+          },
+          "statut": {
+            "enum": [
+              "ATTENTE_ENVOI",
+              "ENVOYE",
+              "TRANSCRIPTION",
+              "EXTRACTION",
+              "PRET",
+              "ERREUR"
+            ],
+            "title": "Statut",
+            "type": "string"
+          },
+          "texte": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Texte"
+          },
+          "type_source": {
+            "enum": [
+              "VOCAL",
+              "ECRIT"
+            ],
+            "title": "Type Source",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "idempotency_key",
+          "type_source",
+          "statut",
+          "nb_tentatives",
+          "erreur_message",
+          "created_at",
+          "updated_at",
+          "devis_id",
+          "texte",
+          "duree_secondes",
+          "audio_disponible"
+        ],
+        "title": "DemandeDetail",
+        "type": "object"
+      },
+      "DemandeOut": {
+        "description": "Suivi d'une demande (US-09). `devis_id` : brouillon créé, une fois PRET.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "devis_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Devis Id"
+          },
+          "erreur_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Erreur Message"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "idempotency_key": {
+            "format": "uuid",
+            "title": "Idempotency Key",
+            "type": "string"
+          },
+          "nb_tentatives": {
+            "title": "Nb Tentatives",
+            "type": "integer"
+          },
+          "statut": {
+            "enum": [
+              "ATTENTE_ENVOI",
+              "ENVOYE",
+              "TRANSCRIPTION",
+              "EXTRACTION",
+              "PRET",
+              "ERREUR"
+            ],
+            "title": "Statut",
+            "type": "string"
+          },
+          "type_source": {
+            "enum": [
+              "VOCAL",
+              "ECRIT"
+            ],
+            "title": "Type Source",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "idempotency_key",
+          "type_source",
+          "statut",
+          "nb_tentatives",
+          "erreur_message",
+          "created_at",
+          "updated_at",
+          "devis_id"
+        ],
+        "title": "DemandeOut",
         "type": "object"
       },
       "DevisCreate": {
@@ -4057,6 +4319,189 @@
         "summary": "Retirer Consentement Dictee",
         "tags": [
           "profil"
+        ]
+      }
+    },
+    "/demandes": {
+      "get": {
+        "description": "50 demandes les plus récentes de l'entreprise.",
+        "operationId": "lister_demandes_demandes_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DemandeOut"
+                  },
+                  "title": "Response Lister Demandes Demandes Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lister Demandes",
+        "tags": [
+          "demandes"
+        ]
+      },
+      "post": {
+        "description": "202 : demande créée, traitée par le worker. 200 : déjà reçue (rien n'est refait).\n403 : consentement au traitement par l'IA absent ou retiré (création manuelle possible).",
+        "operationId": "deposer_demande_demandes_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_deposer_demande_demandes_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemandeOut"
+                }
+              }
+            },
+            "description": "Déjà reçue sous cette clé"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemandeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Deposer Demande",
+        "tags": [
+          "demandes"
+        ]
+      }
+    },
+    "/demandes/{demande_id}": {
+      "get": {
+        "operationId": "lire_demande_demandes__demande_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "demande_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Demande Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemandeDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lire Demande",
+        "tags": [
+          "demandes"
+        ]
+      }
+    },
+    "/demandes/{demande_id}/reessayer": {
+      "post": {
+        "description": "ERREUR -> ENVOYE (US-09). 409 si la demande n'est pas en erreur.",
+        "operationId": "reessayer_demande_demandes__demande_id__reessayer_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "demande_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Demande Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemandeDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Reessayer Demande",
+        "tags": [
+          "demandes"
         ]
       }
     },

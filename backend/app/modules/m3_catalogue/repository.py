@@ -128,3 +128,47 @@ async def importer(s: AsyncSession, champs: Mapping[str, Any]) -> bool:
             )
         ).scalar_one()
     )
+
+
+# ---------------------------------------------------------------------------
+# Contexte et rapprochement pour l'extraction IA (m2, RG_02)
+# ---------------------------------------------------------------------------
+
+# Désignations et alias des prestations actives, comparés après la même normalisation
+# que la recherche (casse, accents, apostrophes) et espaces multiples réduits.
+_TERME = "regexp_replace(normaliser_recherche(btrim({})), '\\s+', ' ', 'g')"
+_TERMES_ACTIFS = f"""
+  SELECT p.id, {_TERME.format("p.designation")} AS terme
+    FROM prestation_catalogue p WHERE p.actif
+  UNION
+  SELECT a.prestation_id, {_TERME.format("a.terme_alias")}
+    FROM alias_prestation a JOIN prestation_catalogue p ON p.id = a.prestation_id AND p.actif
+"""
+
+
+async def contexte_extraction(s: AsyncSession) -> list[RowMapping]:
+    """Prestations actives avec leurs alias, SANS prix : l'IA n'en voit aucun (RG_02)."""
+    sql = text(
+        "SELECT p.designation, p.type_ligne, p.unite, "
+        "COALESCE(array_agg(a.terme_alias ORDER BY a.terme_alias) "
+        "FILTER (WHERE a.id IS NOT NULL), '{}') AS alias "
+        "FROM prestation_catalogue p LEFT JOIN alias_prestation a ON a.prestation_id = p.id "
+        "WHERE p.actif GROUP BY p.id ORDER BY lower(p.designation), p.id"
+    )
+    return list((await s.execute(sql)).mappings().all())
+
+
+async def rapprocher(s: AsyncSession, references: list[str]) -> dict[str, UUID]:
+    """Référence -> prestation active dont la désignation ou un alias est identique après
+    normalisation. Une référence qui désigne plusieurs prestations n'est pas rapprochée."""
+    if not references:
+        return {}
+    sql = text(
+        f"WITH termes AS ({_TERMES_ACTIFS}) "
+        "SELECT r.reference, (array_agg(DISTINCT t.id))[1] AS prestation_id "
+        "FROM unnest(CAST(:refs AS text[])) AS r(reference) "
+        f"JOIN termes t ON t.terme = {_TERME.format('r.reference')} "
+        "GROUP BY r.reference HAVING count(DISTINCT t.id) = 1"
+    )
+    lignes = (await s.execute(sql, {"refs": references})).mappings().all()
+    return {ligne["reference"]: ligne["prestation_id"] for ligne in lignes}
