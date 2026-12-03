@@ -32,7 +32,7 @@ from app.modules.m1_auth import contrat as m1
 from app.modules.m5_devis import contrat as m5
 from app.modules.m6_documents import repository as repo
 from app.modules.m6_documents.rendu import LogoIntegre, rendre_html, rendre_pdf
-from app.modules.m6_documents.schemas import EnvoiIn, EnvoiOut
+from app.modules.m6_documents.schemas import EnvoiIn, EnvoiOut, EnvoiPrerempli
 
 logger = logging.getLogger(__name__)
 
@@ -244,6 +244,25 @@ def courriel_devis(
     )
 
 
+def envoyable(devis: m5.DevisFige) -> bool:
+    return not devis.archive and devis.statut in ("VALIDE", "ENVOYE")
+
+
+async def envoi_prerempli(s: AsyncSession, devis_id: UUID) -> EnvoiPrerempli:
+    """E13 : destinataire, objet et message par défaut (même texte que l'envoi sans saisie)."""
+    devis = await _devis(s, devis_id)
+    entreprise = _entreprise(devis)
+    client = devis.snapshot.get("client")
+    email = client.get("email") if isinstance(client, dict) else None
+    return EnvoiPrerempli(
+        destinataire=email if isinstance(email, str) and email else None,
+        objet=objet_par_defaut(devis, entreprise),
+        message=message_par_defaut(devis, entreprise),
+        nom_fichier=nom_fichier(devis),
+        envoyable=envoyable(devis),
+    )
+
+
 @dataclass(frozen=True, slots=True)
 class ResultatEnvoi:
     envoi: EnvoiOut | None
@@ -258,7 +277,7 @@ async def envoyer(
     devis = await _devis(s, devis_id)
     if devis.archive:
         raise _http(status.HTTP_409_CONFLICT, "Ce devis est archivé : il ne s'envoie plus.")
-    if devis.statut not in ("VALIDE", "ENVOYE"):
+    if not envoyable(devis):
         raise _http(status.HTTP_409_CONFLICT, "Ce devis a déjà reçu la réponse du client.")
     try:
         devis = await _assurer_pdf(s, ctx, devis)

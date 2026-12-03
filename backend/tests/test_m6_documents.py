@@ -493,6 +493,36 @@ async def test_renvoi_garde_le_meme_pdf_et_le_pdf_est_fige(
         await _sql(compte, "UPDATE devis SET pdf_url = 'pdfs/autre.pdf' WHERE id = :d", d=d["id"])
 
 
+async def test_envoi_prerempli_pour_e13(
+    client: AsyncClient, compte: Compte, outbox: OutboxEmailSender
+) -> None:
+    c = await _client(client, compte, email="jean.dupont@exemple.fr")
+    d = await _valide(client, compte, c["id"])
+    prerempli = await _ok(await client.get(f"/devis/{d['id']}/envoi", headers=compte.auth))
+    assert prerempli["destinataire"] == "jean.dupont@exemple.fr"
+    assert prerempli["nom_fichier"] == f"Devis-{d['numero']}.pdf"
+    assert d["numero"] in prerempli["message"] and prerempli["envoyable"] is True
+    assert prerempli["objet"].startswith("Votre devis")
+
+    # Sans saisie, l'email envoyé reprend exactement ces valeurs.
+    await _ok(await _envoyer(client, compte, d["id"], canal="EMAIL", destinataire="a@exemple.fr"))
+    assert outbox.sent[-1].subject == prerempli["objet"]
+    assert prerempli["message"].split("\n\n")[1] in outbox.sent[-1].text
+    traces = await _sql(compte, "SELECT id FROM envoi_devis WHERE devis_id = :d", d=d["id"])
+    assert len(traces) == 1  # lire le prérempli n'envoie ni ne trace rien
+
+    sans_email = await _valide(client, compte, (await _client(client, compte))["id"])
+    lu = await _ok(await client.get(f"/devis/{sans_email['id']}/envoi", headers=compte.auth))
+    assert lu["destinataire"] is None
+    await _ok(await client.post(f"/devis/{sans_email['id']}/archiver", headers=compte.auth))
+    lu = await _ok(await client.get(f"/devis/{sans_email['id']}/envoi", headers=compte.auth))
+    assert lu["envoyable"] is False
+
+    brouillon = await _devis(client, compte, client_id=c["id"], lignes=[LIBRE])
+    resp = await client.get(f"/devis/{brouillon['id']}/envoi", headers=compte.auth)
+    assert resp.status_code == 404
+
+
 async def test_envois_refuses(client: AsyncClient, compte: Compte) -> None:
     c = await _client(client, compte)
     d = await _valide(client, compte, c["id"])
@@ -516,6 +546,7 @@ async def test_sans_jeton_401(client: AsyncClient) -> None:
     devis_id = uuid4()
     assert (await client.get(f"/devis/{devis_id}/pdf")).status_code == 401
     assert (await client.get(f"/devis/{devis_id}/apercu")).status_code == 401
+    assert (await client.get(f"/devis/{devis_id}/envoi")).status_code == 401
     resp = await client.post(f"/devis/{devis_id}/envoyer", json={"canal": "MANUEL"})
     assert resp.status_code == 401
 
@@ -533,7 +564,7 @@ async def test_isolation_a_b(
     d = await _valide(client, a, (await _client(client, a))["id"])
     await _ok(await _envoyer(client, a, d["id"], canal="LIEN_PARTAGE"))
 
-    for route in ("pdf", "apercu"):
+    for route in ("pdf", "apercu", "envoi"):
         assert (await client.get(f"/devis/{d['id']}/{route}", headers=b.auth)).status_code == 404
     assert (await _envoyer(client, b, d["id"], canal="MANUEL")).status_code == 404
 

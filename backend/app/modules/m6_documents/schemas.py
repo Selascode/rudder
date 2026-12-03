@@ -22,6 +22,16 @@ class EnvoiIn(BaseModel):
     message: Annotated[TexteNonVide, StringConstraints(max_length=5000)] | None = None
 
 
+class EnvoiPrerempli(BaseModel):
+    """E13 : valeurs proposées à l'artisan, qu'il peut modifier avant d'envoyer."""
+
+    destinataire: str | None  # email du client figé à la validation, s'il était renseigné
+    objet: str
+    message: str
+    nom_fichier: str
+    envoyable: bool  # False : archivé, ou réponse du client déjà enregistrée (409 à l'envoi)
+
+
 class EnvoiOut(BaseModel):
     canal: Canal
     destinataire: str

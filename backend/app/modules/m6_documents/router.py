@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import TenantContext, get_auth_db, get_tenant_context, get_tenant_db
 from app.core.mail import EmailSender, get_email_sender
 from app.modules.m6_documents import service
-from app.modules.m6_documents.schemas import EnvoiIn, EnvoiOut
+from app.modules.m6_documents.schemas import EnvoiIn, EnvoiOut, EnvoiPrerempli
 
 Ctx = Annotated[TenantContext, Depends(get_tenant_context)]
 TenantDb = Annotated[AsyncSession, Depends(get_tenant_db)]
@@ -68,6 +68,12 @@ async def apercu_devis(devis_id: UUID, s: TenantDb) -> Response:
             "X-Content-Type-Options": "nosniff",
         },
     )
+
+
+@documents.get("/{devis_id}/envoi", response_model=EnvoiPrerempli)
+async def envoi_prerempli(devis_id: UUID, s: TenantDb) -> EnvoiPrerempli:
+    """E13 : valeurs proposées avant l'envoi ; rien n'est envoyé ni tracé."""
+    return await service.envoi_prerempli(s, devis_id)
 
 
 @documents.post(
