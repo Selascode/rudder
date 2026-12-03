@@ -54,7 +54,10 @@ async def lister_clients(
         conditions.append("type_client = :type_client")
         params["type_client"] = type_client
     if q:
-        conditions.append("lower(nom_ou_raison_sociale) LIKE lower(:motif) ESCAPE '\\'")
+        conditions.append(
+            "normaliser_recherche(nom_ou_raison_sociale) "
+            "LIKE normaliser_recherche(:motif) ESCAPE '\\'"
+        )
         params["motif"] = motif_contient(q)
     sql = (
         f"SELECT {_COLONNES_CLIENT} FROM client WHERE {' AND '.join(conditions)} "

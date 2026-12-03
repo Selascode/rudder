@@ -122,9 +122,10 @@ async def lister(
         params["client_id"] = client_id
     if q:
         conditions.append(
-            "(lower(dd.numero_base) LIKE lower(:motif) ESCAPE '\\' "
-            "OR lower(c.nom_ou_raison_sociale) LIKE lower(:motif) ESCAPE '\\' "
-            "OR lower(d.objet) LIKE lower(:motif) ESCAPE '\\')"
+            "(normaliser_recherche(dd.numero_base) LIKE normaliser_recherche(:motif) ESCAPE '\\' "
+            "OR normaliser_recherche(c.nom_ou_raison_sociale) "
+            "LIKE normaliser_recherche(:motif) ESCAPE '\\' "
+            "OR normaliser_recherche(d.objet) LIKE normaliser_recherche(:motif) ESCAPE '\\')"
         )
         params["motif"] = motif_contient(q)
     sql = (
