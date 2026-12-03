@@ -26,11 +26,23 @@ SMTP_TIMEOUT_SECONDS = 10
 
 
 @dataclass(frozen=True, slots=True)
+class PieceJointe:
+    nom: str
+    contenu: bytes
+    type_mime: str  # « application/pdf »
+
+
+@dataclass(frozen=True, slots=True)
 class OutgoingEmail:
     to: str
     subject: str
     text: str
     html: str
+    pieces_jointes: tuple[PieceJointe, ...] = ()
+    # Réponses du destinataire : adresse de l'artisan, jamais l'expéditeur technique.
+    reply_to: str | None = None
+    # Nom affiché (« Atelier Martin via Rudder ») ; l'adresse reste MAIL_FROM_EMAIL (SPF/DKIM).
+    from_name: str | None = None
 
 
 class EmailSender(Protocol):
@@ -41,11 +53,20 @@ def build_message(email: OutgoingEmail, settings: Settings) -> EmailMessage:
     if not settings.MAIL_FROM_EMAIL:
         raise MissingSettingError("MAIL_FROM_EMAIL n'est pas défini")
     message = EmailMessage()
-    message["From"] = formataddr((settings.MAIL_FROM_NAME, settings.MAIL_FROM_EMAIL))
+    message["From"] = formataddr(
+        (email.from_name or settings.MAIL_FROM_NAME, settings.MAIL_FROM_EMAIL)
+    )
     message["To"] = email.to
     message["Subject"] = email.subject
+    if email.reply_to:
+        message["Reply-To"] = email.reply_to
     message.set_content(email.text)
     message.add_alternative(email.html, subtype="html")
+    for piece in email.pieces_jointes:
+        principal, _, secondaire = piece.type_mime.partition("/")
+        message.add_attachment(
+            piece.contenu, maintype=principal, subtype=secondaire, filename=piece.nom
+        )
     return message
 
 

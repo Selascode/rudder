@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+{#
+  Devis PDF (US-29) et aperçu E12. Source unique : le devis figé (snapshot_legal, lignes,
+  ventilation TVA). Mentions légales B2C / B2B, TVA et RGPD codées en dur ici (RG_07) :
+  textes provisoires, à faire valider par un juriste avant la mise en production.
+  Aucune URL externe : polices et logo sont intégrés en data: (anti-SSRF).
+#}
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Devis {{ devis.numero }}</title>
+<meta name="author" content="{{ entreprise.nom_commercial or '' }}">
+<meta name="generator" content="Rudder">
+<style>
+{{ polices | safe }}
+@page {
+  size: A4;
+  margin: 14mm 14mm 18mm;
+  @bottom-left { content: "Devis {{ devis.numero }}"; font: 500 7.5pt 'Plus Jakarta Sans', sans-serif; color: #657588; }
+  @bottom-right { content: "Page " counter(page) " / " counter(pages); font: 500 7.5pt 'Plus Jakarta Sans', sans-serif; color: #657588; }
+}
+* { box-sizing: border-box; }
+html { background: #fff; }
+body { margin: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 500; font-size: 9pt; line-height: 1.4; color: #17243A; }
+@media screen { body { max-width: 210mm; margin: 0 auto; padding: 12mm; } }
+.entete { display: flex; justify-content: space-between; align-items: flex-start; gap: 8mm; padding-bottom: 5mm; border-bottom: 2px solid #43BFA2; }
+.emetteur { display: flex; gap: 4mm; align-items: flex-start; min-width: 0; }
+.logo { max-width: 42mm; max-height: 22mm; object-fit: contain; }
+.pastille { width: 13mm; height: 13mm; border-radius: 3mm; background: #17243A; color: #fff; font-weight: 800; font-size: 12pt; display: flex; align-items: center; justify-content: center; flex: none; }
+.nom { font-size: 13pt; font-weight: 800; margin: 0 0 1mm; }
+.meta { color: #657588; font-size: 8pt; margin: 0; }
+.document { text-align: right; flex: none; }
+.document h1 { font-size: 18pt; font-weight: 800; margin: 0 0 1mm; letter-spacing: .02em; }
+.document p { margin: 0; color: #657588; font-size: 8pt; }
+.document .numero { color: #17243A; font-weight: 700; font-size: 9pt; }
+.objet { margin: 5mm 0 0; font-size: 11pt; font-weight: 700; }
+.parties { display: flex; gap: 4mm; margin: 5mm 0; }
+.partie { flex: 1; background: #F5F7F8; border-radius: 2.5mm; padding: 3mm 4mm; }
+.partie h2, .bloc h2, .accord h2 { font-size: 7pt; font-weight: 700; color: #566577; text-transform: uppercase; letter-spacing: .06em; margin: 0 0 1mm; }
+.partie p { margin: 0; }
+.partie .fort { font-weight: 700; }
+table.lignes { width: 100%; border-collapse: collapse; margin-top: 2mm; }
+.lignes th { font-size: 7pt; font-weight: 700; color: #566577; text-transform: uppercase; letter-spacing: .04em; text-align: right; padding: 2mm 1.5mm; background: #F5F7F8; }
+.lignes th:first-child, .lignes td:first-child { text-align: left; }
+.lignes td { padding: 2.2mm 1.5mm; border-bottom: 1px solid #E2E8F0; text-align: right; vertical-align: top; }
+.lignes tr { break-inside: avoid; }
+.lignes .detail { display: block; color: #657588; font-size: 7.5pt; }
+.lignes .total { font-weight: 700; white-space: nowrap; }
+.nowrap { white-space: nowrap; }
+.bas { display: flex; justify-content: space-between; gap: 8mm; margin-top: 4mm; break-inside: avoid; }
+.garanties { flex: 1; min-width: 0; }
+.garanties > div + div { margin-top: 3mm; }
+.totaux { width: 78mm; flex: none; border-collapse: collapse; }
+.totaux td { padding: 1.2mm 2mm; }
+.totaux td:last-child { text-align: right; white-space: nowrap; font-weight: 700; }
+.totaux .net td { background: #EBF8F5; font-weight: 800; font-size: 10.5pt; padding: 2.5mm 2mm; }
+.totaux .note td { color: #657588; font-weight: 500; font-size: 7.5pt; }
+.bloc { border: 1px solid #E2E8F0; border-radius: 2.5mm; padding: 3mm; }
+.bloc p { margin: 0; }
+.accord { border: 1px dashed #D8E0E6; border-radius: 2.5mm; padding: 3mm; min-height: 24mm; }
+.accord p { margin: 0; }
+.mentions { margin-top: 6mm; color: #566577; font-size: 7.5pt; break-inside: avoid; }
+.mentions p { margin: 0 0 1.6mm; }
+.mentions strong { color: #17243A; font-weight: 700; }
+</style>
+</head>
+<body>
+<header class="entete">
+  <div class="emetteur">
+    {% if logo %}
+    <img class="logo" src="{{ logo }}" alt="">
+    {% elif initiales %}
+    <div class="pastille">{{ initiales }}</div>
+    {% endif %}
+    <div>
+      <p class="nom">{{ entreprise.nom_commercial }}</p>
+      <p class="meta">
+        {{ entreprise.forme_juridique }}{% if avec_capital %} au capital de {{ entreprise.capital_social | euros }}{% endif %}
+      </p>
+      <p class="meta">{{ entreprise.adresse_siege }}</p>
+      <p class="meta">SIRET {{ entreprise.siret }}{% if entreprise.code_ape %} · APE {{ entreprise.code_ape }}{% endif %}</p>
+      <p class="meta">{{ entreprise.immatriculation_registre }}</p>
+      {% if entreprise.numero_tva_intracom %}<p class="meta">TVA intracommunautaire {{ entreprise.numero_tva_intracom }}</p>{% endif %}
+      <p class="meta">{{ entreprise.email_contact }}{% if entreprise.telephone_contact %} · {{ entreprise.telephone_contact }}{% endif %}</p>
+    </div>
+  </div>
+  <div class="document">
+    <h1>DEVIS</h1>
+    <p class="numero">N° {{ devis.numero }}</p>
+    <p>Émis le {{ devis.date_emission | date_fr }}</p>
+    <p>Valable jusqu’au {{ devis.date_validite | date_fr }}</p>
+  </div>
+</header>
+
+{% if devis.objet %}<p class="objet">{{ devis.objet }}</p>{% endif %}
+
+<section class="parties">
+  <div class="partie">
+    <h2>Client</h2>
+    <p class="fort">{{ client.nom_ou_raison_sociale }}</p>
+    <p>{{ client.adresse_facturation }}</p>
+    {% if not particulier and client.siret %}<p>SIRET {{ client.siret }}</p>{% endif %}
+  </div>
+  <div class="partie">
+    <h2>Chantier</h2>
+    {% if chantier %}
+    <p class="fort">{{ chantier.libelle }}</p>
+    <p>{{ chantier.adresse_chantier }}</p>
+    {% else %}
+    <p class="fort">Adresse du client</p>
+    <p>{{ client.adresse_facturation }}</p>
+    {% endif %}
+    {% if devis.delai_intervention %}<p>Intervention : {{ devis.delai_intervention }}</p>{% endif %}
+  </div>
+</section>
+
+<table class="lignes">
+  <thead>
+    <tr><th>Désignation</th><th>Qté</th><th>PU HT</th>{% if not franchise %}<th>TVA</th>{% endif %}<th>Total HT</th></tr>
+  </thead>
+  <tbody>
+    {% for ligne in devis.lignes %}
+    <tr>
+      <td>
+        {{ ligne.designation }}
+        <span class="detail">{{ ligne.type_ligne | type_ligne }}{% if ligne.remise_type == 'POURCENTAGE' %} · remise {{ ligne.remise_valeur | taux }}{% elif ligne.remise_type == 'MONTANT' %} · remise {{ ligne.remise_valeur | euros }}{% endif %}</span>
+      </td>
+      <td class="nowrap">{{ ligne.quantite | nombre }} {{ ligne.unite | unite }}</td>
+      <td class="nowrap">{{ ligne.prix_unitaire_ht | euros }}</td>
+      {% if not franchise %}<td class="nowrap">{{ ligne.taux_tva | taux }}</td>{% endif %}
+      <td class="total">{{ ligne.total_ligne_ht | euros }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<section class="bas">
+  <div class="garanties">
+    {% if entreprise.soumis_decennale %}
+    <div class="bloc">
+      <h2>Assurance décennale</h2>
+      <p>{{ entreprise.decennale_assureur }}{% if entreprise.decennale_assureur_adresse %}, {{ entreprise.decennale_assureur_adresse }}{% endif %}</p>
+      <p>Contrat n° {{ entreprise.decennale_numero }}{% if entreprise.decennale_zone %} · couverture : {{ entreprise.decennale_zone }}{% endif %}{% if entreprise.decennale_date_validite %} · valable jusqu’au {{ entreprise.decennale_date_validite | date_fr }}{% endif %}</p>
+    </div>
+    {% endif %}
+    <div class="accord">
+      <h2>Bon pour accord</h2>
+      <p class="meta">Date et signature du client, précédées de la mention « Bon pour accord ».</p>
+    </div>
+  </div>
+  <table class="totaux">
+    {% if devis.remise_globale_type %}
+    <tr><td>Sous-total HT</td><td>{{ devis.sous_total_ht | euros }}</td></tr>
+    <tr><td>Remise{% if devis.remise_globale_type == 'POURCENTAGE' %} {{ devis.remise_globale_valeur | taux }}{% endif %}</td><td>−{{ devis.remise_globale_ht | euros }}</td></tr>
+    {% endif %}
+    <tr><td>Total HT</td><td>{{ devis.total_ht | euros }}</td></tr>
+    {% if franchise %}
+    <tr class="note"><td colspan="2">TVA non applicable, art. 293 B du CGI</td></tr>
+    {% else %}
+    {% for tva in devis.totaux_tva | sort(attribute='taux_tva', reverse=True) %}
+    <tr><td>TVA {{ tva.taux_tva | taux }} (sur {{ tva.base_ht | euros }})</td><td>{{ tva.montant_tva | euros }}</td></tr>
+    {% endfor %}
+    {% endif %}
+    <tr class="net"><td>Net à payer TTC</td><td>{{ devis.total_ttc | euros }}</td></tr>
+  </table>
+</section>
+
+<section class="mentions">
+  <p><strong>Validité :</strong> devis valable {{ devis.duree_validite_jours }} jours, jusqu’au {{ devis.date_validite | date_fr }}.</p>
+  {% if devis.conditions_paiement %}<p><strong>Conditions de paiement :</strong> {{ devis.conditions_paiement }}</p>{% endif %}
+  {% if entreprise.iban_rib %}<p><strong>Règlement par virement :</strong> IBAN {{ entreprise.iban_rib }}</p>{% endif %}
+  {% if particulier %}
+  <p><strong>Droit de rétractation :</strong> pour un contrat conclu hors établissement ou à distance, vous disposez d’un délai de 14 jours pour vous rétracter (art. L221-18 du Code de la consommation).</p>
+  <p><strong>Médiation de la consommation :</strong> en cas de litige, vous pouvez recourir gratuitement au médiateur de la consommation : {{ entreprise.mediateur_consommation }}.</p>
+  {% else %}
+  <p><strong>Pénalités de retard :</strong> {{ devis.penalites_retard }}</p>
+  <p><strong>Indemnité forfaitaire pour frais de recouvrement :</strong> {{ indemnite_recouvrement }} en cas de retard de paiement (art. L441-10 et D441-5 du Code de commerce).</p>
+  {% endif %}
+  {% if devis.mention_dechets %}<p><strong>Gestion des déchets :</strong> {{ devis.mention_dechets }}</p>{% endif %}
+  <p><strong>Données personnelles :</strong> {{ entreprise.nom_commercial }} traite vos coordonnées et les informations du chantier pour établir et suivre ce devis. Données hébergées dans l’Union européenne, conservées selon les obligations légales. Droits d’accès, de rectification, d’effacement et d’opposition : {{ entreprise.email_contact }}. Réclamation possible auprès de la CNIL.</p>
+</section>
+</body>
+</html>

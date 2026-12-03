@@ -129,3 +129,12 @@
 - Vérifié dans Chromium à 390 px contre l'API du dépôt : carte conforme à la maquette, refus d'un fichier de 2,2 Mo sans appel, logo Rudder déposé (aperçu 1200 × 302), présent après rechargement, focus clavier visible sur « Remplacer », retrait.
 - Corrigé pendant la vérification : « Remplacer » portait l'icône d'export (flèche vers le bas) ; icône « téléverser » ajoutée.
 - Décision : DEC-034. Reste : reconstruire l'image `api` (Pillow) après fusion ; purge S3 des logos à la clôture du compte.
+
+
+## 2026-12-03 — feat/m6-documents (étape 3d-1, backend M6)
+- Arbitrages du porteur de projet : 3d en 2 PR (backend puis E12/E13) ; PDF généré à la validation, rattrapé à la première demande ; lien public qui sert le PDF ; « Copier le lien » et « Partager le PDF » comptent comme envoi après confirmation ; bloquant levé par la migration 0006.
+- Fait : `m6_documents` (rendu WeasyPrint et gabarit E12, polices intégrées, routes `GET /devis/{id}/pdf`, `GET /devis/{id}/apercu`, `POST /devis/{id}/envoyer`, `GET /public/devis/{jeton}`), contrat m5 (`devis_fige`, `enregistrer_pdf`, `marquer_envoye`), email avec pièce jointe, Reply-To et information RGPD (US-44), génération dans la validation m5. Compose : variables S3 et poivre du service `api` ; Dockerfile : Pango et HarfBuzz.
+- Tests : 23 nouveaux tests pytest (350 au total) sur MinIO. Régressions volontaires détectées (13) : chargeur anti-SSRF, HMAC, marge d'expiration, passage en ENVOYE, trace et révocation à l'échec, mentions RGPD, indemnité B2B, rétractation, art. 293 B, snapshot relu en float, autoescape, garde du PDF déjà posé. 4 survivaient au premier passage : tests renforcés. `check-rls` et `devis-compliance` (RG_07) OK.
+- Vérifié de bout en bout (API locale, MinIO et Mailpit) : validation et PDF en 0,2 s, envoi par email (« Studio Lemoine via Rudder », Reply-To de l'artisan, pièce jointe), lien public identique et non indexé ; image Docker construite et rendu dans le conteneur.
+- Corrigé pendant la vérification : séparateur de milliers invisible (espace fine), IBAN collé aux conditions de paiement, ventilation de TVA triée par taux décroissant.
+- Décisions : DEC-035, DEC-036.

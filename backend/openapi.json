@@ -1941,6 +1941,103 @@
         "title": "EntrepriseUpdate",
         "type": "object"
       },
+      "EnvoiIn": {
+        "additionalProperties": false,
+        "properties": {
+          "canal": {
+            "enum": [
+              "EMAIL",
+              "LIEN_PARTAGE",
+              "MANUEL"
+            ],
+            "title": "Canal",
+            "type": "string"
+          },
+          "destinataire": {
+            "anyOf": [
+              {
+                "format": "email",
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destinataire"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "maxLength": 5000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "objet": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objet"
+          }
+        },
+        "required": [
+          "canal"
+        ],
+        "title": "EnvoiIn",
+        "type": "object"
+      },
+      "EnvoiOut": {
+        "properties": {
+          "canal": {
+            "enum": [
+              "EMAIL",
+              "LIEN_PARTAGE",
+              "MANUEL"
+            ],
+            "title": "Canal",
+            "type": "string"
+          },
+          "destinataire": {
+            "title": "Destinataire",
+            "type": "string"
+          },
+          "lien": {
+            "title": "Lien",
+            "type": "string"
+          },
+          "lien_expire_le": {
+            "format": "date-time",
+            "title": "Lien Expire Le",
+            "type": "string"
+          },
+          "statut_devis": {
+            "title": "Statut Devis",
+            "type": "string"
+          }
+        },
+        "required": [
+          "canal",
+          "destinataire",
+          "lien",
+          "lien_expire_le",
+          "statut_devis"
+        ],
+        "title": "EnvoiOut",
+        "type": "object"
+      },
       "ErreurImport": {
         "properties": {
           "motif_rejet": {
@@ -4252,6 +4349,51 @@
         ]
       }
     },
+    "/devis/{devis_id}/apercu": {
+      "get": {
+        "description": "Aperçu E12 : HTML du même gabarit que le PDF, à afficher dans une iframe isolée.",
+        "operationId": "apercu_devis_devis__devis_id__apercu_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devis_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devis Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {}
+            },
+            "description": "Aperçu HTML (E12)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Apercu Devis",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
     "/devis/{devis_id}/archiver": {
       "post": {
         "operationId": "archiver_devis_devis__devis_id__archiver_post",
@@ -4410,6 +4552,68 @@
         "summary": "Dupliquer Devis",
         "tags": [
           "devis"
+        ]
+      }
+    },
+    "/devis/{devis_id}/envoyer": {
+      "post": {
+        "description": "Envoi décidé par l'artisan (RG_01, US-32) : lien public, trace, email, ENVOYE.",
+        "operationId": "envoyer_devis_devis__devis_id__envoyer_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devis_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devis Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnvoiIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnvoiOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "502": {
+            "description": "L'email n'est pas parti (envoi tracé en échec)"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Envoyer Devis",
+        "tags": [
+          "documents"
         ]
       }
     },
@@ -4702,6 +4906,51 @@
         ]
       }
     },
+    "/devis/{devis_id}/pdf": {
+      "get": {
+        "description": "PDF figé du devis validé (US-29), généré à la première demande s'il manque.",
+        "operationId": "pdf_devis_devis__devis_id__pdf_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devis_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devis Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {}
+            },
+            "description": "PDF du devis"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Pdf Devis",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
     "/devis/{devis_id}/refuser": {
       "post": {
         "operationId": "refuser_devis_devis__devis_id__refuser_post",
@@ -4800,7 +5049,7 @@
     },
     "/devis/{devis_id}/valider": {
       "post": {
-        "description": "Validation explicite par l'artisan (RG_01) : numéro sans trou, devis figé.",
+        "description": "Validation explicite par l'artisan (RG_01) : numéro sans trou, devis figé, puis PDF\nfigé (US-29). Un échec du PDF n'annule pas la validation : il sera produit à la demande.",
         "operationId": "valider_devis_devis__devis_id__valider_post",
         "parameters": [
           {
@@ -5285,6 +5534,45 @@
         "summary": "Modifier Prestation",
         "tags": [
           "catalogue"
+        ]
+      }
+    },
+    "/public/devis/{jeton}": {
+      "get": {
+        "description": "Lien public du client final : PDF figé en lecture seule, ni index ni cache.",
+        "operationId": "devis_public_public_devis__jeton__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "jeton",
+            "required": true,
+            "schema": {
+              "title": "Jeton",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {}
+            },
+            "description": "PDF du devis"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Devis Public",
+        "tags": [
+          "public"
         ]
       }
     }
