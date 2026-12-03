@@ -273,6 +273,240 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/devis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister Devis
+         * @description Dernière version de chaque dossier, la plus récente d'abord (200 au plus par page).
+         */
+        get: operations["lister_devis_devis_get"];
+        put?: never;
+        /** Creer Devis */
+        post: operations["creer_devis_devis_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/devis/{devis_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lire Devis */
+        get: operations["lire_devis_devis__devis_id__get"];
+        put?: never;
+        post?: never;
+        /** Supprimer Devis */
+        delete: operations["supprimer_devis_devis__devis_id__delete"];
+        options?: never;
+        head?: never;
+        /** Modifier Devis */
+        patch: operations["modifier_devis_devis__devis_id__patch"];
+        trace?: never;
+    };
+    "/devis/{devis_id}/accepter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accepter Devis */
+        post: operations["accepter_devis_devis__devis_id__accepter_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/devis/{devis_id}/archiver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archiver Devis */
+        post: operations["archiver_devis_devis__devis_id__archiver_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/devis/{devis_id}/brouillon": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remettre En Brouillon */
+        post: operations["remettre_en_brouillon_devis__devis_id__brouillon_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/devis/{devis_id}/dupliquer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dupliquer Devis */
+        post: operations["dupliquer_devis_devis__devis_id__dupliquer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/devis/{devis_id}/lignes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ajouter Ligne */
+        post: operations["ajouter_ligne_devis__devis_id__lignes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/devis/{devis_id}/lignes/{ligne_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Supprimer Ligne */
+        delete: operations["supprimer_ligne_devis__devis_id__lignes__ligne_id__delete"];
+        options?: never;
+        head?: never;
+        /** Modifier Ligne */
+        patch: operations["modifier_ligne_devis__devis_id__lignes__ligne_id__patch"];
+        trace?: never;
+    };
+    "/devis/{devis_id}/lignes/{ligne_id}/catalogue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ajouter Ligne Au Catalogue
+         * @description US-17 : crée la prestation correspondante dans le catalogue et y rattache la ligne.
+         */
+        post: operations["ajouter_ligne_au_catalogue_devis__devis_id__lignes__ligne_id__catalogue_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/devis/{devis_id}/nouvelle-version": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Nouvelle Version */
+        post: operations["nouvelle_version_devis__devis_id__nouvelle_version_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/devis/{devis_id}/refuser": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refuser Devis */
+        post: operations["refuser_devis_devis__devis_id__refuser_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/devis/{devis_id}/soumettre": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Soumettre Devis */
+        post: operations["soumettre_devis_devis__devis_id__soumettre_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/devis/{devis_id}/valider": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Valider Devis
+         * @description Validation explicite par l'artisan (RG_01) : numéro sans trou, devis figé.
+         */
+        post: operations["valider_devis_devis__devis_id__valider_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/entreprise": {
         parameters: {
             query?: never;
@@ -560,6 +794,195 @@ export interface components {
             /** Version Document */
             version_document: string;
         };
+        /**
+         * DevisCreate
+         * @description Création manuelle (US-16) : brouillon, client et lignes facultatifs.
+         */
+        DevisCreate: {
+            /** Chantier Id */
+            chantier_id?: string | null;
+            /** Client Id */
+            client_id?: string | null;
+            /**
+             * Lignes
+             * @default []
+             */
+            lignes: components["schemas"]["LigneCreate"][];
+            /** Objet */
+            objet?: string | null;
+        };
+        /** DevisDetail */
+        DevisDetail: {
+            /** Archive Le */
+            archive_le: string | null;
+            /** Blocages Validation */
+            blocages_validation: string[];
+            /** Chantier Id */
+            chantier_id: string | null;
+            /** Chantier Libelle */
+            chantier_libelle: string | null;
+            /** Client Id */
+            client_id: string | null;
+            /** Client Nom */
+            client_nom: string | null;
+            /** Conditions Paiement */
+            conditions_paiement: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Date Emission */
+            date_emission: string | null;
+            /** Date Validite */
+            date_validite: string | null;
+            /** Delai Intervention */
+            delai_intervention: string | null;
+            /**
+             * Dossier Id
+             * Format: uuid
+             */
+            dossier_id: string;
+            /** Duree Validite Jours */
+            duree_validite_jours: number;
+            /** Envoye Le */
+            envoye_le: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Lignes */
+            lignes: components["schemas"]["LigneOut"][];
+            /** Mention Dechets */
+            mention_dechets: string | null;
+            /** Mode Creation */
+            mode_creation: string;
+            /** Numero */
+            numero: string | null;
+            /** Numero Dossier */
+            numero_dossier: string | null;
+            /** Numero Version */
+            numero_version: number;
+            /** Objet */
+            objet: string | null;
+            /** Penalites Retard */
+            penalites_retard: string | null;
+            remise_globale: components["schemas"]["RemiseOut"] | null;
+            /** Remise Globale Ht */
+            remise_globale_ht: string;
+            /** Reponse Client Le */
+            reponse_client_le: string | null;
+            /** Snapshot Legal */
+            snapshot_legal: {
+                [key: string]: unknown;
+            } | null;
+            /** Sous Total Ht */
+            sous_total_ht: string;
+            /**
+             * Statut
+             * @enum {string}
+             */
+            statut: "BROUILLON" | "A_VALIDER" | "VALIDE" | "ENVOYE" | "ACCEPTE" | "REFUSE";
+            /** Total Ht */
+            total_ht: string;
+            /** Total Ttc */
+            total_ttc: string;
+            /** Total Tva */
+            total_tva: string;
+            /** Totaux Tva */
+            totaux_tva: components["schemas"]["TotalTvaOut"][];
+            /** Valide Le */
+            valide_le: string | null;
+            /** Versions */
+            versions: components["schemas"]["VersionOut"][];
+        };
+        /**
+         * DevisResume
+         * @description Ligne de la liste des devis (D06).
+         */
+        DevisResume: {
+            /** Archive Le */
+            archive_le: string | null;
+            /** Client Id */
+            client_id: string | null;
+            /** Client Nom */
+            client_nom: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Dossier Id
+             * Format: uuid
+             */
+            dossier_id: string;
+            /** Envoye Le */
+            envoye_le: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Mode Creation */
+            mode_creation: string;
+            /** Numero */
+            numero: string | null;
+            /** Numero Dossier */
+            numero_dossier: string | null;
+            /** Numero Version */
+            numero_version: number;
+            /** Objet */
+            objet: string | null;
+            /** Reponse Client Le */
+            reponse_client_le: string | null;
+            /**
+             * Statut
+             * @enum {string}
+             */
+            statut: "BROUILLON" | "A_VALIDER" | "VALIDE" | "ENVOYE" | "ACCEPTE" | "REFUSE";
+            /** Total Ht */
+            total_ht: string;
+            /** Total Ttc */
+            total_ttc: string;
+            /** Valide Le */
+            valide_le: string | null;
+        };
+        /**
+         * DevisUpdate
+         * @description Mise à jour partielle d'un devis modifiable (BROUILLON ou A_VALIDER). `null` efface ;
+         *     changer de client sans préciser de chantier retire le chantier.
+         */
+        DevisUpdate: {
+            /** Chantier Id */
+            chantier_id?: string | null;
+            /** Client Id */
+            client_id?: string | null;
+            /** Conditions Paiement */
+            conditions_paiement?: string | null;
+            /** Delai Intervention */
+            delai_intervention?: string | null;
+            /** Duree Validite Jours */
+            duree_validite_jours?: number | null;
+            /** Mention Dechets */
+            mention_dechets?: string | null;
+            /** Objet */
+            objet?: string | null;
+            /** Penalites Retard */
+            penalites_retard?: string | null;
+            remise_globale?: components["schemas"]["RemiseIn"] | null;
+        };
+        /**
+         * DupliquerIn
+         * @description Duplication dans un nouveau dossier (US-19), pour un autre client si besoin.
+         */
+        DupliquerIn: {
+            /** Chantier Id */
+            chantier_id?: string | null;
+            /** Client Id */
+            client_id?: string | null;
+        };
         /** EntrepriseOut */
         EntrepriseOut: {
             /** Adresse Siege */
@@ -706,6 +1129,86 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /**
+         * LigneCreate
+         * @description Ligne depuis le catalogue (`prestation_id` seul : désignation, type, unité et prix
+         *     recopiés, US-24) ou saisie libre (désignation, type et unité obligatoires).
+         *
+         *     Prix absent => « À renseigner » (RG_02) : il n'est jamais inventé. Taux absent => taux
+         *     par défaut de l'entreprise (0 en franchise en base).
+         */
+        LigneCreate: {
+            /** Designation */
+            designation?: string | null;
+            /** Prestation Id */
+            prestation_id?: string | null;
+            /** Prix Unitaire Ht */
+            prix_unitaire_ht?: (number | string) | null;
+            /**
+             * Quantite
+             * @default 1
+             * @example 1.5
+             */
+            quantite: number | string;
+            remise?: components["schemas"]["RemiseIn"] | null;
+            /** Taux Tva */
+            taux_tva?: (number | string) | null;
+            /** Type Ligne */
+            type_ligne?: ("MAIN_OEUVRE" | "FOURNITURE" | "FORFAIT") | null;
+            /** Unite */
+            unite?: ("HEURE" | "JOUR" | "UNITE" | "FORFAIT" | "LOT" | "M" | "ML" | "M2" | "M3" | "KG") | null;
+        };
+        /** LigneOut */
+        LigneOut: {
+            /** Designation */
+            designation: string;
+            /** Faible Confiance Ia */
+            faible_confiance_ia: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Ordre */
+            ordre: number;
+            /** Prestation Catalogue Id */
+            prestation_catalogue_id: string | null;
+            /** Prix A Renseigner */
+            prix_a_renseigner: boolean;
+            /** Prix Unitaire Ht */
+            prix_unitaire_ht: string | null;
+            /** Quantite */
+            quantite: string;
+            remise: components["schemas"]["RemiseOut"] | null;
+            /** Taux Tva */
+            taux_tva: string;
+            /** Total Ligne Ht */
+            total_ligne_ht: string;
+            /** Type Ligne */
+            type_ligne: string;
+            /** Unite */
+            unite: string;
+        };
+        /**
+         * LigneUpdate
+         * @description Mise à jour partielle. `prix_unitaire_ht: null` repasse la ligne « À renseigner » ;
+         *     `remise: null` retire la remise.
+         */
+        LigneUpdate: {
+            /** Designation */
+            designation?: string | null;
+            /** Prix Unitaire Ht */
+            prix_unitaire_ht?: (number | string) | null;
+            /** Quantite */
+            quantite?: (number | string) | null;
+            remise?: components["schemas"]["RemiseIn"] | null;
+            /** Taux Tva */
+            taux_tva?: (number | string) | null;
+            /** Type Ligne */
+            type_ligne?: ("MAIN_OEUVRE" | "FOURNITURE" | "FORFAIT") | null;
+            /** Unite */
+            unite?: ("HEURE" | "JOUR" | "UNITE" | "FORFAIT" | "LOT" | "M" | "ML" | "M2" | "M3" | "KG") | null;
+        };
         /** LoginRequest */
         LoginRequest: {
             /**
@@ -803,6 +1306,29 @@ export interface components {
             /** Prenom */
             prenom?: string | null;
         };
+        /** RemiseIn */
+        RemiseIn: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "POURCENTAGE" | "MONTANT";
+            /**
+             * Valeur
+             * @example 45.50
+             */
+            valeur: number | string;
+        };
+        /** RemiseOut */
+        RemiseOut: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "POURCENTAGE" | "MONTANT";
+            /** Valeur */
+            valeur: string;
+        };
         /** ResendVerificationRequest */
         ResendVerificationRequest: {
             /**
@@ -849,6 +1375,15 @@ export interface components {
              */
             token_type: "bearer";
         };
+        /** TotalTvaOut */
+        TotalTvaOut: {
+            /** Base Ht */
+            base_ht: string;
+            /** Montant Tva */
+            montant_tva: string;
+            /** Taux Tva */
+            taux_tva: string;
+        };
         /** UtilisateurOut */
         UtilisateurOut: {
             /** Email */
@@ -884,6 +1419,23 @@ export interface components {
         VerifyEmailRequest: {
             /** Token */
             token: string;
+        };
+        /** VersionOut */
+        VersionOut: {
+            /** Archive Le */
+            archive_le: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Numero Version */
+            numero_version: number;
+            /**
+             * Statut
+             * @enum {string}
+             */
+            statut: "BROUILLON" | "A_VALIDER" | "VALIDE" | "ENVOYE" | "ACCEPTE" | "REFUSE";
         };
     };
     responses: never;
@@ -1448,6 +2000,559 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsentementOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lister_devis_devis_get: {
+        parameters: {
+            query?: {
+                /** @description Numéro, client ou objet (contient, casse ignorée) */
+                q?: string | null;
+                statut?: ("BROUILLON" | "A_VALIDER" | "VALIDE" | "ENVOYE" | "ACCEPTE" | "REFUSE") | null;
+                client_id?: string | null;
+                /** @description true : devis archivés seulement ; false : non archivés */
+                archives?: boolean;
+                /** @description Devis à sauter (page suivante) */
+                decalage?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevisResume"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    creer_devis_devis_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DevisCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevisDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lire_devis_devis__devis_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                devis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevisDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    supprimer_devis_devis__devis_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                devis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    modifier_devis_devis__devis_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                devis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DevisUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevisDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accepter_devis_devis__devis_id__accepter_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                devis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevisDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archiver_devis_devis__devis_id__archiver_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                devis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevisDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remettre_en_brouillon_devis__devis_id__brouillon_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                devis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevisDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dupliquer_devis_devis__devis_id__dupliquer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                devis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DupliquerIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevisDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ajouter_ligne_devis__devis_id__lignes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                devis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LigneCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevisDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    supprimer_ligne_devis__devis_id__lignes__ligne_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                devis_id: string;
+                ligne_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevisDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    modifier_ligne_devis__devis_id__lignes__ligne_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                devis_id: string;
+                ligne_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LigneUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevisDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ajouter_ligne_au_catalogue_devis__devis_id__lignes__ligne_id__catalogue_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                devis_id: string;
+                ligne_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevisDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    nouvelle_version_devis__devis_id__nouvelle_version_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                devis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevisDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refuser_devis_devis__devis_id__refuser_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                devis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevisDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    soumettre_devis_devis__devis_id__soumettre_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                devis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevisDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    valider_devis_devis__devis_id__valider_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                devis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevisDetail"];
                 };
             };
             /** @description Validation Error */

@@ -584,6 +584,728 @@
         "title": "ConsentementOut",
         "type": "object"
       },
+      "DevisCreate": {
+        "additionalProperties": false,
+        "description": "Création manuelle (US-16) : brouillon, client et lignes facultatifs.",
+        "properties": {
+          "chantier_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chantier Id"
+          },
+          "client_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Id"
+          },
+          "lignes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/LigneCreate"
+            },
+            "maxItems": 200,
+            "title": "Lignes",
+            "type": "array"
+          },
+          "objet": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objet"
+          }
+        },
+        "title": "DevisCreate",
+        "type": "object"
+      },
+      "DevisDetail": {
+        "properties": {
+          "archive_le": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archive Le"
+          },
+          "blocages_validation": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Blocages Validation",
+            "type": "array"
+          },
+          "chantier_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chantier Id"
+          },
+          "chantier_libelle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chantier Libelle"
+          },
+          "client_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Id"
+          },
+          "client_nom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Nom"
+          },
+          "conditions_paiement": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conditions Paiement"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "date_emission": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Emission"
+          },
+          "date_validite": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Validite"
+          },
+          "delai_intervention": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delai Intervention"
+          },
+          "dossier_id": {
+            "format": "uuid",
+            "title": "Dossier Id",
+            "type": "string"
+          },
+          "duree_validite_jours": {
+            "title": "Duree Validite Jours",
+            "type": "integer"
+          },
+          "envoye_le": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Envoye Le"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "lignes": {
+            "items": {
+              "$ref": "#/components/schemas/LigneOut"
+            },
+            "title": "Lignes",
+            "type": "array"
+          },
+          "mention_dechets": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mention Dechets"
+          },
+          "mode_creation": {
+            "title": "Mode Creation",
+            "type": "string"
+          },
+          "numero": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numero"
+          },
+          "numero_dossier": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numero Dossier"
+          },
+          "numero_version": {
+            "title": "Numero Version",
+            "type": "integer"
+          },
+          "objet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objet"
+          },
+          "penalites_retard": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Penalites Retard"
+          },
+          "remise_globale": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RemiseOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "remise_globale_ht": {
+            "title": "Remise Globale Ht",
+            "type": "string"
+          },
+          "reponse_client_le": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reponse Client Le"
+          },
+          "snapshot_legal": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot Legal"
+          },
+          "sous_total_ht": {
+            "title": "Sous Total Ht",
+            "type": "string"
+          },
+          "statut": {
+            "enum": [
+              "BROUILLON",
+              "A_VALIDER",
+              "VALIDE",
+              "ENVOYE",
+              "ACCEPTE",
+              "REFUSE"
+            ],
+            "title": "Statut",
+            "type": "string"
+          },
+          "total_ht": {
+            "title": "Total Ht",
+            "type": "string"
+          },
+          "total_ttc": {
+            "title": "Total Ttc",
+            "type": "string"
+          },
+          "total_tva": {
+            "title": "Total Tva",
+            "type": "string"
+          },
+          "totaux_tva": {
+            "items": {
+              "$ref": "#/components/schemas/TotalTvaOut"
+            },
+            "title": "Totaux Tva",
+            "type": "array"
+          },
+          "valide_le": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valide Le"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/VersionOut"
+            },
+            "title": "Versions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "dossier_id",
+          "numero",
+          "numero_dossier",
+          "numero_version",
+          "statut",
+          "mode_creation",
+          "objet",
+          "client_id",
+          "client_nom",
+          "total_ht",
+          "total_ttc",
+          "created_at",
+          "valide_le",
+          "envoye_le",
+          "reponse_client_le",
+          "archive_le",
+          "chantier_id",
+          "chantier_libelle",
+          "date_emission",
+          "duree_validite_jours",
+          "date_validite",
+          "delai_intervention",
+          "conditions_paiement",
+          "penalites_retard",
+          "mention_dechets",
+          "remise_globale",
+          "sous_total_ht",
+          "remise_globale_ht",
+          "total_tva",
+          "lignes",
+          "totaux_tva",
+          "versions",
+          "blocages_validation",
+          "snapshot_legal"
+        ],
+        "title": "DevisDetail",
+        "type": "object"
+      },
+      "DevisResume": {
+        "description": "Ligne de la liste des devis (D06).",
+        "properties": {
+          "archive_le": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archive Le"
+          },
+          "client_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Id"
+          },
+          "client_nom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Nom"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "dossier_id": {
+            "format": "uuid",
+            "title": "Dossier Id",
+            "type": "string"
+          },
+          "envoye_le": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Envoye Le"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "mode_creation": {
+            "title": "Mode Creation",
+            "type": "string"
+          },
+          "numero": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numero"
+          },
+          "numero_dossier": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numero Dossier"
+          },
+          "numero_version": {
+            "title": "Numero Version",
+            "type": "integer"
+          },
+          "objet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objet"
+          },
+          "reponse_client_le": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reponse Client Le"
+          },
+          "statut": {
+            "enum": [
+              "BROUILLON",
+              "A_VALIDER",
+              "VALIDE",
+              "ENVOYE",
+              "ACCEPTE",
+              "REFUSE"
+            ],
+            "title": "Statut",
+            "type": "string"
+          },
+          "total_ht": {
+            "title": "Total Ht",
+            "type": "string"
+          },
+          "total_ttc": {
+            "title": "Total Ttc",
+            "type": "string"
+          },
+          "valide_le": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valide Le"
+          }
+        },
+        "required": [
+          "id",
+          "dossier_id",
+          "numero",
+          "numero_dossier",
+          "numero_version",
+          "statut",
+          "mode_creation",
+          "objet",
+          "client_id",
+          "client_nom",
+          "total_ht",
+          "total_ttc",
+          "created_at",
+          "valide_le",
+          "envoye_le",
+          "reponse_client_le",
+          "archive_le"
+        ],
+        "title": "DevisResume",
+        "type": "object"
+      },
+      "DevisUpdate": {
+        "additionalProperties": false,
+        "description": "Mise à jour partielle d'un devis modifiable (BROUILLON ou A_VALIDER). `null` efface ;\nchanger de client sans préciser de chantier retire le chantier.",
+        "properties": {
+          "chantier_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chantier Id"
+          },
+          "client_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Id"
+          },
+          "conditions_paiement": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conditions Paiement"
+          },
+          "delai_intervention": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delai Intervention"
+          },
+          "duree_validite_jours": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 365.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duree Validite Jours"
+          },
+          "mention_dechets": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mention Dechets"
+          },
+          "objet": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objet"
+          },
+          "penalites_retard": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Penalites Retard"
+          },
+          "remise_globale": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RemiseIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "DevisUpdate",
+        "type": "object"
+      },
+      "DupliquerIn": {
+        "additionalProperties": false,
+        "description": "Duplication dans un nouveau dossier (US-19), pour un autre client si besoin.",
+        "properties": {
+          "chantier_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chantier Id"
+          },
+          "client_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Id"
+          }
+        },
+        "title": "DupliquerIn",
+        "type": "object"
+      },
       "EntrepriseOut": {
         "properties": {
           "adresse_siege": {
@@ -1251,6 +1973,393 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "LigneCreate": {
+        "additionalProperties": false,
+        "description": "Ligne depuis le catalogue (`prestation_id` seul : désignation, type, unité et prix\nrecopiés, US-24) ou saisie libre (désignation, type et unité obligatoires).\n\nPrix absent => « À renseigner » (RG_02) : il n'est jamais inventé. Taux absent => taux\npar défaut de l'entreprise (0 en franchise en base).",
+        "properties": {
+          "designation": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Designation"
+          },
+          "prestation_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prestation Id"
+          },
+          "prix_unitaire_ht": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "decimal_places": 2,
+                "examples": [
+                  "45.50"
+                ],
+                "ge": 0,
+                "max_digits": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prix Unitaire Ht"
+          },
+          "quantite": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "decimal_places": 2,
+            "default": "1",
+            "examples": [
+              "1.5"
+            ],
+            "gt": 0,
+            "max_digits": 10,
+            "title": "Quantite"
+          },
+          "remise": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RemiseIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "taux_tva": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "decimal_places": 2,
+                "examples": [
+                  "20"
+                ],
+                "ge": 0,
+                "le": 100,
+                "max_digits": 5
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taux Tva"
+          },
+          "type_ligne": {
+            "anyOf": [
+              {
+                "enum": [
+                  "MAIN_OEUVRE",
+                  "FOURNITURE",
+                  "FORFAIT"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Ligne"
+          },
+          "unite": {
+            "anyOf": [
+              {
+                "enum": [
+                  "HEURE",
+                  "JOUR",
+                  "UNITE",
+                  "FORFAIT",
+                  "LOT",
+                  "M",
+                  "ML",
+                  "M2",
+                  "M3",
+                  "KG"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unite"
+          }
+        },
+        "title": "LigneCreate",
+        "type": "object"
+      },
+      "LigneOut": {
+        "properties": {
+          "designation": {
+            "title": "Designation",
+            "type": "string"
+          },
+          "faible_confiance_ia": {
+            "title": "Faible Confiance Ia",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "ordre": {
+            "title": "Ordre",
+            "type": "integer"
+          },
+          "prestation_catalogue_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prestation Catalogue Id"
+          },
+          "prix_a_renseigner": {
+            "title": "Prix A Renseigner",
+            "type": "boolean"
+          },
+          "prix_unitaire_ht": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prix Unitaire Ht"
+          },
+          "quantite": {
+            "title": "Quantite",
+            "type": "string"
+          },
+          "remise": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RemiseOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "taux_tva": {
+            "title": "Taux Tva",
+            "type": "string"
+          },
+          "total_ligne_ht": {
+            "title": "Total Ligne Ht",
+            "type": "string"
+          },
+          "type_ligne": {
+            "title": "Type Ligne",
+            "type": "string"
+          },
+          "unite": {
+            "title": "Unite",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "ordre",
+          "prestation_catalogue_id",
+          "designation",
+          "type_ligne",
+          "unite",
+          "quantite",
+          "prix_unitaire_ht",
+          "prix_a_renseigner",
+          "taux_tva",
+          "remise",
+          "faible_confiance_ia",
+          "total_ligne_ht"
+        ],
+        "title": "LigneOut",
+        "type": "object"
+      },
+      "LigneUpdate": {
+        "additionalProperties": false,
+        "description": "Mise à jour partielle. `prix_unitaire_ht: null` repasse la ligne « À renseigner » ;\n`remise: null` retire la remise.",
+        "properties": {
+          "designation": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Designation"
+          },
+          "prix_unitaire_ht": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "decimal_places": 2,
+                "examples": [
+                  "45.50"
+                ],
+                "ge": 0,
+                "max_digits": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prix Unitaire Ht"
+          },
+          "quantite": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "decimal_places": 2,
+                "examples": [
+                  "1.5"
+                ],
+                "gt": 0,
+                "max_digits": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantite"
+          },
+          "remise": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RemiseIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "taux_tva": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "decimal_places": 2,
+                "examples": [
+                  "20"
+                ],
+                "ge": 0,
+                "le": 100,
+                "max_digits": 5
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taux Tva"
+          },
+          "type_ligne": {
+            "anyOf": [
+              {
+                "enum": [
+                  "MAIN_OEUVRE",
+                  "FOURNITURE",
+                  "FORFAIT"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Ligne"
+          },
+          "unite": {
+            "anyOf": [
+              {
+                "enum": [
+                  "HEURE",
+                  "JOUR",
+                  "UNITE",
+                  "FORFAIT",
+                  "LOT",
+                  "M",
+                  "ML",
+                  "M2",
+                  "M3",
+                  "KG"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unite"
+          }
+        },
+        "title": "LigneUpdate",
+        "type": "object"
+      },
       "LoginRequest": {
         "additionalProperties": false,
         "properties": {
@@ -1581,6 +2690,64 @@
         "title": "RegisterRequest",
         "type": "object"
       },
+      "RemiseIn": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "enum": [
+              "POURCENTAGE",
+              "MONTANT"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "valeur": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "decimal_places": 2,
+            "examples": [
+              "45.50"
+            ],
+            "ge": 0,
+            "max_digits": 10,
+            "title": "Valeur"
+          }
+        },
+        "required": [
+          "type",
+          "valeur"
+        ],
+        "title": "RemiseIn",
+        "type": "object"
+      },
+      "RemiseOut": {
+        "properties": {
+          "type": {
+            "enum": [
+              "POURCENTAGE",
+              "MONTANT"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "valeur": {
+            "title": "Valeur",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "valeur"
+        ],
+        "title": "RemiseOut",
+        "type": "object"
+      },
       "ResendVerificationRequest": {
         "additionalProperties": false,
         "properties": {
@@ -1671,6 +2838,29 @@
           "expires_in"
         ],
         "title": "TokenResponse",
+        "type": "object"
+      },
+      "TotalTvaOut": {
+        "properties": {
+          "base_ht": {
+            "title": "Base Ht",
+            "type": "string"
+          },
+          "montant_tva": {
+            "title": "Montant Tva",
+            "type": "string"
+          },
+          "taux_tva": {
+            "title": "Taux Tva",
+            "type": "string"
+          }
+        },
+        "required": [
+          "taux_tva",
+          "base_ht",
+          "montant_tva"
+        ],
+        "title": "TotalTvaOut",
         "type": "object"
       },
       "UtilisateurOut": {
@@ -1780,6 +2970,51 @@
           "token"
         ],
         "title": "VerifyEmailRequest",
+        "type": "object"
+      },
+      "VersionOut": {
+        "properties": {
+          "archive_le": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archive Le"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "numero_version": {
+            "title": "Numero Version",
+            "type": "integer"
+          },
+          "statut": {
+            "enum": [
+              "BROUILLON",
+              "A_VALIDER",
+              "VALIDE",
+              "ENVOYE",
+              "ACCEPTE",
+              "REFUSE"
+            ],
+            "title": "Statut",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "numero_version",
+          "statut",
+          "archive_le"
+        ],
+        "title": "VersionOut",
         "type": "object"
       }
     },
@@ -2635,6 +3870,965 @@
         "summary": "Post Consentement",
         "tags": [
           "profil"
+        ]
+      }
+    },
+    "/devis": {
+      "get": {
+        "description": "Dernière version de chaque dossier, la plus récente d'abord (200 au plus par page).",
+        "operationId": "lister_devis_devis_get",
+        "parameters": [
+          {
+            "description": "Numéro, client ou objet (contient, casse ignorée)",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Numéro, client ou objet (contient, casse ignorée)",
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "statut",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "BROUILLON",
+                    "A_VALIDER",
+                    "VALIDE",
+                    "ENVOYE",
+                    "ACCEPTE",
+                    "REFUSE"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Statut"
+            }
+          },
+          {
+            "in": "query",
+            "name": "client_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Client Id"
+            }
+          },
+          {
+            "description": "true : devis archivés seulement ; false : non archivés",
+            "in": "query",
+            "name": "archives",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "true : devis archivés seulement ; false : non archivés",
+              "title": "Archives",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Devis à sauter (page suivante)",
+            "in": "query",
+            "name": "decalage",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "Devis à sauter (page suivante)",
+              "maximum": 100000,
+              "minimum": 0,
+              "title": "Decalage",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DevisResume"
+                  },
+                  "title": "Response Lister Devis Devis Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lister Devis",
+        "tags": [
+          "devis"
+        ]
+      },
+      "post": {
+        "operationId": "creer_devis_devis_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevisCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevisDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Creer Devis",
+        "tags": [
+          "devis"
+        ]
+      }
+    },
+    "/devis/{devis_id}": {
+      "delete": {
+        "operationId": "supprimer_devis_devis__devis_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devis_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devis Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Supprimer Devis",
+        "tags": [
+          "devis"
+        ]
+      },
+      "get": {
+        "operationId": "lire_devis_devis__devis_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devis_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devis Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevisDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lire Devis",
+        "tags": [
+          "devis"
+        ]
+      },
+      "patch": {
+        "operationId": "modifier_devis_devis__devis_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devis_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devis Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevisUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevisDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Modifier Devis",
+        "tags": [
+          "devis"
+        ]
+      }
+    },
+    "/devis/{devis_id}/accepter": {
+      "post": {
+        "operationId": "accepter_devis_devis__devis_id__accepter_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devis_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devis Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevisDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Accepter Devis",
+        "tags": [
+          "devis"
+        ]
+      }
+    },
+    "/devis/{devis_id}/archiver": {
+      "post": {
+        "operationId": "archiver_devis_devis__devis_id__archiver_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devis_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devis Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevisDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Archiver Devis",
+        "tags": [
+          "devis"
+        ]
+      }
+    },
+    "/devis/{devis_id}/brouillon": {
+      "post": {
+        "operationId": "remettre_en_brouillon_devis__devis_id__brouillon_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devis_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devis Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevisDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Remettre En Brouillon",
+        "tags": [
+          "devis"
+        ]
+      }
+    },
+    "/devis/{devis_id}/dupliquer": {
+      "post": {
+        "operationId": "dupliquer_devis_devis__devis_id__dupliquer_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devis_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devis Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/DupliquerIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Data"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevisDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Dupliquer Devis",
+        "tags": [
+          "devis"
+        ]
+      }
+    },
+    "/devis/{devis_id}/lignes": {
+      "post": {
+        "operationId": "ajouter_ligne_devis__devis_id__lignes_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devis_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devis Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LigneCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevisDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Ajouter Ligne",
+        "tags": [
+          "devis"
+        ]
+      }
+    },
+    "/devis/{devis_id}/lignes/{ligne_id}": {
+      "delete": {
+        "operationId": "supprimer_ligne_devis__devis_id__lignes__ligne_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devis_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devis Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "ligne_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ligne Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevisDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Supprimer Ligne",
+        "tags": [
+          "devis"
+        ]
+      },
+      "patch": {
+        "operationId": "modifier_ligne_devis__devis_id__lignes__ligne_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devis_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devis Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "ligne_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ligne Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LigneUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevisDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Modifier Ligne",
+        "tags": [
+          "devis"
+        ]
+      }
+    },
+    "/devis/{devis_id}/lignes/{ligne_id}/catalogue": {
+      "post": {
+        "description": "US-17 : crée la prestation correspondante dans le catalogue et y rattache la ligne.",
+        "operationId": "ajouter_ligne_au_catalogue_devis__devis_id__lignes__ligne_id__catalogue_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devis_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devis Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "ligne_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ligne Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevisDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Ajouter Ligne Au Catalogue",
+        "tags": [
+          "devis"
+        ]
+      }
+    },
+    "/devis/{devis_id}/nouvelle-version": {
+      "post": {
+        "operationId": "nouvelle_version_devis__devis_id__nouvelle_version_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devis_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devis Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevisDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Nouvelle Version",
+        "tags": [
+          "devis"
+        ]
+      }
+    },
+    "/devis/{devis_id}/refuser": {
+      "post": {
+        "operationId": "refuser_devis_devis__devis_id__refuser_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devis_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devis Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevisDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Refuser Devis",
+        "tags": [
+          "devis"
+        ]
+      }
+    },
+    "/devis/{devis_id}/soumettre": {
+      "post": {
+        "operationId": "soumettre_devis_devis__devis_id__soumettre_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devis_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devis Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevisDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Soumettre Devis",
+        "tags": [
+          "devis"
+        ]
+      }
+    },
+    "/devis/{devis_id}/valider": {
+      "post": {
+        "description": "Validation explicite par l'artisan (RG_01) : numéro sans trou, devis figé.",
+        "operationId": "valider_devis_devis__devis_id__valider_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devis_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devis Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevisDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Valider Devis",
+        "tags": [
+          "devis"
         ]
       }
     },

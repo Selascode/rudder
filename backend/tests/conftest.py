@@ -197,7 +197,16 @@ async def _purger_comptes(emails: list[str], entreprises: list[str]) -> None:
             if not ids:
                 return
             for table in (
-                # m4 puis m3 : chantier avant client (clé étrangère).
+                # m5 (devis validés et journal d'audit compris : triggers désactivés ici),
+                # puis m4 et m3 : chantier avant client (clé étrangère).
+                "journal_audit",
+                "envoi_devis",
+                "lien_partage_devis",
+                "devis_total_tva",
+                "ligne_devis",
+                "devis",
+                "dossier_devis",
+                "compteur_numerotation",
                 "chantier",
                 "client",
                 "prestation_catalogue",

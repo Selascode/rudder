@@ -1,7 +1,9 @@
 """Contrat public de m3_catalogue : SEULE interface que les autres modules (m5) utilisent.
 
-Lecture uniquement : aucun autre module n'écrit dans `prestation_catalogue`. Les objets
-rendus sont des dataclasses immuables, jamais des lignes SQL ni des modèles de l'API.
+Aucun autre module n'écrit dans `prestation_catalogue` : la seule écriture offerte,
+`ajouter_prestation` (US-17), passe par le service de m3 et ses règles (doublon, RG_02).
+Les objets rendus sont des dataclasses immuables, jamais des lignes SQL ni des modèles de
+l'API.
 """
 
 from dataclasses import dataclass
@@ -11,6 +13,8 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.m3_catalogue import repository as repo
+from app.modules.m3_catalogue import service
+from app.modules.m3_catalogue.schemas import PrestationCreate, TypeLigne, Unite
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,4 +44,36 @@ async def trouver_prestation_active(
         unite=ligne["unite"],
         prix_unitaire_ht=ligne["prix_unitaire_ht"],
         prix_a_confirmer=ligne["prix_a_confirmer"],
+    )
+
+
+async def ajouter_prestation(
+    s: AsyncSession,
+    *,
+    designation: str,
+    type_ligne: TypeLigne,
+    unite: Unite,
+    prix_unitaire_ht: Decimal | None,
+) -> PrestationCatalogue:
+    """Ajout au catalogue « en 1 clic » depuis une ligne de devis (US-17).
+
+    Mêmes règles qu'une création depuis le catalogue : 409 si une prestation active porte
+    déjà cette désignation ; prix absent => « à renseigner » (RG_02).
+    """
+    cree = await service.creer(
+        s,
+        PrestationCreate(
+            designation=designation,
+            type_ligne=type_ligne,
+            unite=unite,
+            prix_unitaire_ht=prix_unitaire_ht,
+        ),
+    )
+    return PrestationCatalogue(
+        id=cree.id,
+        designation=cree.designation,
+        type_ligne=cree.type_ligne,
+        unite=cree.unite,
+        prix_unitaire_ht=cree.prix_unitaire_ht,
+        prix_a_confirmer=cree.prix_a_confirmer,
     )

@@ -1,0 +1,149 @@
+"""Routes /devis (rôle app_user + FORCE RLS, contexte tenant issu du JWT).
+
+Chaque modification renvoie le devis complet, totaux recalculés par le serveur (RG_03).
+Le passage en ENVOYE (PDF obligatoire) appartient à m6_documents.
+"""
+
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Query, Response, status
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.database import get_tenant_db
+from app.modules.m5_devis import service
+from app.modules.m5_devis.schemas import (
+    DevisCreate,
+    DevisDetail,
+    DevisResume,
+    DevisUpdate,
+    DupliquerIn,
+    LigneCreate,
+    LigneUpdate,
+    Statut,
+)
+
+router = APIRouter(prefix="/devis", tags=["devis"])
+
+TenantDb = Annotated[AsyncSession, Depends(get_tenant_db)]
+
+
+@router.get("", response_model=list[DevisResume])
+async def lister_devis(
+    s: TenantDb,
+    q: Annotated[
+        str | None,
+        Query(max_length=100, description="Numéro, client ou objet (contient, casse ignorée)"),
+    ] = None,
+    statut: Statut | None = None,
+    client_id: UUID | None = None,
+    archives: Annotated[
+        bool, Query(description="true : devis archivés seulement ; false : non archivés")
+    ] = False,
+    decalage: Annotated[
+        int, Query(ge=0, le=100_000, description="Devis à sauter (page suivante)")
+    ] = 0,
+) -> list[DevisResume]:
+    """Dernière version de chaque dossier, la plus récente d'abord (200 au plus par page)."""
+    return await service.lister(
+        s, q=q, statut=statut, client_id=client_id, archives=archives, decalage=decalage
+    )
+
+
+@router.post("", response_model=DevisDetail, status_code=status.HTTP_201_CREATED)
+async def creer_devis(data: DevisCreate, s: TenantDb) -> DevisDetail:
+    return await service.creer(s, data)
+
+
+@router.get("/{devis_id}", response_model=DevisDetail)
+async def lire_devis(devis_id: UUID, s: TenantDb) -> DevisDetail:
+    return await service.lire(s, devis_id)
+
+
+@router.patch("/{devis_id}", response_model=DevisDetail)
+async def modifier_devis(devis_id: UUID, data: DevisUpdate, s: TenantDb) -> DevisDetail:
+    return await service.modifier(s, devis_id, data)
+
+
+@router.delete("/{devis_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def supprimer_devis(devis_id: UUID, s: TenantDb) -> Response:
+    await service.supprimer(s, devis_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# ----- Lignes ---------------------------------------------------------------
+
+
+@router.post("/{devis_id}/lignes", response_model=DevisDetail, status_code=status.HTTP_201_CREATED)
+async def ajouter_ligne(devis_id: UUID, data: LigneCreate, s: TenantDb) -> DevisDetail:
+    return await service.ajouter_ligne(s, devis_id, data)
+
+
+@router.patch("/{devis_id}/lignes/{ligne_id}", response_model=DevisDetail)
+async def modifier_ligne(
+    devis_id: UUID, ligne_id: UUID, data: LigneUpdate, s: TenantDb
+) -> DevisDetail:
+    return await service.modifier_ligne(s, devis_id, ligne_id, data)
+
+
+@router.delete("/{devis_id}/lignes/{ligne_id}", response_model=DevisDetail)
+async def supprimer_ligne(devis_id: UUID, ligne_id: UUID, s: TenantDb) -> DevisDetail:
+    return await service.supprimer_ligne(s, devis_id, ligne_id)
+
+
+@router.post("/{devis_id}/lignes/{ligne_id}/catalogue", response_model=DevisDetail)
+async def ajouter_ligne_au_catalogue(devis_id: UUID, ligne_id: UUID, s: TenantDb) -> DevisDetail:
+    """US-17 : crée la prestation correspondante dans le catalogue et y rattache la ligne."""
+    return await service.ajouter_au_catalogue(s, devis_id, ligne_id)
+
+
+# ----- Cycle de vie ---------------------------------------------------------
+
+
+@router.post("/{devis_id}/soumettre", response_model=DevisDetail)
+async def soumettre_devis(devis_id: UUID, s: TenantDb) -> DevisDetail:
+    return await service.soumettre(s, devis_id)
+
+
+@router.post("/{devis_id}/brouillon", response_model=DevisDetail)
+async def remettre_en_brouillon(devis_id: UUID, s: TenantDb) -> DevisDetail:
+    return await service.remettre_en_brouillon(s, devis_id)
+
+
+@router.post("/{devis_id}/valider", response_model=DevisDetail)
+async def valider_devis(devis_id: UUID, s: TenantDb) -> DevisDetail:
+    """Validation explicite par l'artisan (RG_01) : numéro sans trou, devis figé."""
+    return await service.valider(s, devis_id)
+
+
+@router.post(
+    "/{devis_id}/nouvelle-version",
+    response_model=DevisDetail,
+    status_code=status.HTTP_201_CREATED,
+)
+async def nouvelle_version(devis_id: UUID, s: TenantDb) -> DevisDetail:
+    return await service.nouvelle_version(s, devis_id)
+
+
+@router.post(
+    "/{devis_id}/dupliquer", response_model=DevisDetail, status_code=status.HTTP_201_CREATED
+)
+async def dupliquer_devis(
+    devis_id: UUID, s: TenantDb, data: DupliquerIn | None = None
+) -> DevisDetail:
+    return await service.dupliquer(s, devis_id, data or DupliquerIn())
+
+
+@router.post("/{devis_id}/accepter", response_model=DevisDetail)
+async def accepter_devis(devis_id: UUID, s: TenantDb) -> DevisDetail:
+    return await service.accepter(s, devis_id)
+
+
+@router.post("/{devis_id}/refuser", response_model=DevisDetail)
+async def refuser_devis(devis_id: UUID, s: TenantDb) -> DevisDetail:
+    return await service.refuser(s, devis_id)
+
+
+@router.post("/{devis_id}/archiver", response_model=DevisDetail)
+async def archiver_devis(devis_id: UUID, s: TenantDb) -> DevisDetail:
+    return await service.archiver(s, devis_id)
