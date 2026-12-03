@@ -1,4 +1,4 @@
-"""Règles métier du catalogue (US-24, US-25, RG_02)."""
+"""Règles métier du catalogue (US-23, US-24, US-25, RG_02)."""
 
 from typing import Any
 from uuid import UUID
@@ -9,7 +9,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.erreurs_sql import UNIQUE_VIOLATION, contrainte_violee, sqlstate
 from app.modules.m3_catalogue import repository as repo
-from app.modules.m3_catalogue.schemas import PrestationCreate, PrestationOut, PrestationUpdate
+from app.modules.m3_catalogue.import_csv import FichierInvalide, lire_csv
+from app.modules.m3_catalogue.schemas import (
+    ErreurImport,
+    PrestationCreate,
+    PrestationOut,
+    PrestationUpdate,
+    ResultatImport,
+)
 
 _INTROUVABLE = "Prestation introuvable"
 _DOUBLON = "Une prestation active porte déjà cette désignation"
@@ -31,8 +38,21 @@ def _doublon(exc: IntegrityError) -> bool:
     return sqlstate(exc) == UNIQUE_VIOLATION and contrainte_violee(exc, "uq_cat_designation_actif")
 
 
-async def lister(s: AsyncSession, *, q: str | None, inclure_inactives: bool) -> list[PrestationOut]:
-    lignes = await repo.lister(s, q=q.strip() if q else None, inclure_inactives=inclure_inactives)
+async def lister(
+    s: AsyncSession,
+    *,
+    q: str | None,
+    inclure_inactives: bool,
+    actif: bool | None = None,
+    decalage: int = 0,
+) -> list[PrestationOut]:
+    lignes = await repo.lister(
+        s,
+        q=q.strip() if q else None,
+        inclure_inactives=inclure_inactives,
+        actif=actif,
+        decalage=decalage,
+    )
     return [PrestationOut.model_validate(r) for r in lignes]
 
 
@@ -67,3 +87,25 @@ async def modifier(s: AsyncSession, prestation_id: UUID, data: PrestationUpdate)
     if ligne is None:
         raise _http(status.HTTP_404_NOT_FOUND, _INTROUVABLE)
     return PrestationOut.model_validate(ligne)
+
+
+async def importer_csv(s: AsyncSession, contenu: bytes) -> ResultatImport:
+    """US-23 : les lignes valides sont importées dans une seule transaction, les autres sont
+    rapportées (doc 04, flux 7). Un fichier illisible est refusé en entier (422)."""
+    try:
+        lecture = lire_csv(contenu)
+    except FichierInvalide as exc:
+        raise _http(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from None
+    creees = 0
+    for ligne in lecture.lignes:
+        champs = _avec_prix_a_confirmer(ligne.prestation.model_dump())
+        if await repo.importer(s, champs):
+            creees += 1
+    return ResultatImport(
+        nb_importees=creees,
+        nb_mises_a_jour=len(lecture.lignes) - creees,
+        erreurs=[
+            ErreurImport(numero_ligne=e.numero_ligne, motif_rejet=e.motif_rejet)
+            for e in lecture.erreurs
+        ],
+    )

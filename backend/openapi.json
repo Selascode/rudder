@@ -1,6 +1,21 @@
 {
   "components": {
     "schemas": {
+      "Body_importer_csv_catalogue_import_csv_post": {
+        "properties": {
+          "fichier": {
+            "contentMediaType": "application/octet-stream",
+            "description": "CSV de prestations, 1 Mo au plus",
+            "title": "Fichier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fichier"
+        ],
+        "title": "Body_importer_csv_catalogue_import_csv_post",
+        "type": "object"
+      },
       "ChantierCreate": {
         "additionalProperties": false,
         "properties": {
@@ -1189,6 +1204,24 @@
         "title": "EntrepriseUpdate",
         "type": "object"
       },
+      "ErreurImport": {
+        "properties": {
+          "motif_rejet": {
+            "title": "Motif Rejet",
+            "type": "string"
+          },
+          "numero_ligne": {
+            "title": "Numero Ligne",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "numero_ligne",
+          "motif_rejet"
+        ],
+        "title": "ErreurImport",
+        "type": "object"
+      },
       "ForgotPasswordRequest": {
         "additionalProperties": false,
         "properties": {
@@ -1585,6 +1618,33 @@
           "nouveau_mot_de_passe"
         ],
         "title": "ResetPasswordRequest",
+        "type": "object"
+      },
+      "ResultatImport": {
+        "description": "Réponse de POST /catalogue/import-csv (doc 04, flux 7).",
+        "properties": {
+          "erreurs": {
+            "items": {
+              "$ref": "#/components/schemas/ErreurImport"
+            },
+            "title": "Erreurs",
+            "type": "array"
+          },
+          "nb_importees": {
+            "title": "Nb Importees",
+            "type": "integer"
+          },
+          "nb_mises_a_jour": {
+            "title": "Nb Mises A Jour",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "nb_importees",
+          "nb_mises_a_jour",
+          "erreurs"
+        ],
+        "title": "ResultatImport",
         "type": "object"
       },
       "TokenResponse": {
@@ -2071,6 +2131,80 @@
         "summary": "Verify Email",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/catalogue/import-csv": {
+      "post": {
+        "description": "Import de prestations (US-23, doc 04 flux 7) : création ou mise à jour par désignation,\nrapport des lignes refusées.",
+        "operationId": "importer_csv_catalogue_import_csv_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_importer_csv_catalogue_import_csv_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultatImport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Importer Csv",
+        "tags": [
+          "catalogue"
+        ]
+      }
+    },
+    "/catalogue/modele-csv": {
+      "get": {
+        "description": "Modèle d'import (US-23) : en-tête seul, séparateur « ; », UTF-8 avec BOM.",
+        "operationId": "telecharger_modele_csv_catalogue_modele_csv_get",
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Telecharger Modele Csv",
+        "tags": [
+          "catalogue"
         ]
       }
     },
@@ -2598,7 +2732,7 @@
     },
     "/prestations": {
       "get": {
-        "description": "Prestations de l'entreprise, triées par désignation (200 au plus).",
+        "description": "Prestations de l'entreprise, triées par désignation (200 au plus par page).",
         "operationId": "lister_prestations_prestations_get",
         "parameters": [
           {
@@ -2628,6 +2762,38 @@
               "default": false,
               "title": "Inclure Inactives",
               "type": "boolean"
+            }
+          },
+          {
+            "description": "Filtre exact (prioritaire sur inclure_inactives) : false = désactivées",
+            "in": "query",
+            "name": "actif",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtre exact (prioritaire sur inclure_inactives) : false = désactivées",
+              "title": "Actif"
+            }
+          },
+          {
+            "description": "Prestations à sauter (page suivante)",
+            "in": "query",
+            "name": "decalage",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "Prestations à sauter (page suivante)",
+              "maximum": 100000,
+              "minimum": 0,
+              "title": "Decalage",
+              "type": "integer"
             }
           }
         ],

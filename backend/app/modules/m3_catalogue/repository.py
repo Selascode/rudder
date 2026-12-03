@@ -20,17 +20,27 @@ _MODIFIABLES = frozenset(
 )
 
 
-async def lister(s: AsyncSession, *, q: str | None, inclure_inactives: bool) -> list[RowMapping]:
+async def lister(
+    s: AsyncSession,
+    *,
+    q: str | None,
+    inclure_inactives: bool,
+    actif: bool | None = None,
+    decalage: int = 0,
+) -> list[RowMapping]:
     conditions = ["entreprise_id = app_entreprise_id()"]
-    params: dict[str, Any] = {"limite": LIMITE_LISTE}
-    if not inclure_inactives:
+    params: dict[str, Any] = {"limite": LIMITE_LISTE, "decalage": decalage}
+    if actif is not None:
+        conditions.append("actif = :actif")
+        params["actif"] = actif
+    elif not inclure_inactives:
         conditions.append("actif")
     if q:
         conditions.append("lower(designation) LIKE lower(:motif) ESCAPE '\\'")
         params["motif"] = motif_contient(q)
     sql = (
         f"SELECT {_COLONNES} FROM prestation_catalogue WHERE {' AND '.join(conditions)} "
-        "ORDER BY lower(designation), id LIMIT :limite"
+        "ORDER BY lower(designation), id LIMIT :limite OFFSET :decalage"
     )
     return list((await s.execute(text(sql), params)).mappings().all())
 
@@ -86,4 +96,33 @@ async def modifier(
         )
         .mappings()
         .first()
+    )
+
+
+async def importer(s: AsyncSession, champs: Mapping[str, Any]) -> bool:
+    """Crée la prestation, ou met à jour la prestation active de même désignation (casse et
+    espaces de bord ignorés : index `uq_cat_designation_actif`). Rend True si elle est créée.
+
+    Mise à jour : type et unité ; le prix seulement s'il est fourni (DEC-028 : une cellule
+    vide ne supprime jamais un prix existant). La désignation existante est conservée.
+    """
+    return bool(
+        (
+            await s.execute(
+                text(
+                    "INSERT INTO prestation_catalogue AS p (entreprise_id, designation, "
+                    "type_ligne, unite, prix_unitaire_ht, prix_a_confirmer) VALUES "
+                    "(app_entreprise_id(), :designation, :type_ligne, :unite, "
+                    ":prix_unitaire_ht, :prix_a_confirmer) "
+                    "ON CONFLICT (entreprise_id, lower(btrim(designation))) WHERE actif "
+                    "DO UPDATE SET type_ligne = EXCLUDED.type_ligne, unite = EXCLUDED.unite, "
+                    "prix_unitaire_ht = COALESCE(EXCLUDED.prix_unitaire_ht, p.prix_unitaire_ht), "
+                    "prix_a_confirmer = COALESCE(EXCLUDED.prix_unitaire_ht, p.prix_unitaire_ht) "
+                    "IS NULL "
+                    # xmax = 0 : ligne insérée par cette instruction (sinon mise à jour).
+                    "RETURNING (xmax = 0) AS creee"
+                ),
+                dict(champs),
+            )
+        ).scalar_one()
     )
