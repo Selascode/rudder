@@ -4026,6 +4026,40 @@
         ]
       }
     },
+    "/consentements/TRAITEMENT_VOCAL_IA/retrait": {
+      "post": {
+        "description": "Retire le consentement à la dictée (RGPD art. 7.3) ; renvoie la liste à jour.",
+        "operationId": "retirer_consentement_dictee_consentements_TRAITEMENT_VOCAL_IA_retrait_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ConsentementOut"
+                  },
+                  "title": "Response Retirer Consentement Dictee Consentements Traitement Vocal Ia Retrait Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Aucun consentement à la dictée en cours"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Retirer Consentement Dictee",
+        "tags": [
+          "profil"
+        ]
+      }
+    },
     "/devis": {
       "get": {
         "description": "Dernière version de chaque dossier, la plus récente d'abord (200 au plus par page).",

@@ -410,6 +410,18 @@ async def lister_consentements(s: AsyncSession, ctx: TenantContext) -> list[RowM
     return await repo.lister_consentements(s, ctx.utilisateur_id)
 
 
+async def retirer_consentement_dictee(s: AsyncSession, ctx: TenantContext) -> list[RowMapping]:
+    """Retrait du consentement à la dictée (RGPD art. 7.3) : aussi simple que de le donner,
+    sans effet sur le reste du compte. L'historique est conservé ; un nouveau consentement
+    peut être donné plus tard. CGU et politique de confidentialité ne se retirent qu'avec la
+    clôture du compte (US-46)."""
+    if await repo.revoquer_consentements(s, ctx.utilisateur_id, "TRAITEMENT_VOCAL_IA") == 0:
+        raise _http(
+            status.HTTP_409_CONFLICT, "Aucun consentement à la dictée en cours : rien à retirer."
+        )
+    return await repo.lister_consentements(s, ctx.utilisateur_id)
+
+
 async def enregistrer_consentement(
     s: AsyncSession,
     ctx: TenantContext,

@@ -151,3 +151,11 @@
 - Arbitrages du porteur de projet pour la suite : prérequis avant M2 (4a), puis M2 backend, M2 frontend et purge M8 ; simulateur IA local, fournisseur choisi plus tard ; cette PR de documentation en parallèle.
 - Fait : `docs/01`, `03`, `04` et `06` versionnés tels que fournis. `docs/01` complété depuis le document « Tal academy », qui fait foi (DEC-025) : US-03 (V2), US-22 (V2), US-34 (V1 Should) ajoutées ; énoncés de US-21 et US-33 recopiés à la place des renvois (US-33 s'intitule « Liste de mes devis » dans la source).
 - À valider par le porteur de projet : le contenu de ces stories. Écart connu non corrigé : `docs/03` annonce PostgreSQL 15+ (16 imposé par CLAUDE.md).
+
+## 2026-12-03 — feat/m1-retrait-consentement (étape 4a, prérequis de M2)
+- Arbitrage du porteur de projet : normalisation par une fonction SQL maison plutôt que l'extension `unaccent`.
+- Fait : route de retrait du consentement à la dictée et E29 (« Retirer mon consentement » avec confirmation, « Retirée le … », `e29.retrait-consentement` retiré du registre « Bientôt ») ; migration `0007` (`normaliser_recherche`, index trigrammes) appliquée sur la base Docker locale ; recherches des prestations, clients et devis insensibles aux accents.
+- Tests : 7 nouveaux tests pytest (358 au total : retrait, double retrait, CGU non retirables, isolation A/B, « electricite » / « main-d'oeuvre » / « helene dupre », jokers, migration aller-retour) ; 2 nouveaux tests Vitest (236). Régressions volontaires détectées (8) : retrait de tous les types, 409 absent, m3, m4 et m5 sensibles aux accents, œ non traité, retrait sans confirmation, cache non mis à jour.
+- Vérifié dans Chromium à 390 px (API de la branche) : consentement donné, retiré après confirmation, dictée renvoyée vers E27.
+- Point relevé pour M2 : `trg_vocal_consentement` (MPD) ne vérifie pas `TRAITEMENT_VOCAL_IA`.
+- Décision : DEC-038.

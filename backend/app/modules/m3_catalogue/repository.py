@@ -36,7 +36,9 @@ async def lister(
     elif not inclure_inactives:
         conditions.append("actif")
     if q:
-        conditions.append("lower(designation) LIKE lower(:motif) ESCAPE '\\'")
+        conditions.append(
+            "normaliser_recherche(designation) LIKE normaliser_recherche(:motif) ESCAPE '\\'"
+        )
         params["motif"] = motif_contient(q)
     sql = (
         f"SELECT {_COLONNES} FROM prestation_catalogue WHERE {' AND '.join(conditions)} "

@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../../api/client'
@@ -106,15 +106,52 @@ describe('E29 — Confidentialité et données', () => {
     expect(await screen.findByText('Acceptée le 26/11/2026 · version 2026-11')).toBeInTheDocument()
     expect(screen.getByText('Active')).toBeInTheDocument()
     expect(screen.getByText('CGU 2026-11 et confidentialité 2026-11')).toBeInTheDocument()
-    // Export, suppression et retrait : pas encore d'API (« Bientôt »).
-    expect(screen.getAllByText('Bientôt')).toHaveLength(3)
+    // Export et suppression du compte : pas encore d'API (« Bientôt », US-46).
+    expect(screen.getAllByText('Bientôt')).toHaveLength(2)
+    expect(screen.getByRole('button', { name: 'Retirer mon consentement' })).toBeEnabled()
   })
 
   it('propose d’autoriser la dictée quand aucun consentement actif n’existe', async () => {
     GET.mockImplementation(getParChemin({ '/consentements': [...signature, consentement('TRAITEMENT_VOCAL_IA', '2026-11', '2026-11-30T10:00:00Z')] }) as never)
     rendreApplication('/confidentialite', connecte)
-    expect(await screen.findByText('Non autorisée')).toBeInTheDocument()
+    expect(await screen.findByText('Retirée le 30/11/2026')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Autoriser' })).toHaveAttribute('href', '/consentement-dictee')
+    expect(screen.queryByRole('button', { name: 'Retirer mon consentement' })).not.toBeInTheDocument()
+  })
+
+  it('retire le consentement après confirmation ; la dictée renvoie ensuite vers E27 (art. 7.3)', async () => {
+    const actif = consentement('TRAITEMENT_VOCAL_IA')
+    GET.mockImplementation(getParChemin({ '/me': moi, '/consentements': [actif, ...signature] }) as never)
+    POST.mockResolvedValue(reponseApi(200, [{ ...actif, revoque_le: '2026-12-03T10:00:00Z' }, ...signature]) as never)
+    const { routeur } = rendreApplication('/confidentialite', connecte)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Retirer mon consentement' }))
+    const dialogue = screen.getByRole('alertdialog', { name: 'Retirer mon consentement' })
+    expect(dialogue).toHaveTextContent('Vos devis existants ne changent pas')
+    await userEvent.click(within(dialogue).getByRole('button', { name: 'Annuler' }))
+    expect(POST).not.toHaveBeenCalled()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Retirer mon consentement' }))
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Retirer' }))
+    expect(POST).toHaveBeenCalledWith('/consentements/TRAITEMENT_VOCAL_IA/retrait')
+    expect(await screen.findByText('Consentement retiré : la dictée est désactivée.')).toBeInTheDocument()
+    expect(screen.getByText('Retirée le 03/12/2026')).toBeInTheDocument()
+    expect(screen.queryByText('Active')).not.toBeInTheDocument()
+
+    // Porte unique de la dictée : sans consentement actif, retour à E27.
+    GET.mockImplementation(getParChemin({ '/me': moi, '/consentements': [{ ...actif, revoque_le: '2026-12-03T10:00:00Z' }, ...signature] }) as never)
+    await routeur.navigate('/devis/nouveau')
+    expect(await screen.findByRole('heading', { name: 'Avant votre première dictée' })).toBeInTheDocument()
+  })
+
+  it('retrait refusé par l’API : message affiché, consentement inchangé', async () => {
+    GET.mockImplementation(getParChemin({ '/consentements': [consentement('TRAITEMENT_VOCAL_IA'), ...signature] }) as never)
+    POST.mockResolvedValue(reponseApi(409, { detail: 'Aucun consentement à la dictée en cours : rien à retirer.' }) as never)
+    rendreApplication('/confidentialite', connecte)
+    await userEvent.click(await screen.findByRole('button', { name: 'Retirer mon consentement' }))
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Retirer' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('rien à retirer')
+    expect(screen.getByText('Active')).toBeInTheDocument()
   })
 
   it('affiche l’erreur de chargement et permet de réessayer', async () => {

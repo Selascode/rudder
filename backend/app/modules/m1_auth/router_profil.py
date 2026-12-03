@@ -79,6 +79,17 @@ async def get_consentements(ctx: Ctx, s: TenantDb) -> list[ConsentementOut]:
     return [ConsentementOut.model_validate(r) for r in rows]
 
 
+@router.post(
+    "/consentements/TRAITEMENT_VOCAL_IA/retrait",
+    response_model=list[ConsentementOut],
+    responses={409: {"description": "Aucun consentement à la dictée en cours"}},
+)
+async def retirer_consentement_dictee(ctx: Ctx, s: TenantDb) -> list[ConsentementOut]:
+    """Retire le consentement à la dictée (RGPD art. 7.3) ; renvoie la liste à jour."""
+    rows = await service.retirer_consentement_dictee(s, ctx)
+    return [ConsentementOut.model_validate(r) for r in rows]
+
+
 @router.post("/consentements", response_model=ConsentementOut, status_code=status.HTTP_201_CREATED)
 async def post_consentement(
     data: ConsentementCreate, request: Request, ctx: Ctx, s: TenantDb

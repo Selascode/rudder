@@ -287,6 +287,22 @@ async def inserer_consentement(
     )
 
 
+async def revoquer_consentements(
+    s: AsyncSession, utilisateur_id: UUID, type_consentement: str
+) -> int:
+    """Pose `revoque_le` sur les consentements actifs de ce type (seule colonne modifiable
+    par app_user ; trg_consentement_garde refuse toute autre modification)."""
+    result = await s.execute(
+        text(
+            "UPDATE consentement_utilisateur SET revoque_le = now() "
+            "WHERE utilisateur_id = :uid AND type_consentement = :type AND revoque_le IS NULL "
+            "RETURNING id"
+        ),
+        {"uid": utilisateur_id, "type": type_consentement},
+    )
+    return len(result.all())
+
+
 async def lister_consentements(s: AsyncSession, utilisateur_id: UUID) -> list[RowMapping]:
     result = await s.execute(
         text(

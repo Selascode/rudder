@@ -273,6 +273,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/consentements/TRAITEMENT_VOCAL_IA/retrait": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retirer Consentement Dictee
+         * @description Retire le consentement à la dictée (RGPD art. 7.3) ; renvoie la liste à jour.
+         */
+        post: operations["retirer_consentement_dictee_consentements_TRAITEMENT_VOCAL_IA_retrait_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/devis": {
         parameters: {
             query?: never;
@@ -2198,6 +2218,33 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    retirer_consentement_dictee_consentements_TRAITEMENT_VOCAL_IA_retrait_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsentementOut"][];
+                };
+            };
+            /** @description Aucun consentement à la dictée en cours */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -23,7 +23,6 @@ export const BIENTOT = {
   'e05.acompte': { libelle: 'Demander un acompte', ecran: 'E05', activation: 'US-38 (V2, facture d’acompte)' },
   'e05.scan-rib': { libelle: 'Scanner un RIB', ecran: 'E05', activation: 'V2 (lecture du RIB par l’IA)' },
   'e08.capture-vocale': { libelle: 'Capture vocale', ecran: 'E08', activation: 'US-08 (M2)' },
-  'e29.retrait-consentement': { libelle: 'Retirer mon consentement', ecran: 'E29', activation: 'Avant M2 (RGPD art. 7.3)' },
   'e29.export': { libelle: 'Exporter mes données', ecran: 'E29', activation: 'US-46' },
   'e29.suppression': { libelle: 'Supprimer mon compte', ecran: 'E29', activation: 'US-46' },
   // M3 — catalogue
