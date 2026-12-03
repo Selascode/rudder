@@ -1,7 +1,7 @@
 # Avancement Rudder
 
 ## Étape en cours
-Étape 2 : M3 (catalogue) et M4 (clients). Version minimale fusionnée (PR #8 et #9). Import du catalogue, Excel et CSV (US-23), fait sur `feat/m3-import-csv`, branche poussée ; **point d'arrêt** : ouverture de la PR et relecture par le porteur de projet.
+Étape 3 : M5 (devis) et M6 (documents), en 4 PR : 3a backend M5, 3b frontend M5, 3c logo (US-04), 3d M6. La 3a est faite sur `feat/m5-devis` ; **point d'arrêt** : relecture par le porteur de projet, puis push et PR.
 
 ## Fait
 - [x] Étape 0 backend (PR #1 fusionnée) : docker-compose (PostgreSQL 16, MinIO + bucket `minio-init`, Mailpit, service `api` cloisonné), `init-roles.sh`, Alembic 0001 (MPD figé), un engine par rôle + `set_config(..., true)` fail-closed, `/health`, sondes S3/SMTP, ruff + mypy strict + pytest. Décisions DEC-001 à 003 et DEC-008 à 011.
@@ -20,12 +20,14 @@
 - [x] Étape 2 backend M3/M4 (`feat/m3-m4-backend`) : `/prestations` (liste, recherche, création, lecture, modification, désactivation), `/clients` (liste, recherche, filtre par type, création avec chantier facultatif, fiche avec chantiers actifs, modification), `POST /clients/{id}/chantiers`, `PATCH /chantiers/{id}`. Aucune route DELETE. Prix en texte, `prix_a_confirmer` calculé. Contrats en lecture seule pour m5 (`m3_catalogue/contrat.py`, `m4_clients/contrat.py`) : dataclasses immuables, éléments actifs seulement. Aucune migration. 211 tests verts (71 nouveaux), quatre régressions volontaires détectées. DEC-019 à DEC-025.
 - [x] Étape 2 frontend M3/M4 (`feat/m3-m4-frontend`) : composant unique `Bientot` et registre `frontend/src/bientot.ts` (DEC-026), éléments M1 masqués ou désactivés passés en « Bientôt » ; E16 (imports et catalogue type en « Bientôt »), E17, formulaire de prestation (création, modification, désactivation, réactivation) ; E18, E10 bis 1a (premier chantier facultatif), E19 réduite, formulaire de chantier ; liens depuis l'accueil. 143 tests Vitest (71 nouveaux), deux régressions volontaires détectées ; parcours vérifiés dans Chromium à 390 px contre l'API du dépôt. DEC-027.
 - [x] Import du catalogue (US-23, `feat/m3-import-csv`) : `GET /catalogue/modele-csv`, `POST /catalogue/import-csv` (classeur `.xlsx`, ou CSV en Windows-1252 ou UTF-8, « ; » ou « , », libellés français, mise à jour par désignation, prix vide qui conserve le prix existant, rapport des lignes refusées) ; pagination (`decalage`) et filtre `actif` sur `GET /prestations`. Écran d'import, « Modèle » et « Rapport d'erreurs » sur E16 (rapport gardé sur l'appareil), « Afficher plus » sur E17. 254 tests pytest, 157 tests Vitest. DEC-028, DEC-029.
+- [x] Étape 3a, backend M5 (`feat/m5-devis`) : moteur de calcul `Decimal` (remises de ligne et globale, ventilation de la TVA par taux, DEC-030) ; `/devis` : création manuelle depuis le catalogue ou en saisie libre (US-16), lignes et prix « À renseigner » (US-13, US-17, ajout au catalogue en 1 clic), client et chantier (US-15), blocages de validation annoncés, validation explicite et numéro sans trou (RG_01, RG_04), nouvelle version et duplication (RG_05, US-19), accepté / refusé (US-18), archivage et suppression (US-20), liste par dossier avec recherche et filtres (US-33). Contrat de lecture m1 (`m1_auth/contrat.py`). Migration `0005` : `creer_nouvelle_version` utilisable par app_user sans quitter le RLS (DEC-032). 309 tests pytest ; `check-rls` et `devis-compliance` OK. DEC-030 à DEC-032.
 - [x] US-44 : E12, E13 et D05 complétés (mention « Données personnelles » dans le PDF, encart « Information RGPD incluse » à l'envoi). Toutes les US V1 Must ont un écran, sauf US-45 (traitement automatique).
 
 ## Prochaine tâche
-1. PR de `feat/m3-import-csv` à ouvrir, relecture par le porteur de projet. À l'intégration de la vitrine : ajouter la route `catalogue/import` aux écrans montés sous `/app`.
-2. Étape 3 : M5 (devis) et M6 (documents). Prérequis notés ci-dessous (logo avant M6).
-3. Branche `docs/` séparée : ajout des docs 01, 03, 04, 06 et des stories manquantes de `docs/01` (US-03, US-22, US-34 ; DEC-025), contenu à valider par le porteur de projet.
+1. PR de `feat/m5-devis` (3a) après relecture. À l'intégration de la vitrine (`feat/marketing-vitrine`) : ajouter la route `catalogue/import`, et les futures routes devis, aux écrans montés sous `/app`.
+2. 3b frontend M5 : E30 / D20, E10 et E10 bis 1 à 5, E11 / D04, D06, E15 / E15 bis, sur l'API `/devis` (types déjà régénérés).
+3. 3c logo (US-04), puis 3d M6 : PDF WeasyPrint figé sur S3, envoi par email, lien public, passage en ENVOYE.
+4. Branche `docs/` séparée : ajout des docs 01, 03, 04, 06 et des stories manquantes de `docs/01` (US-03, US-22, US-34 ; DEC-025), contenu à valider par le porteur de projet.
 
 ## Prérequis notés (décision du porteur de projet)
 - **Retrait du consentement `TRAITEMENT_VOCAL_IA`** (RGPD art. 7.3) : obligatoire **avant M2 et avant les pilotes**. Aujourd'hui, E29 affiche « Retirer mon consentement » en « Bientôt » ; aucune route API n'existe.
@@ -33,6 +35,7 @@
 
 - **Recherche insensible aux accents** (DEC-023) : prérequis de M2 (recherche d'une prestation ou d'un client par la voix). La pagination est faite pour les prestations (DEC-029) ; la liste des clients reste limitée à 200.
 - **Taille des requêtes au proxy** (DEC-028) : le fichier d'import est reçu en entier avant le contrôle des 1 Mo ; limiter la taille du corps des requêtes en recette Scaleway.
+- **Migration `0005` à appliquer** sur toute base existante (`alembic upgrade head`) : sans elle, « Nouvelle version » échoue (DEC-032). Appliquée sur la base Docker locale.
 - **Image Docker `api` à reconstruire** : nouvelles dépendances `python-multipart`, `openpyxl` et `defusedxml` (`docker compose up -d --build api`). Ne jamais définir `OPENPYXL_DEFUSEDXML=False` : l'API refuse alors de démarrer.
 - **Type OpenAPI du prix en entrée** : `openapi.json` annonce `prix_unitaire_ht` en `number | string` (entrée de `PrixHT`), alors que l'API refuse les nombres. Le frontend envoie toujours du texte (testé) ; corriger le schéma exporté côté backend pour que les types générés l'imposent.
 - **Montants en texte dans `PATCH /entreprise`** (DEC-020, RG_03) : `capital_social` et `taux_tva_defaut` acceptent encore un nombre JSON ; à aligner sur le type `PrixHT` (refus des nombres) avec le frontend M1.
