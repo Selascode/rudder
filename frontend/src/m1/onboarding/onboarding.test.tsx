@@ -4,11 +4,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../../api/client'
 import type { components } from '../../api/schema'
 import { getParChemin, rendreApplication, reponseApi } from '../../test/rendu'
+import { LOGO_TAILLE_MAX, refusLogo } from '../requetes'
 
-vi.mock('../../api/client', () => ({ api: { POST: vi.fn(), GET: vi.fn(), PATCH: vi.fn() } }))
+vi.mock('../../api/client', () => ({ api: { POST: vi.fn(), GET: vi.fn(), PATCH: vi.fn(), PUT: vi.fn(), DELETE: vi.fn() } }))
 const POST = vi.mocked(api.POST)
 const GET = vi.mocked(api.GET)
 const PATCH = vi.mocked(api.PATCH)
+const PUT = vi.mocked(api.PUT)
+const DELETE = vi.mocked(api.DELETE)
 
 type Entreprise = components['schemas']['EntrepriseOut']
 const entrepriseVide = (surcharges: Partial<Entreprise> = {}): Entreprise =>
@@ -30,6 +33,8 @@ beforeEach(() => {
   POST.mockReset()
   GET.mockReset()
   PATCH.mockReset()
+  PUT.mockReset()
+  DELETE.mockReset()
 })
 
 describe('redirection après connexion', () => {
@@ -125,13 +130,101 @@ describe('E03 — Identité', () => {
     expect(entete).toHaveClass('bg-ink', 'text-on-ink')
   })
 
-  it('présente le logo et le remplissage SIRENE comme « Bientôt » (aucun appel externe)', async () => {
+  it('présente le remplissage SIRENE comme « Bientôt » (aucun appel externe)', async () => {
     avecMoi(entrepriseVide())
     rendreApplication('/onboarding/entreprise', connecte)
-    expect(await screen.findByRole('group', { name: 'Ajouter votre logo : Bientôt disponible' })).toHaveAttribute('aria-disabled', 'true')
-    expect(screen.getByRole('group', { name: 'Remplissage depuis le registre officiel : Bientôt disponible' })).toBeInTheDocument()
+    expect(await screen.findByRole('group', { name: 'Remplissage depuis le registre officiel : Bientôt disponible' })).toHaveAttribute('aria-disabled', 'true')
     // Aucun statut inventé : pas de badge « Vérifié » sur le SIRET.
     expect(screen.queryByText('Vérifié')).not.toBeInTheDocument()
+  })
+})
+
+describe('E03 — Logo (US-04)', () => {
+  const CLE = 'medias/e1/logo/0b6c5f0e-1111-4c2a-9a55-6f1f7d2b1a10.png'
+  const png = (octets = 64) => new File([new Uint8Array(octets)], 'logo.png', { type: 'image/png' })
+  const avecLogo = (logo: Blob | null) =>
+    GET.mockImplementation(
+      getParChemin({
+        '/me': { utilisateur: { prenom: 'Camille' }, entreprise: entrepriseVide({ logo_url: CLE }) },
+        '/consentements': [],
+        ...(logo ? { '/entreprise/logo': logo } : {}),
+      }) as never,
+    )
+
+  it('refuse avant envoi un type ou un poids hors limites', () => {
+    expect(refusLogo({ type: 'image/png', size: LOGO_TAILLE_MAX })).toBeNull()
+    expect(refusLogo({ type: 'image/jpeg', size: 10 })).toBeNull()
+    expect(refusLogo({ type: '', size: 10 })).toBeNull() // type inconnu : l'API tranche sur le contenu
+    expect(refusLogo({ type: 'image/png', size: LOGO_TAILLE_MAX + 1 })).toMatch(/2 Mo maximum/)
+    expect(refusLogo({ type: 'image/svg+xml', size: 10 })).toMatch(/PNG ou JPG uniquement/)
+    expect(refusLogo({ type: 'image/heic', size: 10 })).toMatch(/PNG ou JPG uniquement/)
+  })
+
+  it('envoie le fichier choisi en multipart puis affiche l’aperçu, « Remplacer » et « Retirer »', async () => {
+    avecMoi(entrepriseVide())
+    PUT.mockImplementation((() => {
+      avecLogo(new Blob(['png'], { type: 'image/png' }))
+      return Promise.resolve(reponseApi(200, entrepriseVide({ logo_url: CLE })))
+    }) as never)
+    rendreApplication('/onboarding/entreprise', connecte)
+    const fichier = png()
+    await userEvent.upload(await screen.findByLabelText(/Ajouter votre logo/), fichier)
+
+    await waitFor(() => expect(PUT).toHaveBeenCalledTimes(1))
+    expect(PUT).toHaveBeenCalledWith('/entreprise/logo', expect.objectContaining({ bodySerializer: expect.any(Function) }))
+    const options: unknown = PUT.mock.calls[0]?.[1]
+    const serialiser: unknown = typeof options === 'object' && options !== null ? Reflect.get(options, 'bodySerializer') : null
+    const corps: unknown = typeof serialiser === 'function' ? serialiser() : null
+    expect(corps instanceof FormData && corps.get('fichier')).toBe(fichier) // le fichier lui-même, pas son nom
+
+    const apercu = await screen.findByRole('img', { name: 'Logo de l’entreprise' })
+    expect(apercu.getAttribute('src')).toMatch(/^data:image\/png;base64,/)
+    expect(GET).toHaveBeenCalledWith('/entreprise/logo', { parseAs: 'blob' })
+    expect(screen.getByLabelText(/Remplacer/)).toHaveAttribute('type', 'file')
+    expect(screen.getByRole('button', { name: /Retirer/ })).toBeEnabled()
+  })
+
+  it('refuse un fichier trop lourd sans appeler l’API', async () => {
+    avecMoi(entrepriseVide())
+    rendreApplication('/onboarding/entreprise', connecte)
+    await userEvent.upload(await screen.findByLabelText(/Ajouter votre logo/), png(LOGO_TAILLE_MAX + 1))
+    expect(await screen.findByText('Logo trop lourd : 2 Mo maximum.')).toBeInTheDocument()
+    expect(PUT).not.toHaveBeenCalled()
+  })
+
+  it('refuse un SVG sans appeler l’API, même si le sélecteur le laisse passer', async () => {
+    avecMoi(entrepriseVide())
+    rendreApplication('/onboarding/entreprise', connecte)
+    const svg = new File(['<svg/>'], 'logo.svg', { type: 'image/svg+xml' })
+    await userEvent.setup({ applyAccept: false }).upload(await screen.findByLabelText(/Ajouter votre logo/), svg)
+    expect(await screen.findByText('Format non pris en charge : PNG ou JPG uniquement.')).toBeInTheDocument()
+    expect(PUT).not.toHaveBeenCalled()
+  })
+
+  it('affiche le refus de l’API (contenu illisible) et garde la carte d’ajout', async () => {
+    avecMoi(entrepriseVide())
+    PUT.mockResolvedValue(reponseApi(422, { detail: 'Image illisible : enregistrez-la de nouveau en PNG ou JPG.' }) as never)
+    rendreApplication('/onboarding/entreprise', connecte)
+    await userEvent.upload(await screen.findByLabelText(/Ajouter votre logo/), png())
+    expect(await screen.findByText(/Image illisible/)).toBeInTheDocument()
+    expect(screen.getByLabelText(/Ajouter votre logo/)).toBeInTheDocument()
+  })
+
+  it('« Retirer » efface le logo du profil et revient à la carte d’ajout', async () => {
+    avecLogo(new Blob(['png'], { type: 'image/png' }))
+    DELETE.mockResolvedValue(reponseApi(200, entrepriseVide()) as never)
+    rendreApplication('/onboarding/entreprise', connecte)
+    await userEvent.click(await screen.findByRole('button', { name: /Retirer/ }))
+    expect(DELETE).toHaveBeenCalledWith('/entreprise/logo')
+    expect(await screen.findByLabelText(/Ajouter votre logo/)).toBeInTheDocument()
+  })
+
+  it('signale un aperçu indisponible sans masquer « Remplacer » ni « Retirer »', async () => {
+    avecLogo(null) // GET /entreprise/logo : 404
+    rendreApplication('/onboarding/entreprise', connecte)
+    expect(await screen.findByText('Aperçu indisponible pour le moment')).toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: 'Logo de l’entreprise' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Retirer/ })).toBeInTheDocument()
   })
 })
 

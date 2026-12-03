@@ -31,9 +31,7 @@ export function useModifierEntreprise() {
       if (!data) throw { statut: response.status, erreur: error } satisfies EchecApi
       return data
     },
-    onSuccess: (entreprise) => {
-      queryClient.setQueryData(CLE_MOI, (moi: { utilisateur: unknown; entreprise: Entreprise } | undefined) => (moi ? { ...moi, entreprise } : moi))
-    },
+    onSuccess: (entreprise) => majEntreprise(queryClient, entreprise),
   })
 }
 
@@ -79,6 +77,83 @@ export function useAccepterDictee() {
       // et renvoyer vers E27 ; la relecture serveur suit.
       queryClient.setQueryData<Consentement[]>(CLE_CONSENTEMENTS, (liste) => [cree, ...(liste ?? [])])
       void queryClient.invalidateQueries({ queryKey: CLE_CONSENTEMENTS })
+    },
+  })
+}
+
+/** Contrôles avant envoi (l'API refait les siens sur le contenu du fichier, DEC-034). */
+export const LOGO_TAILLE_MAX = 2 * 1024 * 1024
+const LOGO_TYPES = ['image/png', 'image/jpeg']
+
+/** Message de refus d'un logo choisi, ou null s'il peut être envoyé. Type vide : l'API tranche. */
+export function refusLogo(fichier: Pick<File, 'size' | 'type'>): string | null {
+  if (fichier.type && !LOGO_TYPES.includes(fichier.type)) return 'Format non pris en charge : PNG ou JPG uniquement.'
+  if (fichier.size > LOGO_TAILLE_MAX) return 'Logo trop lourd : 2 Mo maximum.'
+  return null
+}
+
+function majEntreprise(queryClient: ReturnType<typeof useQueryClient>, entreprise: Entreprise) {
+  queryClient.setQueryData(CLE_MOI, (moi: { utilisateur: unknown; entreprise: Entreprise } | undefined) => (moi ? { ...moi, entreprise } : moi))
+}
+
+/**
+ * PUT /entreprise/logo (US-04). Le schéma OpenAPI type le fichier en `string` (format
+ * binary) : le corps réellement envoyé est le FormData produit par `bodySerializer`.
+ */
+export function useDeposerLogo() {
+  const queryClient = useQueryClient()
+  return useMutation<Entreprise, EchecApi, File>({
+    mutationFn: async (fichier) => {
+      const { data, error, response } = await api.PUT('/entreprise/logo', {
+        body: { fichier: fichier.name },
+        bodySerializer: () => {
+          const formulaire = new FormData()
+          formulaire.append('fichier', fichier)
+          return formulaire
+        },
+      })
+      if (!data) throw { statut: response.status, erreur: error } satisfies EchecApi
+      return data
+    },
+    onSuccess: (entreprise) => majEntreprise(queryClient, entreprise),
+  })
+}
+
+/** DELETE /entreprise/logo : le profil n'a plus de logo (les devis validés gardent le leur). */
+export function useRetirerLogo() {
+  const queryClient = useQueryClient()
+  return useMutation<Entreprise, EchecApi, void>({
+    mutationFn: async () => {
+      const { data, error, response } = await api.DELETE('/entreprise/logo')
+      if (!data) throw { statut: response.status, erreur: error } satisfies EchecApi
+      return data
+    },
+    onSuccess: (entreprise) => majEntreprise(queryClient, entreprise),
+  })
+}
+
+const enDataUrl = (blob: Blob) =>
+  new Promise<string>((resoudre, rejeter) => {
+    const lecteur = new FileReader()
+    lecteur.onload = () => (typeof lecteur.result === 'string' ? resoudre(lecteur.result) : rejeter(new Error('Lecture du logo impossible.')))
+    lecteur.onerror = () => rejeter(new Error('Lecture du logo impossible.'))
+    lecteur.readAsDataURL(blob)
+  })
+
+/**
+ * Aperçu du logo (GET /entreprise/logo, session requise : pas de lien direct vers le
+ * stockage). Rendu en data URL : rien à libérer. La clé S3 change à chaque dépôt, d'où
+ * une requête par clé, jamais périmée.
+ */
+export function useApercuLogo(cle: string | null) {
+  return useQuery({
+    queryKey: ['logo', cle],
+    enabled: cle !== null,
+    staleTime: Infinity,
+    queryFn: async () => {
+      const { data, error } = await api.GET('/entreprise/logo', { parseAs: 'blob' })
+      if (!data) throw new Error(messageErreur(error, 'Impossible d’afficher le logo.'))
+      return enDataUrl(data)
     },
   })
 }

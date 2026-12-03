@@ -524,6 +524,35 @@ export interface paths {
         patch: operations["patch_entreprise_entreprise_patch"];
         trace?: never;
     };
+    "/entreprise/logo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Logo
+         * @description Sert le logo de l'entreprise du jeton : le bucket est privé, aucune URL n'est exposée.
+         */
+        get: operations["get_logo_entreprise_logo_get"];
+        /**
+         * Put Logo
+         * @description Dépose ou remplace le logo (US-04, propriétaire). Le fichier est reconnu à son
+         *     contenu, réduit à 1200 px et réencodé sans métadonnées (DEC-034).
+         */
+        put: operations["put_logo_entreprise_logo_put"];
+        post?: never;
+        /**
+         * Delete Logo
+         * @description Retire le logo du profil (les devis déjà validés gardent le leur, RG_05).
+         */
+        delete: operations["delete_logo_entreprise_logo_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -610,6 +639,14 @@ export interface components {
             /**
              * Fichier
              * @description Classeur .xlsx ou CSV de prestations, 1 Mo au plus
+             */
+            fichier: string;
+        };
+        /** Body_put_logo_entreprise_logo_put */
+        Body_put_logo_entreprise_logo_put: {
+            /**
+             * Fichier
+             * @description Logo PNG ou JPG, 2 Mo au plus
              */
             fichier: string;
         };
@@ -1058,8 +1095,9 @@ export interface components {
          * @description Mise à jour partielle : seuls les champs fournis sont modifiés, `null` efface.
          *
          *     Liste blanche alignée sur le `GRANT UPDATE (...) ON entreprise TO app_user` du MPD.
-         *     `logo_url` en est volontairement exclu tant que l'upload S3 (US-04) n'existe pas :
-         *     une URL libre serait un vecteur SSRF lors du rendu PDF (WeasyPrint, m6).
+         *     `logo_url` en est volontairement exclu : il ne se pose que via `PUT /entreprise/logo`
+         *     (clé S3 calculée par le serveur) ; une URL libre serait un vecteur SSRF lors du rendu
+         *     PDF (WeasyPrint, m6).
          */
         EntrepriseUpdate: {
             /** Adresse Siege */
@@ -2595,6 +2633,87 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_logo_entreprise_logo_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Logo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": unknown;
+                    "image/png": unknown;
+                };
+            };
+            /** @description Aucun logo */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    put_logo_entreprise_logo_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_put_logo_entreprise_logo_put"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntrepriseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_logo_entreprise_logo_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntrepriseOut"];
                 };
             };
         };

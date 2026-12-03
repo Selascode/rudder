@@ -17,7 +17,6 @@ export interface EntreeBientot {
 
 export const BIENTOT = {
   // M1 — onboarding et confidentialité
-  'e03.logo': { libelle: 'Ajouter votre logo', ecran: 'E03', activation: 'US-04 (upload du logo, avant M6)' },
   'e03.sirene': { libelle: 'Remplissage depuis le registre officiel', ecran: 'E03', activation: 'Hors V1 (API Sirene de l’Insee, service externe)' },
   'e04.scan-attestation': { libelle: 'Scanner mon attestation', ecran: 'E04', activation: 'V2 (lecture de l’attestation par l’IA)' },
   'e04.autres-couvertures': { libelle: 'RC Pro, multirisque et autres couvertures', ecran: 'E04', activation: 'Non planifié (US-05 ne couvre que la décennale)' },
