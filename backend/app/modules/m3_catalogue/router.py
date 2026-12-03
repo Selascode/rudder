@@ -75,10 +75,13 @@ async def telecharger_modele_csv(_: Connecte) -> Response:
 
 @catalogue.post("/import-csv", response_model=ResultatImport)
 async def importer_csv(
-    fichier: Annotated[UploadFile, File(description="CSV de prestations, 1 Mo au plus")],
+    fichier: Annotated[
+        UploadFile, File(description="Classeur .xlsx ou CSV de prestations, 1 Mo au plus")
+    ],
     s: TenantDb,
 ) -> ResultatImport:
-    """Import de prestations (US-23, doc 04 flux 7) : création ou mise à jour par désignation,
+    """Import de prestations (US-23, doc 04 flux 7), depuis un .xlsx ou un CSV (chemin
+    « import-csv » du doc 04 conservé) : création ou mise à jour par désignation,
     rapport des lignes refusées."""
     # Lecture bornée : un octet de plus que la limite suffit à refuser le fichier.
     contenu = await fichier.read(TAILLE_MAX_OCTETS + 1)

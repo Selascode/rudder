@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.erreurs_sql import UNIQUE_VIOLATION, contrainte_violee, sqlstate
 from app.modules.m3_catalogue import repository as repo
-from app.modules.m3_catalogue.import_csv import FichierInvalide, lire_csv
+from app.modules.m3_catalogue.import_csv import FichierInvalide, lire_fichier
 from app.modules.m3_catalogue.schemas import (
     ErreurImport,
     PrestationCreate,
@@ -91,9 +91,9 @@ async def modifier(s: AsyncSession, prestation_id: UUID, data: PrestationUpdate)
 
 async def importer_csv(s: AsyncSession, contenu: bytes) -> ResultatImport:
     """US-23 : les lignes valides sont importées dans une seule transaction, les autres sont
-    rapportées (doc 04, flux 7). Un fichier illisible est refusé en entier (422)."""
+    rapportées (doc 04, flux 7). Fichier .xlsx ou CSV ; illisible : refusé en entier (422)."""
     try:
-        lecture = lire_csv(contenu)
+        lecture = lire_fichier(contenu)
     except FichierInvalide as exc:
         raise _http(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from None
     creees = 0

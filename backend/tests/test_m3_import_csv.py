@@ -1,20 +1,25 @@
-"""m3_catalogue : import CSV du catalogue (US-23, DEC-028), RG_02, RG_03, isolation (RG_06).
+"""m3_catalogue : import CSV ou Excel du catalogue (US-23, DEC-028), RG_02, RG_03, RG_06.
 
-Lecture : encodages et séparateurs d'Excel, libellés français, prix en texte, erreurs de
-ligne et de fichier. API : création ou mise à jour par désignation, prix vide conservé,
-rapport d'erreurs, modèle, pagination, isolation A/B, devis validé intact.
+Lecture : encodages et séparateurs d'Excel, classeurs .xlsx (nombres flottants, fichiers
+piégés), libellés français, prix en texte, erreurs de ligne et de fichier. API : création ou
+mise à jour par désignation, prix vide conservé, rapport d'erreurs, modèle, pagination,
+isolation A/B, devis validé intact.
 """
 
+import io
+import zipfile
+from datetime import date
 from decimal import Decimal
 from typing import Any
 
+import openpyxl
 import pytest
 from httpx import AsyncClient
 from sqlalchemy import text
 
 from app.core.database import DbRole, get_sessionmaker
 from app.modules.m3_catalogue import import_csv, service
-from app.modules.m3_catalogue.import_csv import FichierInvalide, lire_csv, lire_prix
+from app.modules.m3_catalogue.import_csv import FichierInvalide, lire_fichier, lire_prix
 from tests.conftest import DeuxEntreprises, OutboxEmailSender, RegistreComptes
 from tests.test_m1_auth import Compte, _compte_verifie
 from tests.test_m1_entreprise_champs import _modifier, _profil_complet_franchise
@@ -26,10 +31,27 @@ def _csv(*lignes: str, en_tete: str = EN_TETE) -> bytes:
     return (en_tete + "".join(f"{ligne}\r\n" for ligne in lignes)).encode("utf-8")
 
 
-async def _importer(client: AsyncClient, compte: Compte, contenu: bytes) -> Any:
+def _xlsx(*lignes: list[object], autre_feuille: bool = False) -> bytes:
+    """Classeur dont la première feuille porte l'en-tête du modèle puis `lignes`."""
+    classeur = openpyxl.Workbook()
+    feuille = classeur.active
+    assert feuille is not None
+    feuille.append(["designation", "type_ligne", "unite", "prix_unitaire_ht"])
+    for ligne in lignes:
+        feuille.append(ligne)
+    if autre_feuille:  # ignorée : seule la première feuille est lue
+        classeur.create_sheet("Notes").append(["Ne pas importer", "FORFAIT", "LOT", 1])
+    tampon = io.BytesIO()
+    classeur.save(tampon)
+    return tampon.getvalue()
+
+
+async def _importer(
+    client: AsyncClient, compte: Compte, contenu: bytes, nom: str = "catalogue.csv"
+) -> Any:
     resp = await client.post(
         "/catalogue/import-csv",
-        files={"fichier": ("catalogue.csv", contenu, "text/csv")},
+        files={"fichier": (nom, contenu, "application/octet-stream")},
         headers=compte.auth,
     )
     assert resp.status_code == 200, resp.text
@@ -57,7 +79,7 @@ def test_lit_un_csv_excel_en_francais() -> None:
         "Évacuation des gravats;Forfait;forfait;1\u00a0945,5\r\n"
         "Sac de colle;fourniture;U;\r\n"
     ).encode("cp1252")
-    lecture = lire_csv(contenu)
+    lecture = lire_fichier(contenu)
     assert lecture.erreurs == []
     assert [
         (
@@ -80,7 +102,7 @@ def test_lit_un_csv_utf8_avec_bom_virgules_et_codes() -> None:
         "\ufeffdesignation,type_ligne,unite,prix_unitaire_ht\n"
         '"Pose, dépose",MAIN_OEUVRE,ML,"12.30"\n'
     )
-    lecture = lire_csv(contenu.encode("utf-8"))
+    lecture = lire_fichier(contenu.encode("utf-8"))
     assert [(ligne.prestation.designation, ligne.prestation.unite) for ligne in lecture.lignes] == [
         ("Pose, dépose", "ML")
     ]
@@ -113,7 +135,7 @@ def test_lire_prix_refuse(cellule: str) -> None:
 
 
 def test_rapporte_les_lignes_refusees_avec_leur_numero() -> None:
-    lecture = lire_csv(
+    lecture = lire_fichier(
         _csv(
             "Pose de carrelage;MAIN_OEUVRE;M2;45",
             ";MAIN_OEUVRE;M2;45",
@@ -141,7 +163,9 @@ def test_rapporte_les_lignes_refusees_avec_leur_numero() -> None:
 @pytest.mark.parametrize(
     ("contenu", "message"),
     [
-        (b"PK\x03\x04xlsx", "Fichier Excel (.xlsx)"),
+        (b"PK\x03\x04xlsx", "Fichier Excel illisible"),
+        (b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1", "Ancien format Excel (.xls)"),
+        (_xlsx(), "Aucune prestation dans le fichier."),
         (b"", "Fichier vide."),
         (b"designation;unite;prix\r\nPose;M2;4\r\n", "Colonnes manquantes : type_ligne"),
         (EN_TETE.encode(), "Aucune prestation dans le fichier."),
@@ -158,7 +182,74 @@ def test_rapporte_les_lignes_refusees_avec_leur_numero() -> None:
 )
 def test_refuse_le_fichier_entier(contenu: bytes, message: str) -> None:
     with pytest.raises(FichierInvalide, match=message.replace("(", r"\(").replace(")", r"\)")):
-        lire_csv(contenu)
+        lire_fichier(contenu)
+
+
+def test_lit_un_classeur_xlsx() -> None:
+    """Première feuille seulement ; nombres d'Excel (flottants) lus sans arithmétique
+    flottante, écart de représentation ramené au centime (RG_03), formule sans valeur = vide."""
+    contenu = _xlsx(
+        ["Pose de faïence", "Main-d'œuvre", "m²", 45.5],
+        ["Évacuation des gravats", "Forfait", "forfait", 1945.5],
+        [],  # ligne vide : ignorée, numérotation du tableur conservée
+        ["Sac de colle", "fourniture", "u", None],
+        ["Prix calculé", "FORFAIT", "LOT", 45.499999999999993],  # 45,50 affiché par Excel
+        ["Remise", "FORFAIT", "LOT", "=D2*0.9"],  # formule sans valeur en cache
+        ["Forfait entier", "FORFAIT", "LOT", 100],
+        ["Prix en texte", "FORFAIT", "LOT", "1 945,50 €"],
+        ["Trop précis", "FORFAIT", "LOT", 12.345],
+        ["Prix en date", "FORFAIT", "LOT", date(2026, 1, 1)],
+        autre_feuille=True,
+    )
+    lecture = lire_fichier(contenu)
+    assert [
+        (ligne.numero_ligne, ligne.prestation.designation, ligne.prestation.prix_unitaire_ht)
+        for ligne in lecture.lignes
+    ] == [
+        (2, "Pose de faïence", Decimal("45.5")),
+        (3, "Évacuation des gravats", Decimal("1945.5")),
+        (5, "Sac de colle", None),
+        (6, "Prix calculé", Decimal("45.5")),
+        (7, "Remise", None),  # RG_02 : jamais de prix déduit
+        (8, "Forfait entier", Decimal("100")),
+        (9, "Prix en texte", Decimal("1945.50")),
+    ]
+    motif = "Prix invalide : nombre positif, 2 décimales au plus, ex. « 45,50 »"
+    assert [(e.numero_ligne, e.motif_rejet) for e in lecture.erreurs] == [(10, motif), (11, motif)]
+    assert (lecture.lignes[0].prestation.type_ligne, lecture.lignes[0].prestation.unite) == (
+        "MAIN_OEUVRE",
+        "M2",
+    )
+
+
+def _remplacer_dans_archive(contenu: bytes, nom: str, donnees: bytes) -> bytes:
+    sortie = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(contenu)) as source, zipfile.ZipFile(sortie, "w") as cible:
+        for entree in source.infolist():
+            corps = donnees if entree.filename == nom else source.read(entree.filename)
+            cible.writestr(entree.filename, corps, compress_type=zipfile.ZIP_DEFLATED)
+    return sortie.getvalue()
+
+
+def test_refuse_les_classeurs_pieges() -> None:
+    sain = _xlsx(["Pose", "FORFAIT", "LOT", 1])
+    # Bombe XML (entités imbriquées) : refusée par defusedxml, utilisé par openpyxl.
+    bombe_xml = (
+        b'<?xml version="1.0"?><!DOCTYPE r [<!ENTITY a "aaaaaaaaaa">'
+        b'<!ENTITY b "&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;">]>'
+        b'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        b'<sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>&b;</t></is></c></row>'
+        b"</sheetData></worksheet>"
+    )
+    with pytest.raises(FichierInvalide, match="Fichier Excel illisible"):
+        lire_fichier(_remplacer_dans_archive(sain, "xl/worksheets/sheet1.xml", bombe_xml))
+    # Archive qui décompresse bien au-delà de sa taille (bombe zip).
+    gonfle = _remplacer_dans_archive(
+        sain, "xl/worksheets/sheet1.xml", b" " * (import_csv.TAILLE_DECOMPRESSEE_MAX + 1)
+    )
+    assert len(gonfle) < import_csv.TAILLE_MAX_OCTETS
+    with pytest.raises(FichierInvalide, match="trop volumineux une fois décompressé"):
+        lire_fichier(gonfle)
 
 
 def test_le_modele_se_relit_et_ne_contient_aucun_prix() -> None:
@@ -166,7 +257,7 @@ def test_le_modele_se_relit_et_ne_contient_aucun_prix() -> None:
     modele = import_csv.modele_csv()
     assert modele == "\ufeffdesignation;type_ligne;unite;prix_unitaire_ht\r\n"
     contenu = (modele + "Pose;FORFAIT;LOT;\r\n").encode("utf-8")
-    assert len(lire_csv(contenu).lignes) == 1
+    assert len(lire_fichier(contenu).lignes) == 1
 
 
 # ---------------------------------------------------------------------------
@@ -244,17 +335,31 @@ async def test_import_partiel_rapporte_les_erreurs(
     assert list(await _catalogue(client, compte)) == ["Pose"]
 
 
+async def test_import_d_un_classeur_xlsx(
+    client: AsyncClient, outbox: OutboxEmailSender, registre: RegistreComptes
+) -> None:
+    compte = await _compte_verifie(client, outbox, registre)
+    contenu = _xlsx(["Pose", "Main-d'œuvre", "m²", 45.5], ["Pose", "FORFAIT", "LOT", 1])
+    resultat = await _importer(client, compte, contenu, nom="tarifs.xlsx")
+    assert resultat == {
+        "nb_importees": 1,
+        "nb_mises_a_jour": 0,
+        "erreurs": [{"numero_ligne": 3, "motif_rejet": "Doublon de la ligne 2 du fichier"}],
+    }
+    assert await _catalogue(client, compte) == {"Pose": ("MAIN_OEUVRE", "M2", "45.50", True)}
+
+
 async def test_fichier_refuse_n_importe_rien(
     client: AsyncClient, outbox: OutboxEmailSender, registre: RegistreComptes
 ) -> None:
     compte = await _compte_verifie(client, outbox, registre)
     resp = await client.post(
         "/catalogue/import-csv",
-        files={"fichier": ("tarifs.xlsx", b"PK\x03\x04...", "application/octet-stream")},
+        files={"fichier": ("tarifs.xls", b"\xd0\xcf\x11\xe0...", "application/vnd.ms-excel")},
         headers=compte.auth,
     )
     assert resp.status_code == 422
-    assert resp.json()["detail"].startswith("Fichier Excel (.xlsx)")
+    assert resp.json()["detail"].startswith("Ancien format Excel (.xls)")
     resp = await client.post("/catalogue/import-csv", headers=compte.auth)  # sans fichier
     assert resp.status_code == 422
     assert await _catalogue(client, compte) == {}

@@ -5,7 +5,7 @@
         "properties": {
           "fichier": {
             "contentMediaType": "application/octet-stream",
-            "description": "CSV de prestations, 1 Mo au plus",
+            "description": "Classeur .xlsx ou CSV de prestations, 1 Mo au plus",
             "title": "Fichier",
             "type": "string"
           }
@@ -2136,7 +2136,7 @@
     },
     "/catalogue/import-csv": {
       "post": {
-        "description": "Import de prestations (US-23, doc 04 flux 7) : création ou mise à jour par désignation,\nrapport des lignes refusées.",
+        "description": "Import de prestations (US-23, doc 04 flux 7), depuis un .xlsx ou un CSV (chemin\n« import-csv » du doc 04 conservé) : création ou mise à jour par désignation,\nrapport des lignes refusées.",
         "operationId": "importer_csv_catalogue_import_csv_post",
         "requestBody": {
           "content": {

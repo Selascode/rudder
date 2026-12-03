@@ -1,7 +1,8 @@
-"""Lecture d'un fichier CSV de prestations (US-23, DEC-028). Aucun accès à la base ici.
+"""Lecture d'un fichier de prestations, CSV ou Excel (US-23, DEC-028). Aucun accès à la base.
 
-Formats acceptés : CSV exporté par Excel ou un tableur, encodé en UTF-8 (avec ou sans
-BOM) ou en Windows-1252, séparé par « ; » ou « , ». Colonnes : désignation, type, unité,
+Formats acceptés : classeur Excel `.xlsx` (première feuille, en-tête en ligne 1), ou CSV
+exporté par un tableur, encodé en UTF-8 (avec ou sans BOM) ou en Windows-1252, séparé par
+« ; » ou « , ». Colonnes : désignation, type, unité,
 prix HT ; libellés français (« Main-d'œuvre », « m² ») ou codes du MPD (« MAIN_OEUVRE »,
 « M2 »). Prix « 45,50 », « 45.50 » ou « 1 945,50 € », converti en `Decimal` (RG_03) ; une
 cellule vide laisse le prix « à renseigner » (RG_02).
@@ -14,11 +15,16 @@ import csv
 import io
 import re
 import unicodedata
-from collections.abc import Iterator
+import zipfile
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
-from decimal import Decimal
+from datetime import date, datetime, time
+from decimal import ROUND_HALF_UP, Decimal
 from typing import get_args
 
+import openpyxl
+from openpyxl.utils.exceptions import InvalidFileException
+from openpyxl.xml import DEFUSEDXML
 from pydantic import ValidationError
 
 from app.modules.m3_catalogue.schemas import PrestationCreate, TypeLigne, Unite
@@ -28,6 +34,28 @@ LIGNES_MAX = 2000
 COLONNES = ("designation", "type_ligne", "unite", "prix_unitaire_ht")
 SEPARATEUR_MODELE = ";"  # Excel en français ouvre directement un CSV séparé par « ; »
 LONGUEUR_DESIGNATION = 255
+# Garde-fou contre les archives piégées : un .xlsx de 1 Mo ne décompresse pas au-delà.
+TAILLE_DECOMPRESSEE_MAX = 30_000_000
+# Lignes vides consécutives au-delà desquelles la feuille est considérée comme terminée
+# (Excel garde parfois des milliers de lignes vides mises en forme).
+LIGNES_VIDES_FIN = 1000
+
+# Fail-closed : sans defusedxml (absent, ou coupé par OPENPYXL_DEFUSEDXML=False), un .xlsx
+# piégé (entités XML imbriquées) pourrait saturer la mémoire : l'application ne démarre pas.
+if not DEFUSEDXML:
+    raise RuntimeError("defusedxml inactif : import Excel refusé (OPENPYXL_DEFUSEDXML ?)")
+
+_SIGNATURE_XLSX = b"PK\x03\x04"
+_SIGNATURE_XLS = b"\xd0\xcf\x11\xe0"
+# Erreurs possibles d'un classeur corrompu ou piégé (defusedxml lève des ValueError).
+_ERREURS_CLASSEUR = (
+    zipfile.BadZipFile,
+    InvalidFileException,
+    KeyError,
+    OSError,
+    ValueError,
+    EOFError,
+)
 
 
 class FichierInvalide(ValueError):
@@ -108,11 +136,6 @@ _PRIX = re.compile(r"[0-9]{1,8}(\.[0-9]{1,2})?")
 
 
 def _decoder(contenu: bytes) -> str:
-    if contenu.startswith(b"PK\x03\x04"):
-        raise FichierInvalide(
-            "Fichier Excel (.xlsx) : dans Excel, « Enregistrer sous » puis « CSV (séparateur : "
-            "point-virgule) »."
-        )
     try:
         return contenu.decode("utf-8-sig")
     except UnicodeDecodeError:
@@ -196,31 +219,104 @@ def _ligne(cellules: list[str], positions: dict[str, int]) -> PrestationCreate:
         raise ValueError("Ligne invalide") from None
 
 
-def lire_csv(contenu: bytes) -> Lecture:
-    """Lit et contrôle tout le fichier ; ne lève `FichierInvalide` que pour le fichier entier."""
-    if len(contenu) > TAILLE_MAX_OCTETS:
-        raise FichierInvalide("Fichier trop volumineux : 1 Mo au plus.")
+def _flottant_en_texte(valeur: float) -> str:
+    """Nombre d'une cellule Excel (stocké en flottant) → texte décimal, sans arithmétique
+    flottante (RG_03) : `repr` donne l'écriture exacte la plus courte (« 45.5 »).
+
+    Après un calcul, Excel stocke parfois « 45.499999999999993 » pour 45,50 affiché : un écart
+    de représentation (< 1e-9) est ramené au centime (ROUND_HALF_UP). Toute autre valeur est
+    gardée telle quelle et le contrôle du prix la refuse si elle a plus de 2 décimales.
+    """
+    exacte = Decimal(repr(valeur))
+    if not exacte.is_finite() or abs(exacte) >= 10**12:
+        return repr(valeur)
+    centimes = exacte.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    texte = format(centimes if abs(exacte - centimes) < Decimal("1e-9") else exacte, "f")
+    return texte.rstrip("0").rstrip(".") if "." in texte else texte
+
+
+def _texte_cellule(valeur: object) -> str:
+    if valeur is None:
+        return ""
+    if isinstance(valeur, float):
+        return _flottant_en_texte(valeur)
+    if isinstance(valeur, datetime | date | time):
+        return valeur.isoformat()
+    return str(valeur)
+
+
+def _lignes_xlsx(contenu: bytes) -> Iterator[list[str]]:
+    """Première feuille, depuis la ligne 1 ; valeurs calculées des formules (`data_only`).
+    Lecture en flux (`read_only`) ; XML lu par defusedxml (installé : openpyxl l'utilise)."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(contenu)) as archive:
+            taille = sum(entree.file_size for entree in archive.infolist())
+    except zipfile.BadZipFile:
+        raise FichierInvalide(_XLSX_ILLISIBLE) from None
+    if taille > TAILLE_DECOMPRESSEE_MAX:
+        raise FichierInvalide("Fichier Excel trop volumineux une fois décompressé.")
+    classeur = openpyxl.load_workbook(io.BytesIO(contenu), read_only=True, data_only=True)
+    try:
+        if not classeur.worksheets:
+            raise FichierInvalide("Classeur Excel sans feuille.")
+        for ligne in classeur.worksheets[0].iter_rows(min_row=1, values_only=True):
+            yield [_texte_cellule(v) for v in ligne]
+    finally:
+        classeur.close()
+
+
+_XLSX_ILLISIBLE = "Fichier Excel illisible : enregistrez-le de nouveau en .xlsx ou en CSV."
+
+
+def _lignes_csv(contenu: bytes) -> Iterator[list[str]]:
     texte = _decoder(contenu)
     if not texte.strip():
         raise FichierInvalide("Fichier vide.")
-    lecteur = csv.reader(io.StringIO(texte), delimiter=_separateur(texte.splitlines()[0]))
+    return csv.reader(io.StringIO(texte), delimiter=_separateur(texte.splitlines()[0]))
+
+
+def lire_fichier(contenu: bytes) -> Lecture:
+    """Lit et contrôle tout le fichier (.xlsx ou CSV, reconnu à son contenu) ; ne lève
+    `FichierInvalide` que pour le fichier entier."""
+    if len(contenu) > TAILLE_MAX_OCTETS:
+        raise FichierInvalide("Fichier trop volumineux : 1 Mo au plus.")
+    if contenu.startswith(_SIGNATURE_XLS):
+        raise FichierInvalide(
+            "Ancien format Excel (.xls) : enregistrez le fichier en .xlsx ou en CSV."
+        )
+    if not contenu.startswith(_SIGNATURE_XLSX):
+        try:
+            return _lire_lignes(_lignes_csv(contenu))
+        except csv.Error:
+            raise FichierInvalide("Fichier CSV illisible : enregistrez-le de nouveau.") from None
     try:
-        return _lire_lignes(lecteur)
-    except csv.Error:
-        raise FichierInvalide("Fichier CSV illisible : enregistrez-le de nouveau en CSV.") from None
+        return _lire_lignes(_lignes_xlsx(contenu))
+    except FichierInvalide:
+        raise
+    except _ERREURS_CLASSEUR:
+        raise FichierInvalide(_XLSX_ILLISIBLE) from None
 
 
-def _lire_lignes(lecteur: Iterator[list[str]]) -> Lecture:
-    positions = _positions(next(lecteur))
+def _lire_lignes(lignes_brutes: Iterable[list[str]]) -> Lecture:
+    lecteur = iter(lignes_brutes)
+    en_tete = next(lecteur, None)
+    if en_tete is None:
+        raise FichierInvalide("Fichier vide.")
+    positions = _positions(en_tete)
 
     lignes: list[LigneValide] = []
     erreurs: list[ErreurLigne] = []
     deja_vues: dict[str, int] = {}
     nb_lignes = 0
+    vides = 0
     # Numéro de ligne du tableur : l'en-tête est la ligne 1.
     for numero, cellules in enumerate(lecteur, start=2):
         if not any(c.strip() for c in cellules):
-            continue  # ligne vide (fréquente en fin de fichier Excel)
+            vides += 1  # ligne vide (fréquente en fin de fichier Excel)
+            if vides > LIGNES_VIDES_FIN:
+                break
+            continue
+        vides = 0
         nb_lignes += 1
         if nb_lignes > LIGNES_MAX:
             raise FichierInvalide(f"Trop de lignes : {LIGNES_MAX} prestations au plus par import.")
