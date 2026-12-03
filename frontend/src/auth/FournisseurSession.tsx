@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { api } from '../api/client'
+import { viderCaptures } from '../m2/file'
 import { ContexteSession, type Session, type StatutSession } from './contexte'
 import { definirJeton, lireJeton, surChangementJeton } from './jeton'
 import { rafraichirSession } from './rafraichir'
@@ -26,6 +27,8 @@ export function FournisseurSession({ children }: { children: ReactNode }) {
         await api.POST('/auth/logout').catch(() => undefined)
         definirJeton(null)
         queryClient.clear()
+        // Dictées non envoyées effacées du téléphone (DEC-040, appareil partagé).
+        await viderCaptures().catch(() => undefined)
       },
     }),
     [statut, queryClient],

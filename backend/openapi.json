@@ -37,7 +37,7 @@
           "texte": {
             "anyOf": [
               {
-                "maxLength": 5000,
+                "maxLength": 2000,
                 "minLength": 1,
                 "type": "string"
               },

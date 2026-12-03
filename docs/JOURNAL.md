@@ -167,3 +167,11 @@
 - Vérifié sur la pile Docker (API et worker) : saisie écrite et vocal jusqu'au brouillon aux prix du catalogue, rejeu 200, panne simulée puis « Réessayer ».
 - Audits `check-rls` et `devis-compliance` : conformes ; risque résiduel noté (l'API peut appeler `reclamer_demande()`, identifiants seulement).
 - Décision : DEC-039.
+
+## 2026-12-03 — feat/m2-front (étape 4c, M2 frontend)
+- Arbitrages du porteur de projet : hors-ligne « pendant l'usage » (ouverture hors-ligne reportée) ; dictées à suivre dans un bandeau de la liste des devis ; dictées non envoyées effacées à la déconnexion, après avertissement.
+- Fait : module `src/m2` (file Dexie et synchronisation, enregistreur MediaRecorder, E08 / E09, suivi, écran « Dictées », bandeau) ; synchronisation lancée dans les écrans protégés et au retour du réseau ; avertissement de déconnexion sur l'accueil, file vidée par la session ; `e08.capture-vocale` retiré du registre « Bientôt ». Backend : `TEXTE_MAX_CARACTERES` passé de 5 000 à 2 000 (compteur de E09), `openapi.json` régénéré.
+- Tests : 34 nouveaux tests Vitest (270 au total) et test pytest de la limite (385 au total). 13 régressions volontaires détectées : arrêt à la première coupure, 403 traité comme temporaire, capture non effacée, passes simultanées, navigation après envoi automatique, avertissement de déconnexion, file non vidée, erreurs suivies sans limite, durée nulle, micro non libéré, lien de consentement, retour du réseau ignoré, étapes fausses.
+- Vérifié dans Chromium à 390 px contre l'API et le worker Docker (micro simulé) : dictée vocale et saisie écrite jusqu'au brouillon, panne simulée et « Réessayer », saisie hors-ligne « En attente d'envoi », bandeau et liste, envoi au retour du réseau, avertissement puis file vide après déconnexion. Aucune largeur au-delà de 390 px.
+- Corrigé pendant la vérification : rien côté application ; setup de test adapté (Blob de jsdom perdu par le clonage de fake-indexeddb).
+- Décision : DEC-040.
