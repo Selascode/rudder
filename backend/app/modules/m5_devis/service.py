@@ -5,10 +5,10 @@ transaction (RG_03). Les triggers du MPD restent le dernier rempart : ce module 
 les mêmes contrôles avec des messages clairs, et traduit tout refus de la base en 409.
 """
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
 from decimal import Decimal
-from typing import Any, TypeGuard, get_args
+from typing import Any, Literal, TypeGuard, get_args
 from uuid import UUID
 
 from fastapi import HTTPException, status
@@ -420,6 +420,31 @@ async def creer(s: AsyncSession, data: DevisCreate) -> DevisDetail:
         await repo.inserer_ligne(s, devis_id, await _champs_nouvelle_ligne(s, ligne))
     await _recalculer(s, devis_id)
     return await lire(s, devis_id)
+
+
+async def creer_depuis_demande(
+    s: AsyncSession,
+    *,
+    demande_source_id: UUID,
+    mode_creation: Literal["VOCAL", "ECRIT"],
+    objet: str | None,
+    lignes: Sequence[tuple[LigneCreate, bool]],
+) -> UUID:
+    """Brouillon issu de l'IA (m2), passé en A_VALIDER en fin d'extraction : l'artisan le
+    relit et le valide lui-même (RG_01). Mêmes règles qu'une ligne saisie à la main : prix
+    recopié du catalogue, sinon « À renseigner » (RG_02) ; totaux calculés ici (RG_03).
+    Chaque ligne porte son indicateur de faible confiance (US-13)."""
+    devis_id = await repo.creer(
+        s,
+        {"mode_creation": mode_creation, "demande_source_id": demande_source_id, "objet": objet},
+    )
+    for ligne, faible_confiance in lignes:
+        champs = await _champs_nouvelle_ligne(s, ligne)
+        await repo.inserer_ligne(s, devis_id, champs | {"faible_confiance_ia": faible_confiance})
+    await _recalculer(s, devis_id)
+    async with _regles_de_la_base():
+        await repo.changer_statut(s, devis_id, "A_VALIDER")
+    return devis_id
 
 
 async def modifier(s: AsyncSession, devis_id: UUID, data: DevisUpdate) -> DevisDetail:

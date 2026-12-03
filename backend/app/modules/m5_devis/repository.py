@@ -177,15 +177,17 @@ async def creer(s: AsyncSession, champs: Mapping[str, Any]) -> UUID:
     sql = text(
         "WITH dossier AS (INSERT INTO dossier_devis (entreprise_id) "
         "VALUES (app_entreprise_id()) RETURNING id) "
-        "INSERT INTO devis (entreprise_id, dossier_id, mode_creation, client_id, chantier_id, "
-        "objet, duree_validite_jours, delai_intervention, conditions_paiement, "
-        "penalites_retard, mention_dechets, remise_globale_type, remise_globale_valeur) "
-        "SELECT app_entreprise_id(), dossier.id, :mode_creation, :client_id, :chantier_id, "
-        ":objet, :duree_validite_jours, :delai_intervention, :conditions_paiement, "
-        ":penalites_retard, :mention_dechets, :remise_globale_type, :remise_globale_valeur "
-        "FROM dossier RETURNING id"
+        "INSERT INTO devis (entreprise_id, dossier_id, mode_creation, demande_source_id, "
+        "client_id, chantier_id, objet, duree_validite_jours, delai_intervention, "
+        "conditions_paiement, penalites_retard, mention_dechets, remise_globale_type, "
+        "remise_globale_valeur) "
+        "SELECT app_entreprise_id(), dossier.id, :mode_creation, :demande_source_id, "
+        ":client_id, :chantier_id, :objet, :duree_validite_jours, :delai_intervention, "
+        ":conditions_paiement, :penalites_retard, :mention_dechets, :remise_globale_type, "
+        ":remise_globale_valeur FROM dossier RETURNING id"
     )
     valeurs = {
+        "demande_source_id": None,
         "client_id": None,
         "chantier_id": None,
         "objet": None,
@@ -245,13 +247,15 @@ async def inserer_ligne(s: AsyncSession, devis_id: UUID, champs: Mapping[str, An
     sql = text(
         "INSERT INTO ligne_devis (entreprise_id, devis_id, prestation_catalogue_id, ordre, "
         "designation, type_ligne, unite, quantite, prix_unitaire_ht, prix_a_renseigner, "
-        "taux_tva, remise_ligne_type, remise_ligne_valeur) "
+        "taux_tva, remise_ligne_type, remise_ligne_valeur, faible_confiance_ia) "
         "SELECT app_entreprise_id(), :devis_id, :prestation_catalogue_id, "
         "COALESCE(max(ordre), 0) + 1, :designation, :type_ligne, :unite, :quantite, "
         ":prix_unitaire_ht, :prix_a_renseigner, :taux_tva, :remise_ligne_type, "
-        ":remise_ligne_valeur FROM ligne_devis WHERE devis_id = :devis_id RETURNING id"
+        ":remise_ligne_valeur, :faible_confiance_ia "
+        "FROM ligne_devis WHERE devis_id = :devis_id RETURNING id"
     )
-    resultat: UUID = (await s.execute(sql, {**champs, "devis_id": devis_id})).scalar_one()
+    valeurs = {"faible_confiance_ia": False, **champs, "devis_id": devis_id}
+    resultat: UUID = (await s.execute(sql, valeurs)).scalar_one()
     return resultat
 
 

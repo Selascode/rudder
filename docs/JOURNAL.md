@@ -159,3 +159,11 @@
 - Vérifié dans Chromium à 390 px (API de la branche) : consentement donné, retiré après confirmation, dictée renvoyée vers E27.
 - Point relevé pour M2 : `trg_vocal_consentement` (MPD) ne vérifie pas `TRAITEMENT_VOCAL_IA`.
 - Décision : DEC-038.
+
+## 2026-12-03 — feat/m2-ia (étape 4b, M2 backend)
+- Arbitrages du porteur de projet : file par une fonction dédiée sous `app_user` (plutôt que `backoffice_user`) ; consentement à l'IA exigé pour le vocal et l'écrit ; notifications (US-11) et signalement (US-12) reportés.
+- Fait : migration `0008` (`reclamer_demande()`) appliquée sur la base Docker locale ; routes `/demandes` (dépôt idempotent, suivi, « Réessayer ») ; worker et simulateur ; contrats m1 (`consentement_ia_actif`), m3 (`contexte_extraction` sans prix, `rapprocher`) et m5 (`creer_brouillon_ia`, `devis_des_demandes`) ; service Docker `worker` (profil `ia`, `app_user` seul) ; `openapi.json` et types frontend régénérés.
+- Tests : 27 nouveaux tests pytest (385 au total) : parcours écrit et vocal jusqu'au brouillon A_VALIDER, idempotence (rejeu, envois simultanés, un seul objet S3), contenus refusés (415, 413, 422), consentement absent ou retiré, aucun prix venu de l'IA (prix cités, autre entreprise, référence ambiguë), erreurs puis « Réessayer », reprise après arrêt du worker, deux workers, isolation A/B, migration aller-retour, conteneur `worker` sans `auth_user`. 15 régressions volontaires détectées (dont rapprochement ignoré, consentement non revérifié, rétention 30 jours, garde de statut retirée).
+- Vérifié sur la pile Docker (API et worker) : saisie écrite et vocal jusqu'au brouillon aux prix du catalogue, rejeu 200, panne simulée puis « Réessayer ».
+- Audits `check-rls` et `devis-compliance` : conformes ; risque résiduel noté (l'API peut appeler `reclamer_demande()`, identifiants seulement).
+- Décision : DEC-039.

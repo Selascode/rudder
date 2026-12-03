@@ -128,6 +128,18 @@ async def tenant_transaction(
 
 
 @asynccontextmanager
+async def file_transaction() -> AsyncIterator[AsyncSession]:
+    """Transaction ``app_user`` SANS contexte tenant, réservée à la file du worker IA.
+
+    Fail-closed : la RLS n'y montre aucune ligne métier. Seule ``reclamer_demande()``
+    (migration 0008, DEC-039) y est appelée ; le traitement se fait ensuite dans
+    ``tenant_transaction`` avec l'entreprise de la demande.
+    """
+    async with get_sessionmaker(DbRole.APP)() as session, session.begin():
+        yield session
+
+
+@asynccontextmanager
 async def auth_transaction() -> AsyncIterator[AsyncSession]:
     """Transaction ``auth_user`` (aucun accès direct aux tables, fonctions dédiées)."""
     async with get_sessionmaker(DbRole.AUTH)() as session, session.begin():

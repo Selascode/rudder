@@ -293,6 +293,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/demandes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister Demandes
+         * @description 50 demandes les plus récentes de l'entreprise.
+         */
+        get: operations["lister_demandes_demandes_get"];
+        put?: never;
+        /**
+         * Deposer Demande
+         * @description 202 : demande créée, traitée par le worker. 200 : déjà reçue (rien n'est refait).
+         *     403 : consentement au traitement par l'IA absent ou retiré (création manuelle possible).
+         */
+        post: operations["deposer_demande_demandes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/demandes/{demande_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lire Demande */
+        get: operations["lire_demande_demandes__demande_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/demandes/{demande_id}/reessayer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reessayer Demande
+         * @description ERREUR -> ENVOYE (US-09). 409 si la demande n'est pas en erreur.
+         */
+        post: operations["reessayer_demande_demandes__demande_id__reessayer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/devis": {
         parameters: {
             query?: never;
@@ -755,6 +817,35 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Body_deposer_demande_demandes_post */
+        Body_deposer_demande_demandes_post: {
+            /**
+             * Duree Secondes
+             * @description Durée du message vocal
+             */
+            duree_secondes?: number | null;
+            /**
+             * Fichier
+             * @description Message vocal (WebM, MP4, Ogg, MP3, WAV ; 20 Mo)
+             */
+            fichier?: string | null;
+            /**
+             * Idempotency Key
+             * Format: uuid
+             * @description Clé générée par la PWA (US-10)
+             */
+            idempotency_key: string;
+            /**
+             * Texte
+             * @description Saisie écrite
+             */
+            texte?: string | null;
+            /**
+             * Type Source
+             * @enum {string}
+             */
+            type_source: "VOCAL" | "ECRIT";
+        };
         /** Body_importer_csv_catalogue_import_csv_post */
         Body_importer_csv_catalogue_import_csv_post: {
             /**
@@ -951,6 +1042,96 @@ export interface components {
             type_consentement: string;
             /** Version Document */
             version_document: string;
+        };
+        /**
+         * DemandeDetail
+         * @description Avec le texte source : transcription (vocal, effacée par la purge US-45) ou saisie.
+         */
+        DemandeDetail: {
+            /** Audio Disponible */
+            audio_disponible: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Devis Id */
+            devis_id: string | null;
+            /** Duree Secondes */
+            duree_secondes: number | null;
+            /** Erreur Message */
+            erreur_message: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Idempotency Key
+             * Format: uuid
+             */
+            idempotency_key: string;
+            /** Nb Tentatives */
+            nb_tentatives: number;
+            /**
+             * Statut
+             * @enum {string}
+             */
+            statut: "ATTENTE_ENVOI" | "ENVOYE" | "TRANSCRIPTION" | "EXTRACTION" | "PRET" | "ERREUR";
+            /** Texte */
+            texte: string | null;
+            /**
+             * Type Source
+             * @enum {string}
+             */
+            type_source: "VOCAL" | "ECRIT";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * DemandeOut
+         * @description Suivi d'une demande (US-09). `devis_id` : brouillon créé, une fois PRET.
+         */
+        DemandeOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Devis Id */
+            devis_id: string | null;
+            /** Erreur Message */
+            erreur_message: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Idempotency Key
+             * Format: uuid
+             */
+            idempotency_key: string;
+            /** Nb Tentatives */
+            nb_tentatives: number;
+            /**
+             * Statut
+             * @enum {string}
+             */
+            statut: "ATTENTE_ENVOI" | "ENVOYE" | "TRANSCRIPTION" | "EXTRACTION" | "PRET" | "ERREUR";
+            /**
+             * Type Source
+             * @enum {string}
+             */
+            type_source: "VOCAL" | "ECRIT";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /**
          * DevisCreate
@@ -2245,6 +2426,130 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    lister_demandes_demandes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemandeOut"][];
+                };
+            };
+        };
+    };
+    deposer_demande_demandes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_deposer_demande_demandes_post"];
+            };
+        };
+        responses: {
+            /** @description Déjà reçue sous cette clé */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemandeOut"];
+                };
+            };
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemandeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lire_demande_demandes__demande_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                demande_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemandeDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reessayer_demande_demandes__demande_id__reessayer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                demande_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemandeDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

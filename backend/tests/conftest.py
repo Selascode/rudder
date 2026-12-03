@@ -211,8 +211,14 @@ async def _purger_comptes(emails: list[str], entreprises: list[str]) -> None:
                 "devis",
                 "dossier_devis",
                 "compteur_numerotation",
+                # m2 (après les devis qui les citent), puis m4 et m3.
+                "signalement_ia",
+                "enregistrement_vocal",
+                "saisie_ecrite",
+                "demande_source",
                 "chantier",
                 "client",
+                "alias_prestation",
                 "prestation_catalogue",
                 "session_auth",
                 "jeton_authentification",
@@ -233,12 +239,16 @@ async def _purger_comptes(emails: list[str], entreprises: list[str]) -> None:
 
 
 def purger_s3(entreprise_ids: Iterable[object]) -> None:
-    """Objets S3 des entreprises de test : PDF des devis validés (m6) et logos (m1)."""
+    """Objets S3 des entreprises de test : PDF (m6), logos (m1) et audios (m2)."""
     s3 = storage.get_s3_client()
     bucket = storage.nom_bucket()
     reglages = get_settings()
     for entreprise_id in entreprise_ids:
-        for prefixe in (reglages.S3_PREFIX_PDFS, reglages.S3_PREFIX_MEDIAS):
+        for prefixe in (
+            reglages.S3_PREFIX_PDFS,
+            reglages.S3_PREFIX_MEDIAS,
+            reglages.S3_PREFIX_AUDIOS,
+        ):
             reponse = s3.list_objects_v2(Bucket=bucket, Prefix=f"{prefixe}{entreprise_id}/")
             for objet in reponse.get("Contents", []):
                 if "Key" in objet:

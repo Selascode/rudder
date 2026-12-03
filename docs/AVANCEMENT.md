@@ -2,7 +2,7 @@
 
 ## Étape en cours
 Étape 3 : M5 (devis) et M6 (documents) : 3a (PR #12), 3b (PR #13), 3c (PR #14) et 3d-1 (PR #15) fusionnées. 3d-2 (PR #16) fusionnée : étape 3 terminée.
-Étape 4 (M2), ordre arrêté par le porteur de projet le 2026-12-03 : 4a prérequis (retrait du consentement à la dictée, recherche insensible aux accents), 4b M2 backend, 4c M2 frontend (E08, hors-ligne), 4d purge M8 avant toute dictée réelle. Fournisseur IA : interface et simulateur local, vrai fournisseur branché dans une PR à part (clés et DPA à obtenir).
+Étape 4 (M2), 4b faite, 4c à suivre ; ordre arrêté par le porteur de projet le 2026-12-03 : 4a prérequis (retrait du consentement à la dictée, recherche insensible aux accents), 4b M2 backend, 4c M2 frontend (E08, hors-ligne), 4d purge M8 avant toute dictée réelle. Fournisseur IA : interface et simulateur local, vrai fournisseur branché dans une PR à part (clés et DPA à obtenir).
 
 ## Fait
 - [x] Étape 0 backend (PR #1 fusionnée) : docker-compose (PostgreSQL 16, MinIO + bucket `minio-init`, Mailpit, service `api` cloisonné), `init-roles.sh`, Alembic 0001 (MPD figé), un engine par rôle + `set_config(..., true)` fail-closed, `/health`, sondes S3/SMTP, ruff + mypy strict + pytest. Décisions DEC-001 à 003 et DEC-008 à 011.
@@ -27,21 +27,24 @@
 - [x] Étape 3d-1, backend M6 (`feat/m6-documents`) : PDF WeasyPrint figé sur S3 à la validation (rattrapé à la première demande, logo figé, mentions B2C / B2B / TVA / RGPD en dur, aucune ressource externe), aperçu HTML isolé pour E12, envoi par email (pièce jointe, Reply-To, information RGPD), par lien copié ou PDF partagé, échec SMTP tracé, lien public HMAC qui sert le PDF ; contrat m5 pour m6 ; migration `0006` (`consulter_lien_partage` réparée). 350 tests pytest (23 nouveaux), 13 régressions volontaires détectées. DEC-035, DEC-036.
 - [x] Étape 3d-2, frontend M6 (`feat/m6-front`) : E12 (aperçu isolé du PDF, « PDF complet »), E13 (email prérempli par `GET /devis/{id}/envoi`, information RGPD, « Copier le lien » et « Partager le PDF » avec confirmation, comptés comme envoi), « Aperçu et envoi » actif sur E10. 234 tests Vitest (19 nouveaux), 351 tests pytest ; parcours vérifié dans Chromium à 390 px et dans Mailpit. DEC-037.
 - [x] Étape 4a, prérequis de M2 (`feat/m1-retrait-consentement`) : retrait du consentement à la dictée (route et E29, RGPD art. 7.3) ; recherche des prestations, clients et devis insensible aux accents (migration `0007`, fonction `normaliser_recherche`). 358 tests pytest, 236 tests Vitest. DEC-038.
+- [x] Étape 4b, M2 backend (`feat/m2-ia`) : `POST /demandes` (vocal ou écrit, idempotent par `idempotency_key`, audio reconnu à son contenu et rangé sous `audios/{entreprise_id}/`, conservation 7 jours posée), `GET /demandes`, `GET /demandes/{id}`, `POST /demandes/{id}/reessayer` ; consentement à l'IA exigé (vocal et écrit) et revérifié au traitement ; file `reclamer_demande()` (migration `0008`) et worker (`python -m app.modules.m2_ia.worker`, service Docker `worker` du profil `ia`) ; simulateur déterministe ; brouillon A_VALIDER par le contrat m5, prix uniquement du catalogue (désignation ou alias). 385 tests pytest (27 nouveaux), 236 tests Vitest, 15 régressions volontaires détectées ; parcours vérifié sur la pile Docker. DEC-039.
 - [x] Documentation (`docs/specs-v1`) : docs 01, 03, 04 et 06 versionnés ; `docs/01` complété depuis le document source (DEC-025) : US-03, US-22, US-34 ajoutées, énoncés de US-21 et US-33 recopiés (US-33 : « Liste de mes devis »).
 - [x] US-44 : E12, E13 et D05 complétés (mention « Données personnelles » dans le PDF, encart « Information RGPD incluse » à l'envoi). Toutes les US V1 Must ont un écran, sauf US-45 (traitement automatique).
 
 ## Prochaine tâche
-1. PR de 4a après relecture ; appliquer la migration `0007` et reconstruire l'image `api`.
-2. 4b à 4d : M2 backend avec simulateur IA (vérifier `TRAITEMENT_VOCAL_IA` actif avant toute ingestion, DEC-038), M2 frontend, purge M8.
-3. Conditions propres à un devis (DEC-033) avant les pilotes : le PDF reprend aujourd'hui les valeurs du profil.
+1. PR de 4b après relecture ; appliquer la migration `0008` et reconstruire l'image `api`.
+2. 4c : M2 frontend (E08 dictée et saisie, file hors-ligne Dexie avec `idempotency_key`, suivi et « Réessayer ») sur `/demandes`.
+3. 4d : purge M8 (audios, transcriptions, sort des saisies écrites, objets `audios/` orphelins) avant toute dictée réelle ; puis fournisseur IA réel (clés, DPA) dans une PR à part.
+4. Conditions propres à un devis (DEC-033) avant les pilotes : le PDF reprend aujourd'hui les valeurs du profil.
 
 ## Prérequis notés (décision du porteur de projet)
-- **Consentement à la dictée vérifié par M2** (DEC-038) : le trigger `trg_vocal_consentement` du MPD ne contrôle que les CGU et la politique ; M2 doit refuser toute ingestion sans `TRAITEMENT_VOCAL_IA` actif.
+- **Reportés de 4b** (DEC-039, décision du porteur de projet) : notifications « Prêt » / « Erreur » (US-11) et signalement d'erreur IA (US-12, table `signalement_ia` prête) ; client détecté par l'IA (le brouillon arrive sans client).
+- **Worker Docker et tests** : le service `worker` (profil `ia`) dépile la même base que `pytest` ; l'arrêter avant les tests (`docker compose --profile ia stop worker`).
 - **Logos remplacés ou retirés** (DEC-034) : les objets S3 restent (devis validés) ; leur suppression doit accompagner la clôture du compte (`medias/{entreprise_id}/`), aujourd'hui sans purge S3.
 
 - **Liste des clients limitée à 200** (DEC-023) : la recherche est insensible aux accents (DEC-038) et paginée pour les prestations (DEC-029), pas encore pour les clients.
 - **Taille des requêtes au proxy** (DEC-028, DEC-034) : le fichier d'import et le logo sont reçus en entier avant le contrôle de leur taille (1 Mo, 2 Mo) ; limiter la taille du corps des requêtes en recette Scaleway.
-- **Migrations `0005` à `0007` à appliquer** sur toute base existante (`alembic upgrade head`) : sans elles, « Nouvelle version » (DEC-032), toute consultation d'un lien public (DEC-036) et toute recherche (DEC-038) échouent. Appliquées sur la base Docker locale.
+- **Migrations `0005` à `0008` à appliquer** sur toute base existante (`alembic upgrade head`) : sans elles, « Nouvelle version » (DEC-032), toute consultation d'un lien public (DEC-036), toute recherche (DEC-038) et le worker IA (DEC-039) échouent. Appliquées sur la base Docker locale.
 - **Image Docker `api` à reconstruire** : nouvelles dépendances `python-multipart`, `openpyxl`, `defusedxml`, `pillow` (3c), `weasyprint` et `jinja2` avec Pango / HarfBuzz (3d) (`docker compose up -d --build api`). Le service `api` exige désormais les variables S3 et `PUBLIC_LINK_TOKEN_PEPPER` dans `.env`. Ne jamais définir `OPENPYXL_DEFUSEDXML=False` : l'API refuse alors de démarrer.
 - **Type OpenAPI du prix en entrée** : `openapi.json` annonce `prix_unitaire_ht` en `number | string` (entrée de `PrixHT`), alors que l'API refuse les nombres. Le frontend envoie toujours du texte (testé) ; corriger le schéma exporté côté backend pour que les types générés l'imposent.
 - **Conditions par devis** (DEC-033) : durée de validité, délai d'intervention, conditions de paiement et pénalités propres à un devis ne sont pas encore modifiables à l'écran (valeurs du profil, reprises telles quelles dans le PDF) ; à ajouter avant les pilotes.
