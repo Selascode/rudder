@@ -168,13 +168,13 @@ describe('E10 bis 1a — Nouvelle fiche client', () => {
 })
 
 describe('E19 — Fiche client', () => {
-  it('montre coordonnées et chantiers réels ; itinéraire, photos, historique et devis en « Bientôt »', async () => {
+  it('montre coordonnées et chantiers réels ; itinéraire, photos et historique en « Bientôt »', async () => {
     simulerApi()
     rendreApplication('/clients/c1', connecte)
     expect(await screen.findByText('Particulier · client depuis nov. 2026')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Appeler' })).toHaveAttribute('href', 'tel:0612345678')
     expect(screen.getByRole('link', { name: 'E-mail' })).toHaveAttribute('href', 'mailto:jean.dupont@example.com')
-    for (const nom of ['Itinéraire', 'Photos et notes de chantier', 'Devis, factures et historique du client', 'Nouveau devis pour ce client']) {
+    for (const nom of ['Itinéraire', 'Photos et notes de chantier', 'Devis, factures et historique du client']) {
       expect(screen.getByRole('group', { name: `${nom} : Bientôt disponible` })).toHaveAttribute('aria-disabled', 'true')
     }
     expect(within(screen.getByRole('list', { name: 'Chantiers' })).getByRole('link')).toHaveTextContent('Code portail 4521')

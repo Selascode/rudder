@@ -24,8 +24,6 @@ export const BIENTOT = {
   'e05.acompte': { libelle: 'Demander un acompte', ecran: 'E05', activation: 'US-38 (V2, facture d’acompte)' },
   'e05.scan-rib': { libelle: 'Scanner un RIB', ecran: 'E05', activation: 'V2 (lecture du RIB par l’IA)' },
   'e08.capture-vocale': { libelle: 'Capture vocale', ecran: 'E08', activation: 'US-08 (M2)' },
-  'e28.creation-catalogue': { libelle: 'Créer depuis mon catalogue', ecran: 'E28', activation: 'US-16 (M5)' },
-  'e28.creer-devis': { libelle: 'Créer le devis', ecran: 'E28', activation: 'US-16 (M5)' },
   'e29.retrait-consentement': { libelle: 'Retirer mon consentement', ecran: 'E29', activation: 'Avant M2 (RGPD art. 7.3)' },
   'e29.export': { libelle: 'Exporter mes données', ecran: 'E29', activation: 'US-46' },
   'e29.suppression': { libelle: 'Supprimer mon compte', ecran: 'E29', activation: 'US-46' },
@@ -40,8 +38,16 @@ export const BIENTOT = {
   'e19.itineraire': { libelle: 'Itinéraire', ecran: 'E19', activation: 'Non planifié (service de cartographie externe)' },
   'e19.photos-notes': { libelle: 'Photos et notes de chantier', ecran: 'E19', activation: 'US-35' },
   'e19.historique': { libelle: 'Devis, factures et historique du client', ecran: 'E19', activation: 'US-34 avec M5 (devis), US-39 et US-41 (V2, factures), US-36 (V2, historique)' },
-  'e19.nouveau-devis': { libelle: 'Nouveau devis pour ce client', ecran: 'E19', activation: 'US-15 et US-16 (M5)' },
   'e10bis1a.photos': { libelle: 'Photos du chantier', ecran: 'E10 bis 1a', activation: 'US-35' },
+  // M5 — devis
+  'e10.oublis': { libelle: 'Oublis possibles', ecran: 'E10', activation: 'US-21 (V2, suggestions de l’IA)' },
+  'e10.apercu-envoi': { libelle: 'Aperçu et envoi', ecran: 'E10 (devis validé)', activation: 'US-32 (M6, tranche 3d)' },
+  'e11.acompte': { libelle: 'Acompte demandé', ecran: 'E11', activation: 'US-38 (V2, facture d’acompte)' },
+  'e15.acompte': { libelle: 'Acompte exigible', ecran: 'E15', activation: 'US-38 (V2, facture d’acompte)' },
+  'e15.planifier': { libelle: 'Planifier le chantier', ecran: 'E15', activation: 'Non planifié (aucune US, MAQUETTES)' },
+  'e15.copie-signee': { libelle: 'Envoyer la copie signée', ecran: 'E15', activation: 'US-38 (V2, signature électronique)' },
+  'e15bis.motif': { libelle: 'Motif indiqué par le client', ecran: 'E15 bis', activation: 'US-32 (M6, réponse depuis le lien public)' },
+  'd06.indicateurs': { libelle: 'Devis en cours et taux d’acceptation', ecran: 'D06', activation: 'Non planifié (aucune US)' },
 } as const satisfies Record<string, EntreeBientot>
 
 export type IdBientot = keyof typeof BIENTOT

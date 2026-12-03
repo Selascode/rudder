@@ -1,8 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { type ReactNode, useState } from 'react'
 import { type FieldErrors, type UseFormRegisterReturn, useForm } from 'react-hook-form'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { type EchecApi, erreursParChamp, messageErreur } from '../../api/erreurs'
+import { retourDemande } from '../../navigation'
 import { Alerte } from '../../ui/Alerte'
 import { BarreActions } from '../../ui/BarreActions'
 import { Bientot } from '../../ui/Bientot'
@@ -112,6 +113,8 @@ function Gabarit({ titre, retour, libelleEnvoi, enCours, children }: { titre: st
  */
 export function NouveauClient() {
   const navigate = useNavigate()
+  // Depuis un devis (E10 bis 1b) : retour au choix du client, fiche créée présélectionnée.
+  const retour = retourDemande(useLocation().state)
   const creer = useCreerClient()
   const [erreurGlobale, setErreurGlobale] = useState<string | null>(null)
   const formulaire = useForm<ValeursNouveauClient>({
@@ -125,7 +128,7 @@ export function NouveauClient() {
   const envoyer = (v: ValeursNouveauClient) => {
     setErreurGlobale(null)
     creer.mutate(corpsNouveauClient(v), {
-      onSuccess: (fiche) => navigate(`/clients/${fiche.id}`, { replace: true }),
+      onSuccess: (fiche) => (retour ? navigate(retour, { replace: true, state: { clientCree: fiche.id } }) : navigate(`/clients/${fiche.id}`, { replace: true })),
       onError: (echec) => setErreurGlobale(placer(echec, (champ, message) => setError(champ, { message }))),
     })
   }
@@ -150,6 +153,7 @@ export function NouveauClient() {
 
 function Modification({ fiche }: { fiche: FicheClient }) {
   const navigate = useNavigate()
+  const retour = retourDemande(useLocation().state) // ex. récapitulatif d'un devis (adresse manquante)
   const modifier = useModifierClient(fiche.id)
   const [erreurGlobale, setErreurGlobale] = useState<string | null>(null)
   const formulaire = useForm<ValeursClient>({
@@ -166,7 +170,7 @@ function Modification({ fiche }: { fiche: FicheClient }) {
   const envoyer = (v: ValeursClient) => {
     setErreurGlobale(null)
     modifier.mutate(corpsCoordonnees(v), {
-      onSuccess: () => navigate(`/clients/${fiche.id}`),
+      onSuccess: () => navigate(retour ?? `/clients/${fiche.id}`),
       onError: (echec) => setErreurGlobale(placer(echec, (champ, message) => formulaire.setError(champ, { message }))),
     })
   }

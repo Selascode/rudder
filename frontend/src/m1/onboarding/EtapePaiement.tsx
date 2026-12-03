@@ -1,8 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { z } from 'zod'
+import { retourDemande } from '../../navigation'
 import { Alerte } from '../../ui/Alerte'
 import { Badge } from '../../ui/Badge'
 import { Bientot } from '../../ui/Bientot'
@@ -29,6 +30,9 @@ const schema = z
     choixDelai: z.enum(['reception', '30', '60', 'autre']),
     joursPersonnalises: z.string(),
     iban_rib: z.string().refine(ibanValide, { error: 'IBAN invalide : vérifiez sa saisie.' }),
+    mediateur: z.string(),
+    penalites: z.string(),
+    dechets: z.string(),
   })
   .superRefine((v, ctx) => {
     if (v.regime_tva === 'ASSUJETTI') {
@@ -52,6 +56,9 @@ const tauxInitial = (taux: string | null): { choixTaux: ChoixTaux; tauxPersonnal
     : { choixTaux: 'autre', tauxPersonnalise: taux.replace('.', ',') }
 }
 
+/** Champ facultatif : vide = null (l'API refuse la chaîne vide et efface avec null). */
+const texteOuNull = (v: string): string | null => (v.trim() === '' ? null : v.trim())
+
 const ETAPE_DU_CHAMP: Record<string, string> = {
   nom_commercial: 'Identité', forme_juridique: 'Identité', siret: 'Identité', immatriculation_registre: 'Identité',
   adresse_siege: 'Identité', email_contact: 'Identité', telephone_contact: 'Identité',
@@ -60,6 +67,7 @@ const ETAPE_DU_CHAMP: Record<string, string> = {
 
 function Formulaire({ entreprise, idFormulaire }: { entreprise: Entreprise; idFormulaire: string }) {
   const navigate = useNavigate()
+  const retour = retourDemande(useLocation().state)
   const modifier = useModifierEntreprise()
   const [erreurGlobale, setErreurGlobale] = useState<string | null>(null)
   const delai = texteVersDelai(entreprise.conditions_paiement_defaut)
@@ -72,6 +80,9 @@ function Formulaire({ entreprise, idFormulaire }: { entreprise: Entreprise; idFo
       choixDelai: delai.choix,
       joursPersonnalises: delai.jours,
       iban_rib: entreprise.iban_rib ?? '',
+      mediateur: entreprise.mediateur_consommation ?? '',
+      penalites: entreprise.penalites_retard_defaut ?? '',
+      dechets: entreprise.mention_dechets_defaut ?? '',
     },
   })
   const v = watch()
@@ -88,10 +99,13 @@ function Formulaire({ entreprise, idFormulaire }: { entreprise: Entreprise; idFo
         numero_tva_intracom: assujetti ? sansEspaces(val.numero_tva_intracom).toUpperCase() : null,
         conditions_paiement_defaut: delaiVersTexte({ choix: val.choixDelai, jours: val.joursPersonnalises.trim() }),
         iban_rib: sansEspaces(val.iban_rib).toUpperCase(),
+        mediateur_consommation: texteOuNull(val.mediateur),
+        penalites_retard_defaut: texteOuNull(val.penalites),
+        mention_dechets_defaut: texteOuNull(val.dechets),
       },
       {
         onSuccess: (resultat) => {
-          if (resultat.profil_complet) return navigate('/accueil', { state: { profilComplet: true } })
+          if (resultat.profil_complet) return retour ? navigate(retour) : navigate('/accueil', { state: { profilComplet: true } })
           const etapes = [...new Set(Object.entries(champsRequis(resultat)).filter(([, ok]) => !ok).map(([c]) => ETAPE_DU_CHAMP[c] ?? 'Paiement'))]
           setErreurGlobale(`Profil encore incomplet : vérifiez l’étape ${etapes.join(' et ')}.`)
         },
@@ -164,6 +178,29 @@ function Formulaire({ entreprise, idFormulaire }: { entreprise: Entreprise; idFo
           erreur={e.iban_rib?.message}
           aide={ibanValide(v.iban_rib) ? <Badge ton="succes">Valide</Badge> : undefined}
           {...register('iban_rib')}
+        />
+      </Carte>
+      {/* Pas de maquette (DEC-033) : sans ces mentions, un devis ne peut pas être validé. */}
+      <Carte titre="Mentions légales des devis">
+        <ChampTexte
+          libelle="Médiateur de la consommation"
+          placeholder="Nom et site web du médiateur"
+          aide="Obligatoire pour valider un devis destiné à un particulier."
+          erreur={e.mediateur?.message}
+          {...register('mediateur')}
+        />
+        <ChampTexte
+          libelle="Pénalités de retard"
+          placeholder="Ex. 3 fois le taux d’intérêt légal"
+          aide="Obligatoire entre professionnels, avec l’indemnité forfaitaire de 40 € pour frais de recouvrement."
+          erreur={e.penalites?.message}
+          {...register('penalites')}
+        />
+        <ChampTexte
+          libelle="Gestion des déchets (facultatif)"
+          placeholder="Ex. évacuation en déchetterie agréée"
+          erreur={e.dechets?.message}
+          {...register('dechets')}
         />
       </Carte>
       {erreurGlobale && <Alerte ton="erreur">{erreurGlobale}</Alerte>}
