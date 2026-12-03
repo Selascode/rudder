@@ -138,3 +138,11 @@
 - Vérifié de bout en bout (API locale, MinIO et Mailpit) : validation et PDF en 0,2 s, envoi par email (« Studio Lemoine via Rudder », Reply-To de l'artisan, pièce jointe), lien public identique et non indexé ; image Docker construite et rendu dans le conteneur.
 - Corrigé pendant la vérification : séparateur de milliers invisible (espace fine), IBAN collé aux conditions de paiement, ventilation de TVA triée par taux décroissant.
 - Décisions : DEC-035, DEC-036.
+
+## 2026-12-03 — feat/m6-front (étape 3d-2, E12 / E13)
+- Arbitrage du porteur de projet : texte prérempli de E13 fourni par une route backend (`GET /devis/{id}/envoi`), plutôt que recomposé à l'écran.
+- Fait : backend : route de prérempli et règle `envoyable` partagée avec l'envoi, 1 test pytest (351 au total) ; image `api` reconstruite. Frontend : module `src/m6` (requêtes, partage, E12 aperçu isolé et « PDF complet », E13 email, lien copié, PDF partagé ou téléchargé, avec confirmation), bouton « Aperçu et envoi » de E10 actif, `e10.apercu-envoi` retiré du registre « Bientôt », icônes œil et lien, champ `ZoneTexte`.
+- Tests : 19 nouveaux tests Vitest (234 au total). Régressions volontaires détectées (11 sur 12) : scripts dans l'iframe, CSP du srcdoc, lien sans confirmation, partage annulé compté, copie supposée réussie, envoi d'un devis accepté, valeurs saisies ignorées, AbortError confondue, URL jamais libérée, partage avant PDF prêt, entrée « Bientôt » oubliée ; l'adresse non nettoyée survit (le champ email du navigateur retire déjà les espaces).
+- Vérifié dans Chromium à 390 px contre l'API Docker : E10 → E12 (aperçu, PDF complet) → E13 → lien créé, copié, consultable (200, PDF) → devis « Envoyé » → renvoi par email reçu dans Mailpit (Reply-To, pièce jointe, message modifié). Aucune largeur au-delà de 390 px.
+- Corrigé pendant la vérification : « Envoyer le devis » débordait de la barre ; vide sous l'aperçu (hauteur de la fenêtre au lieu du contenu) ; confirmation cachée sous la barre du bas (défilement et focus ajoutés) ; image `api` antérieure à la nouvelle route (404).
+- Décision : DEC-037.

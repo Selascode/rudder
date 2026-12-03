@@ -1,7 +1,7 @@
 # Avancement Rudder
 
 ## Étape en cours
-Étape 3 : M5 (devis) et M6 (documents) : 3a (PR #12), 3b (PR #13) et 3c (PR #14) fusionnées ; 3d M6 en 2 PR. La 3d-1 (backend) est faite sur `feat/m6-documents` ; **point d'arrêt** : relecture par le porteur de projet, puis push et PR, avant la 3d-2 (E12 / E13).
+Étape 3 : M5 (devis) et M6 (documents) : 3a (PR #12), 3b (PR #13), 3c (PR #14) et 3d-1 (PR #15) fusionnées. La 3d-2 (E12 / E13) est faite sur `feat/m6-front` ; **point d'arrêt** : relecture par le porteur de projet, puis push et PR.
 
 ## Fait
 - [x] Étape 0 backend (PR #1 fusionnée) : docker-compose (PostgreSQL 16, MinIO + bucket `minio-init`, Mailpit, service `api` cloisonné), `init-roles.sh`, Alembic 0001 (MPD figé), un engine par rôle + `set_config(..., true)` fail-closed, `/health`, sondes S3/SMTP, ruff + mypy strict + pytest. Décisions DEC-001 à 003 et DEC-008 à 011.
@@ -24,11 +24,12 @@
 - [x] Étape 3b, frontend M5 (`feat/m5-front`) : liste des devis (recherche, filtres, « Afficher plus »), E30 (création depuis le catalogue, ligne libre, ajout à un devis existant), E10 (révision, lecture seule une fois validé, menu ⋮), E10 bis client et chantier, E10 bis ligne (prix « À renseigner », TVA, remise, ajout au catalogue), E11 (totaux du serveur, remise globale, blocages reliés à leur correction, validation explicite), E15 / E15 bis (réponse du client, nouvelle version, clôture). Accès depuis l'accueil, E28, la dictée et E19 ; carte « Mentions légales des devis » dans E05 ; routes `catalogue/import` rétablies (écrans protégés déclarés une seule fois). 208 tests Vitest (51 nouveaux), 12 régressions volontaires détectées ; parcours complet vérifié dans Chromium à 390 px contre l'API du dépôt. DEC-033.
 - [x] Étape 3c, logo de l'entreprise (US-04, `feat/m1-logo`) : `PUT`, `GET` et `DELETE /entreprise/logo` (PNG ou JPEG reconnus au contenu, SVG refusé, 2 Mo, bombe de décompression refusée, réduction à 1200 px et réencodage sans métadonnées, stockage privé sous `medias/{entreprise_id}/logo/`, ancien objet conservé pour les devis validés) ; contrat m1 `logo_entreprise()` pour M6 ; carte « Ajouter votre logo » de E03 active (aperçu, « Remplacer », « Retirer »), `e03.logo` retiré du registre « Bientôt ». 327 tests pytest (18 nouveaux, sur MinIO), 215 tests Vitest (7 nouveaux), 17 régressions volontaires détectées ; parcours vérifié dans Chromium à 390 px. DEC-034.
 - [x] Étape 3d-1, backend M6 (`feat/m6-documents`) : PDF WeasyPrint figé sur S3 à la validation (rattrapé à la première demande, logo figé, mentions B2C / B2B / TVA / RGPD en dur, aucune ressource externe), aperçu HTML isolé pour E12, envoi par email (pièce jointe, Reply-To, information RGPD), par lien copié ou PDF partagé, échec SMTP tracé, lien public HMAC qui sert le PDF ; contrat m5 pour m6 ; migration `0006` (`consulter_lien_partage` réparée). 350 tests pytest (23 nouveaux), 13 régressions volontaires détectées. DEC-035, DEC-036.
+- [x] Étape 3d-2, frontend M6 (`feat/m6-front`) : E12 (aperçu isolé du PDF, « PDF complet »), E13 (email prérempli par `GET /devis/{id}/envoi`, information RGPD, « Copier le lien » et « Partager le PDF » avec confirmation, comptés comme envoi), « Aperçu et envoi » actif sur E10. 234 tests Vitest (19 nouveaux), 351 tests pytest ; parcours vérifié dans Chromium à 390 px et dans Mailpit. DEC-037.
 - [x] US-44 : E12, E13 et D05 complétés (mention « Données personnelles » dans le PDF, encart « Information RGPD incluse » à l'envoi). Toutes les US V1 Must ont un écran, sauf US-45 (traitement automatique).
 
 ## Prochaine tâche
-1. PR de `feat/m6-documents` (3d-1) après relecture ; appliquer la migration `0006` et reconstruire l'image `api`.
-2. 3d-2 frontend : E12 `/devis/:id/apercu` (aperçu isolé, « PDF complet »), E13 `/devis/:id/envoyer` (message prérempli, information RGPD, « Copier le lien » et « Partager le PDF » avec confirmation, email) ; retirer `e10.apercu-envoi` du registre « Bientôt ».
+1. PR de `feat/m6-front` (3d-2) après relecture ; reconstruire l'image `api` (route `GET /devis/{id}/envoi`).
+2. Conditions propres à un devis (DEC-033) avant les pilotes : le PDF reprend aujourd'hui les valeurs du profil.
 3. Branche `docs/` séparée : ajout des docs 01, 03, 04, 06 et des stories manquantes de `docs/01` (US-03, US-22, US-34 ; DEC-025), contenu à valider par le porteur de projet.
 
 ## Prérequis notés (décision du porteur de projet)
@@ -40,7 +41,7 @@
 - **Migrations `0005` et `0006` à appliquer** sur toute base existante (`alembic upgrade head`) : sans elles, « Nouvelle version » (DEC-032) et toute consultation d'un lien public (DEC-036) échouent. Appliquées sur la base Docker locale.
 - **Image Docker `api` à reconstruire** : nouvelles dépendances `python-multipart`, `openpyxl`, `defusedxml`, `pillow` (3c), `weasyprint` et `jinja2` avec Pango / HarfBuzz (3d) (`docker compose up -d --build api`). Le service `api` exige désormais les variables S3 et `PUBLIC_LINK_TOKEN_PEPPER` dans `.env`. Ne jamais définir `OPENPYXL_DEFUSEDXML=False` : l'API refuse alors de démarrer.
 - **Type OpenAPI du prix en entrée** : `openapi.json` annonce `prix_unitaire_ht` en `number | string` (entrée de `PrixHT`), alors que l'API refuse les nombres. Le frontend envoie toujours du texte (testé) ; corriger le schéma exporté côté backend pour que les types générés l'imposent.
-- **Conditions par devis** (DEC-033) : durée de validité, délai d'intervention, conditions de paiement et pénalités propres à un devis ne sont pas encore modifiables à l'écran (valeurs du profil) ; à ajouter avec M6, avant l'aperçu du PDF.
+- **Conditions par devis** (DEC-033) : durée de validité, délai d'intervention, conditions de paiement et pénalités propres à un devis ne sont pas encore modifiables à l'écran (valeurs du profil, reprises telles quelles dans le PDF) ; à ajouter avant les pilotes.
 - **Montants en texte dans `PATCH /entreprise`** (DEC-020, RG_03) : `capital_social` et `taux_tva_defaut` acceptent encore un nombre JSON ; à aligner sur le type `PrixHT` (refus des nombres) avec le frontend M1.
 
 ## Points bloquants / à trancher

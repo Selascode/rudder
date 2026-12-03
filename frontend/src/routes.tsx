@@ -29,6 +29,8 @@ import { LigneDevis } from './m5/pages/LigneDevis'
 import { ListeDevis } from './m5/pages/ListeDevis'
 import { Recapitulatif } from './m5/pages/Recapitulatif'
 import { RetourClient } from './m5/pages/RetourClient'
+import { ApercuDevis } from './m6/pages/ApercuDevis'
+import { EnvoiDevis } from './m6/pages/EnvoiDevis'
 import { Accueil } from './pages/Accueil'
 import {
   AccueilMarketing,
@@ -63,6 +65,8 @@ const ecransProteges: Array<{ path: string; element: ReactNode }> = [
   { path: 'devis/:id/lignes/:ligneId', element: <LigneDevis /> },
   { path: 'devis/:id/recapitulatif', element: <Recapitulatif /> },
   { path: 'devis/:id/retour', element: <RetourClient /> },
+  { path: 'devis/:id/apercu', element: <ApercuDevis /> },
+  { path: 'devis/:id/envoyer', element: <EnvoiDevis /> },
   { path: 'consentement-dictee', element: <ConsentementDictee /> },
   { path: 'consentement-dictee/refus', element: <DicteeRefusee /> },
   { path: 'confidentialite', element: <Confidentialite /> },

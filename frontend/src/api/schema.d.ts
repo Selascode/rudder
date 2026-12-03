@@ -330,6 +330,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/devis/{devis_id}/apercu": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Apercu Devis
+         * @description Aperçu E12 : HTML du même gabarit que le PDF, à afficher dans une iframe isolée.
+         */
+        get: operations["apercu_devis_devis__devis_id__apercu_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/devis/{devis_id}/archiver": {
         parameters: {
             query?: never;
@@ -375,6 +395,46 @@ export interface paths {
         put?: never;
         /** Dupliquer Devis */
         post: operations["dupliquer_devis_devis__devis_id__dupliquer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/devis/{devis_id}/envoi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Envoi Prerempli
+         * @description E13 : valeurs proposées avant l'envoi ; rien n'est envoyé ni tracé.
+         */
+        get: operations["envoi_prerempli_devis__devis_id__envoi_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/devis/{devis_id}/envoyer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Envoyer Devis
+         * @description Envoi décidé par l'artisan (RG_01, US-32) : lien public, trace, email, ENVOYE.
+         */
+        post: operations["envoyer_devis_devis__devis_id__envoyer_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -453,6 +513,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/devis/{devis_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pdf Devis
+         * @description PDF figé du devis validé (US-29), généré à la première demande s'il manque.
+         */
+        get: operations["pdf_devis_devis__devis_id__pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/devis/{devis_id}/refuser": {
         parameters: {
             query?: never;
@@ -498,7 +578,8 @@ export interface paths {
         put?: never;
         /**
          * Valider Devis
-         * @description Validation explicite par l'artisan (RG_01) : numéro sans trou, devis figé.
+         * @description Validation explicite par l'artisan (RG_01) : numéro sans trou, devis figé, puis PDF
+         *     figé (US-29). Un échec du PDF n'annule pas la validation : il sera produit à la demande.
          */
         post: operations["valider_devis_devis__devis_id__valider_post"];
         delete?: never;
@@ -628,6 +709,26 @@ export interface paths {
         head?: never;
         /** Modifier Prestation */
         patch: operations["modifier_prestation_prestations__prestation_id__patch"];
+        trace?: never;
+    };
+    "/public/devis/{jeton}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Devis Public
+         * @description Lien public du client final : PDF figé en lecture seule, ni index ni cache.
+         */
+        get: operations["devis_public_public_devis__jeton__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
 }
@@ -1146,6 +1247,55 @@ export interface components {
             taux_tva_defaut?: number | string | null;
             /** Telephone Contact */
             telephone_contact?: string | null;
+        };
+        /** EnvoiIn */
+        EnvoiIn: {
+            /**
+             * Canal
+             * @enum {string}
+             */
+            canal: "EMAIL" | "LIEN_PARTAGE" | "MANUEL";
+            /** Destinataire */
+            destinataire?: string | null;
+            /** Message */
+            message?: string | null;
+            /** Objet */
+            objet?: string | null;
+        };
+        /** EnvoiOut */
+        EnvoiOut: {
+            /**
+             * Canal
+             * @enum {string}
+             */
+            canal: "EMAIL" | "LIEN_PARTAGE" | "MANUEL";
+            /** Destinataire */
+            destinataire: string;
+            /** Lien */
+            lien: string;
+            /**
+             * Lien Expire Le
+             * Format: date-time
+             */
+            lien_expire_le: string;
+            /** Statut Devis */
+            statut_devis: string;
+        };
+        /**
+         * EnvoiPrerempli
+         * @description E13 : valeurs proposées à l'artisan, qu'il peut modifier avant d'envoyer.
+         */
+        EnvoiPrerempli: {
+            /** Destinataire */
+            destinataire: string | null;
+            /** Envoyable */
+            envoyable: boolean;
+            /** Message */
+            message: string;
+            /** Nom Fichier */
+            nom_fichier: string;
+            /** Objet */
+            objet: string;
         };
         /** ErreurImport */
         ErreurImport: {
@@ -2248,6 +2398,37 @@ export interface operations {
             };
         };
     };
+    apercu_devis_devis__devis_id__apercu_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                devis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Aperçu HTML (E12) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     archiver_devis_devis__devis_id__archiver_post: {
         parameters: {
             query?: never;
@@ -2342,6 +2523,79 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    envoi_prerempli_devis__devis_id__envoi_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                devis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnvoiPrerempli"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    envoyer_devis_devis__devis_id__envoyer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                devis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnvoiIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnvoiOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description L'email n'est pas parti (envoi tracé en échec) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -2498,6 +2752,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DevisDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pdf_devis_devis__devis_id__pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                devis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PDF du devis */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
                 };
             };
             /** @description Validation Error */
@@ -2881,6 +3166,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PrestationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    devis_public_public_devis__jeton__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jeton: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PDF du devis */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
                 };
             };
             /** @description Validation Error */

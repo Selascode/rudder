@@ -167,7 +167,7 @@ describe('E10 — révision du devis', () => {
     expect(DELETE).toHaveBeenCalledWith('/devis/{devis_id}', chemin('d1'))
   })
 
-  it('validé : lecture seule, nouvelle version, envoi en « Bientôt » (RG_05)', async () => {
+  it('validé : lecture seule, aperçu et envoi, nouvelle version (RG_05)', async () => {
     simulerApi({ devis: valide })
     POST.mockResolvedValue(reponseApi(201, devisDe({ id: 'd2', numero_version: 2 })) as never)
     const { routeur } = rendreApplication('/devis/d1', connecte)
@@ -175,7 +175,7 @@ describe('E10 — révision du devis', () => {
     expect(screen.queryByRole('link', { name: /Modifier la ligne/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Ajouter une ligne/ })).not.toBeInTheDocument()
     expect(screen.getByText('Validé · D-2026-001')).toBeInTheDocument()
-    expect(screen.getByRole('group', { name: 'Aperçu et envoi : Bientôt disponible' })).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByRole('button', { name: /Aperçu et envoi/ })).toBeEnabled()
     await userEvent.click(screen.getByRole('button', { name: /Nouvelle version/ }))
     await waitFor(() => expect(routeur.state.location.pathname).toBe('/devis/d2'))
     expect(POST).toHaveBeenCalledWith('/devis/{devis_id}/nouvelle-version', chemin('d1'))

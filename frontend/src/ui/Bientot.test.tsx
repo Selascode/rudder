@@ -40,8 +40,8 @@ describe('<Bientot>', () => {
   })
 
   it.each(['bloc', 'bouton', 'pastille'] as const)('forme « %s » : zone de 48 px minimum', (forme) => {
-    render(<Bientot id="e10.apercu-envoi" forme={forme} />)
-    const groupe = screen.getByRole('group', { name: 'Aperçu et envoi : Bientôt disponible' })
+    render(<Bientot id="e15.planifier" forme={forme} />)
+    const groupe = screen.getByRole('group', { name: 'Planifier le chantier : Bientôt disponible' })
     expect(groupe.className).toMatch(/\b(min-h-12|min-h-14|h-12|h-14)\b/)
   })
 })
