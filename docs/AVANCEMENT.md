@@ -1,7 +1,8 @@
 # Avancement Rudder
 
 ## Étape en cours
-Étape 3 : M5 (devis) et M6 (documents) : 3a (PR #12), 3b (PR #13), 3c (PR #14) et 3d-1 (PR #15) fusionnées. La 3d-2 (E12 / E13) est faite sur `feat/m6-front` ; **point d'arrêt** : relecture par le porteur de projet, puis push et PR.
+Étape 3 : M5 (devis) et M6 (documents) : 3a (PR #12), 3b (PR #13), 3c (PR #14) et 3d-1 (PR #15) fusionnées. 3d-2 (PR #16) fusionnée : étape 3 terminée.
+Étape 4 (M2), ordre arrêté par le porteur de projet le 2026-12-03 : 4a prérequis (retrait du consentement à la dictée, recherche insensible aux accents), 4b M2 backend, 4c M2 frontend (E08, hors-ligne), 4d purge M8 avant toute dictée réelle. Fournisseur IA : interface et simulateur local, vrai fournisseur branché dans une PR à part (clés et DPA à obtenir).
 
 ## Fait
 - [x] Étape 0 backend (PR #1 fusionnée) : docker-compose (PostgreSQL 16, MinIO + bucket `minio-init`, Mailpit, service `api` cloisonné), `init-roles.sh`, Alembic 0001 (MPD figé), un engine par rôle + `set_config(..., true)` fail-closed, `/health`, sondes S3/SMTP, ruff + mypy strict + pytest. Décisions DEC-001 à 003 et DEC-008 à 011.
@@ -25,12 +26,13 @@
 - [x] Étape 3c, logo de l'entreprise (US-04, `feat/m1-logo`) : `PUT`, `GET` et `DELETE /entreprise/logo` (PNG ou JPEG reconnus au contenu, SVG refusé, 2 Mo, bombe de décompression refusée, réduction à 1200 px et réencodage sans métadonnées, stockage privé sous `medias/{entreprise_id}/logo/`, ancien objet conservé pour les devis validés) ; contrat m1 `logo_entreprise()` pour M6 ; carte « Ajouter votre logo » de E03 active (aperçu, « Remplacer », « Retirer »), `e03.logo` retiré du registre « Bientôt ». 327 tests pytest (18 nouveaux, sur MinIO), 215 tests Vitest (7 nouveaux), 17 régressions volontaires détectées ; parcours vérifié dans Chromium à 390 px. DEC-034.
 - [x] Étape 3d-1, backend M6 (`feat/m6-documents`) : PDF WeasyPrint figé sur S3 à la validation (rattrapé à la première demande, logo figé, mentions B2C / B2B / TVA / RGPD en dur, aucune ressource externe), aperçu HTML isolé pour E12, envoi par email (pièce jointe, Reply-To, information RGPD), par lien copié ou PDF partagé, échec SMTP tracé, lien public HMAC qui sert le PDF ; contrat m5 pour m6 ; migration `0006` (`consulter_lien_partage` réparée). 350 tests pytest (23 nouveaux), 13 régressions volontaires détectées. DEC-035, DEC-036.
 - [x] Étape 3d-2, frontend M6 (`feat/m6-front`) : E12 (aperçu isolé du PDF, « PDF complet »), E13 (email prérempli par `GET /devis/{id}/envoi`, information RGPD, « Copier le lien » et « Partager le PDF » avec confirmation, comptés comme envoi), « Aperçu et envoi » actif sur E10. 234 tests Vitest (19 nouveaux), 351 tests pytest ; parcours vérifié dans Chromium à 390 px et dans Mailpit. DEC-037.
+- [x] Documentation (`docs/specs-v1`) : docs 01, 03, 04 et 06 versionnés ; `docs/01` complété depuis le document source (DEC-025) : US-03, US-22, US-34 ajoutées, énoncés de US-21 et US-33 recopiés (US-33 : « Liste de mes devis »).
 - [x] US-44 : E12, E13 et D05 complétés (mention « Données personnelles » dans le PDF, encart « Information RGPD incluse » à l'envoi). Toutes les US V1 Must ont un écran, sauf US-45 (traitement automatique).
 
 ## Prochaine tâche
-1. PR de `feat/m6-front` (3d-2) après relecture ; reconstruire l'image `api` (route `GET /devis/{id}/envoi`).
-2. Conditions propres à un devis (DEC-033) avant les pilotes : le PDF reprend aujourd'hui les valeurs du profil.
-3. Branche `docs/` séparée : ajout des docs 01, 03, 04, 06 et des stories manquantes de `docs/01` (US-03, US-22, US-34 ; DEC-025), contenu à valider par le porteur de projet.
+1. 4a : retrait du consentement `TRAITEMENT_VOCAL_IA` (route et E29) et recherche insensible aux accents (DEC-023).
+2. 4b à 4d : M2 backend avec simulateur IA, M2 frontend, purge M8.
+3. Conditions propres à un devis (DEC-033) avant les pilotes : le PDF reprend aujourd'hui les valeurs du profil.
 
 ## Prérequis notés (décision du porteur de projet)
 - **Retrait du consentement `TRAITEMENT_VOCAL_IA`** (RGPD art. 7.3) : obligatoire **avant M2 et avant les pilotes**. Aujourd'hui, E29 affiche « Retirer mon consentement » en « Bientôt » ; aucune route API n'existe.

@@ -146,3 +146,8 @@
 - Vérifié dans Chromium à 390 px contre l'API Docker : E10 → E12 (aperçu, PDF complet) → E13 → lien créé, copié, consultable (200, PDF) → devis « Envoyé » → renvoi par email reçu dans Mailpit (Reply-To, pièce jointe, message modifié). Aucune largeur au-delà de 390 px.
 - Corrigé pendant la vérification : « Envoyer le devis » débordait de la barre ; vide sous l'aperçu (hauteur de la fenêtre au lieu du contenu) ; confirmation cachée sous la barre du bas (défilement et focus ajoutés) ; image `api` antérieure à la nouvelle route (404).
 - Décision : DEC-037.
+
+## 2026-12-03 — docs/specs-v1 (documentation de référence)
+- Arbitrages du porteur de projet pour la suite : prérequis avant M2 (4a), puis M2 backend, M2 frontend et purge M8 ; simulateur IA local, fournisseur choisi plus tard ; cette PR de documentation en parallèle.
+- Fait : `docs/01`, `03`, `04` et `06` versionnés tels que fournis. `docs/01` complété depuis le document « Tal academy », qui fait foi (DEC-025) : US-03 (V2), US-22 (V2), US-34 (V1 Should) ajoutées ; énoncés de US-21 et US-33 recopiés à la place des renvois (US-33 s'intitule « Liste de mes devis » dans la source).
+- À valider par le porteur de projet : le contenu de ces stories. Écart connu non corrigé : `docs/03` annonce PostgreSQL 15+ (16 imposé par CLAUDE.md).
