@@ -81,6 +81,22 @@ export function useAccepterDictee() {
   })
 }
 
+/**
+ * POST /consentements/TRAITEMENT_VOCAL_IA/retrait (RGPD art. 7.3) : l'API renvoie la liste à
+ * jour, qui remplace le cache ; la porte de la dictée renvoie alors vers E27.
+ */
+export function useRetirerDictee() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async () => {
+      const { data, error } = await api.POST('/consentements/TRAITEMENT_VOCAL_IA/retrait')
+      if (!data) throw new Error(messageErreur(error, 'Le retrait n’a pas abouti. Réessayez.'))
+      return data
+    },
+    onSuccess: (liste) => queryClient.setQueryData<Consentement[]>(CLE_CONSENTEMENTS, liste),
+  })
+}
+
 /** Contrôles avant envoi (l'API refait les siens sur le contenu du fichier, DEC-034). */
 export const LOGO_TAILLE_MAX = 2 * 1024 * 1024
 const LOGO_TYPES = ['image/png', 'image/jpeg']
