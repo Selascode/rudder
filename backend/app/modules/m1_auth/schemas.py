@@ -144,8 +144,9 @@ class EntrepriseUpdate(_Requete):
     """Mise à jour partielle : seuls les champs fournis sont modifiés, `null` efface.
 
     Liste blanche alignée sur le `GRANT UPDATE (...) ON entreprise TO app_user` du MPD.
-    `logo_url` en est volontairement exclu tant que l'upload S3 (US-04) n'existe pas :
-    une URL libre serait un vecteur SSRF lors du rendu PDF (WeasyPrint, m6).
+    `logo_url` en est volontairement exclu : il ne se pose que via `PUT /entreprise/logo`
+    (clé S3 calculée par le serveur) ; une URL libre serait un vecteur SSRF lors du rendu
+    PDF (WeasyPrint, m6).
     """
 
     nom_commercial: Annotated[_Texte, StringConstraints(max_length=255)] | None = None

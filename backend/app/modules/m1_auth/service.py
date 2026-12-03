@@ -10,18 +10,21 @@ Les erreurs métier sont levées en ``HTTPException`` (messages génériques, sa
 d'information sur l'existence d'un compte).
 """
 
+import asyncio
 import logging
+import re
 from collections.abc import Mapping
+from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import HTTPException, status
 from sqlalchemy import RowMapping
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import get_settings
+from app.core.config import MissingSettingError, get_settings
 from app.core.database import TenantContext, auth_transaction, tenant_transaction
 from app.core.security import (
     DUMMY_PASSWORD_HASH,
@@ -32,6 +35,7 @@ from app.core.security import (
     sha256_hex,
     verify_password,
 )
+from app.core.storage import StorageError, deposer_objet, lire_objet
 from app.modules.m1_auth import repository as repo
 from app.modules.m1_auth.constants import (
     CGU_VERSION,
@@ -44,6 +48,12 @@ from app.modules.m1_auth.constants import (
     STATUT_CLOTURE,
     USER_AGENT_MAX_LENGTH,
     VERIFICATION_EMAIL_DUREE,
+)
+from app.modules.m1_auth.logo import (
+    LogoFormatRefuse,
+    LogoIllisible,
+    LogoTropLourd,
+    normaliser_logo,
 )
 from app.modules.m1_auth.schemas import (
     ConsentementCreate,
@@ -312,6 +322,83 @@ async def update_entreprise(
     if row is None:
         raise _http(status.HTTP_404_NOT_FOUND, "Entreprise introuvable")
     return EntrepriseOut.model_validate(row)
+
+
+# ---------------------------------------------------------------------------
+# Logo de l'entreprise (US-04, DEC-034)
+# ---------------------------------------------------------------------------
+
+_TYPES_LOGO = {"png": "image/png", "jpg": "image/jpeg"}
+_STOCKAGE_INDISPONIBLE = "Stockage des fichiers indisponible : réessayez dans un instant."
+
+
+@dataclass(frozen=True, slots=True)
+class Logo:
+    contenu: bytes
+    type_mime: str
+
+
+def prefixe_logo(entreprise_id: UUID) -> str:
+    """Dossier S3 des logos d'une entreprise : la clé dérive toujours du contexte tenant."""
+    return f"{get_settings().S3_PREFIX_MEDIAS}{entreprise_id}/logo/"
+
+
+async def lire_logo(entreprise_id: UUID, cle: str) -> Logo:
+    """Relit le logo ``cle`` ; refuse une clé hors du dossier de l'entreprise ``entreprise_id``
+    (défense en profondeur : la clé provient déjà d'une ligne lue sous RLS)."""
+    # Forme exacte d'une clé posée par `deposer_logo` : ni « .. », ni sous-dossier.
+    forme = re.escape(prefixe_logo(entreprise_id)) + r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}"
+    trouve = re.fullmatch(forme + r"\.(png|jpg)", cle)
+    if trouve is None:
+        raise ValueError("Clé de logo étrangère à l'entreprise")
+    return Logo(await lire_objet(cle), _TYPES_LOGO[trouve.group(1)])
+
+
+async def deposer_logo(s: AsyncSession, ctx: TenantContext, contenu: bytes) -> EntrepriseOut:
+    """Normalise, dépose sur S3 sous une clé neuve, puis pointe `logo_url` dessus. L'ancien
+    objet reste en place : un devis validé fige la clé de son logo (RG_05, DEC-034)."""
+    if ctx.role != ROLE_PROPRIETAIRE:
+        raise _http(status.HTTP_403_FORBIDDEN, "Réservé au propriétaire de l'entreprise")
+    try:
+        logo = await asyncio.to_thread(normaliser_logo, contenu)
+    except LogoTropLourd as exc:
+        raise _http(status.HTTP_413_CONTENT_TOO_LARGE, str(exc)) from None
+    except LogoFormatRefuse as exc:
+        raise _http(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, str(exc)) from None
+    except LogoIllisible as exc:
+        raise _http(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from None
+    cle = f"{prefixe_logo(ctx.entreprise_id)}{uuid4()}.{logo.extension}"
+    try:
+        await deposer_objet(cle, logo.contenu, logo.type_mime)
+    except (StorageError, MissingSettingError):
+        logger.exception("Dépôt du logo impossible")
+        raise _http(status.HTTP_503_SERVICE_UNAVAILABLE, _STOCKAGE_INDISPONIBLE) from None
+    row = await repo.definir_logo(s, ctx.entreprise_id, cle)
+    if row is None:
+        raise _http(status.HTTP_404_NOT_FOUND, "Entreprise introuvable")
+    return EntrepriseOut.model_validate(row)
+
+
+async def retirer_logo(s: AsyncSession, ctx: TenantContext) -> EntrepriseOut:
+    """Efface `logo_url` sans supprimer l'objet S3 (devis validés qui le citent, RG_05)."""
+    if ctx.role != ROLE_PROPRIETAIRE:
+        raise _http(status.HTTP_403_FORBIDDEN, "Réservé au propriétaire de l'entreprise")
+    row = await repo.definir_logo(s, ctx.entreprise_id, None)
+    if row is None:
+        raise _http(status.HTTP_404_NOT_FOUND, "Entreprise introuvable")
+    return EntrepriseOut.model_validate(row)
+
+
+async def logo_courant(s: AsyncSession, ctx: TenantContext) -> Logo:
+    entreprise = await repo.lire_entreprise(s, ctx.entreprise_id)
+    cle = entreprise["logo_url"] if entreprise else None
+    if not cle:
+        raise _http(status.HTTP_404_NOT_FOUND, "Aucun logo")
+    try:
+        return await lire_logo(ctx.entreprise_id, cle)
+    except (StorageError, MissingSettingError):
+        logger.exception("Lecture du logo impossible")
+        raise _http(status.HTTP_503_SERVICE_UNAVAILABLE, _STOCKAGE_INDISPONIBLE) from None
 
 
 # ---------------------------------------------------------------------------
