@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
-import { Badge, BadgeBientot } from '../../ui/Badge'
+import { Badge } from '../../ui/Badge'
+import { Bientot } from '../../ui/Bientot'
 import { Carte } from '../../ui/Carte'
 import { Chargement, EchecChargement } from '../../ui/Etats'
 import { Icone } from '../../ui/Icone'
@@ -59,17 +60,15 @@ export function Confidentialite() {
             droite={dictee ? <Badge ton="succes">Active</Badge> : consentements.data && <Link to="/consentement-dictee" className="flex h-12 items-center text-corps font-bold text-accent">Autoriser</Link>}
           />
           {dictee && (
-            <p className="flex items-center gap-2 pl-12 text-meta text-secondary">
-              Retirer mon consentement <BadgeBientot />
-            </p>
+            <Bientot id="e29.retrait-consentement" forme="texte" className="pl-12" />
           )}
           <LigneInfo
             icone="documentValide"
             titre="Documents acceptés"
             sousTitre={cgu && politique ? `CGU ${cgu.version_document} et confidentialité ${politique.version_document}` : '—'}
           />
-          <LigneInfo icone="export" titre="Exporter mes données" sousTitre="Clients, devis et catalogue" droite={<BadgeBientot />} />
-          <LigneInfo icone="corbeille" danger titre="Supprimer mon compte" sousTitre="Clôture et anonymisation" droite={<BadgeBientot />} />
+          <Bientot id="e29.export" icone="export" sousTitre="Clients, devis et catalogue" />
+          <Bientot id="e29.suppression" icone="corbeille" sousTitre="Clôture et anonymisation" />
         </Carte>
         <p className="text-meta text-secondary">Rudder · version 1.0</p>
       </main>

@@ -125,11 +125,13 @@ describe('E03 — Identité', () => {
     expect(entete).toHaveClass('bg-ink', 'text-on-ink')
   })
 
-  it('présente le logo comme « Bientôt » (upload S3 non disponible)', async () => {
+  it('présente le logo et le remplissage SIRENE comme « Bientôt » (aucun appel externe)', async () => {
     avecMoi(entrepriseVide())
     rendreApplication('/onboarding/entreprise', connecte)
-    expect(await screen.findByText('Ajouter votre logo')).toBeInTheDocument()
-    expect(screen.getAllByText('Bientôt').length).toBeGreaterThan(0)
+    expect(await screen.findByRole('group', { name: 'Ajouter votre logo : Bientôt disponible' })).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByRole('group', { name: 'Remplissage depuis le registre officiel : Bientôt disponible' })).toBeInTheDocument()
+    // Aucun statut inventé : pas de badge « Vérifié » sur le SIRET.
+    expect(screen.queryByText('Vérifié')).not.toBeInTheDocument()
   })
 })
 
@@ -139,7 +141,8 @@ describe('E04 — Assurance', () => {
     PATCH.mockResolvedValue(reponseApi(200, entrepriseVide({ soumis_decennale: false })) as never)
     const { routeur } = rendreApplication('/onboarding/assurance', connecte)
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Décennale' }))
-    expect(screen.getByRole('checkbox', { name: 'RC Pro' })).toBeDisabled()
+    expect(screen.queryByRole('checkbox', { name: 'RC Pro' })).not.toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'RC Pro, multirisque et autres couvertures : Bientôt disponible' })).toHaveAttribute('aria-disabled', 'true')
     await userEvent.click(screen.getByRole('button', { name: 'Continuer' }))
     await waitFor(() => expect(routeur.state.location.pathname).toBe('/onboarding/paiement'))
     expect(PATCH).toHaveBeenCalledWith('/entreprise', { body: { soumis_decennale: false } })
@@ -233,10 +236,12 @@ describe('E05 — Paiement et TVA', () => {
     expect(await screen.findByText('Profil encore incomplet : vérifiez l’étape Identité.')).toBeInTheDocument()
   })
 
-  it('présente l’acompte comme « Bientôt », interrupteur désactivé', async () => {
+  it('présente l’acompte et le scan de RIB comme « Bientôt », sans interrupteur actif', async () => {
     avecMoi(entrepriseVide())
     rendreApplication('/onboarding/paiement', connecte)
-    expect(await screen.findByRole('switch', { name: 'Demander un acompte' })).toBeDisabled()
+    expect(await screen.findByRole('group', { name: 'Demander un acompte : Bientôt disponible' })).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByRole('group', { name: 'Scanner un RIB : Bientôt disponible' })).toBeInTheDocument()
+    expect(screen.queryByRole('switch', { name: 'Demander un acompte' })).not.toBeInTheDocument()
   })
 })
 

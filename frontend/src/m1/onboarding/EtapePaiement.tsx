@@ -4,11 +4,11 @@ import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router'
 import { z } from 'zod'
 import { Alerte } from '../../ui/Alerte'
-import { Badge, BadgeBientot } from '../../ui/Badge'
+import { Badge } from '../../ui/Badge'
+import { Bientot } from '../../ui/Bientot'
 import { Bouton } from '../../ui/Bouton'
 import { Carte } from '../../ui/Carte'
 import { ChampTexte } from '../../ui/ChampTexte'
-import { Interrupteur } from '../../ui/Interrupteur'
 import { Pastilles } from '../../ui/Pastilles'
 import { type Entreprise, useModifierEntreprise } from '../requetes'
 import { type ChoixDelai, delaiVersTexte, texteVersDelai } from './delaiPaiement'
@@ -154,9 +154,9 @@ function Formulaire({ entreprise, idFormulaire }: { entreprise: Entreprise; idFo
             {...register('joursPersonnalises')}
           />
         )}
-        <Interrupteur libelle="Demander un acompte" description="Aucun acompte demandé" actif={false} desactive suffixe={<BadgeBientot />} />
+        <Bientot id="e05.acompte" sousTitre="Pourcentage demandé à la signature" />
       </Carte>
-      <Carte titre="Coordonnées bancaires">
+      <Carte titre="Coordonnées bancaires" action={<Bientot id="e05.scan-rib" forme="texte" />}>
         <ChampTexte
           libelle="IBAN"
           autoCapitalize="characters"

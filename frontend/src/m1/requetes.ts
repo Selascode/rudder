@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api/client'
 import type { components } from '../api/schema'
-import { messageErreur } from '../api/erreurs'
+import { type EchecApi, messageErreur } from '../api/erreurs'
 
 export const CLE_MOI = ['moi'] as const
 
@@ -20,10 +20,7 @@ export type MiseAJourEntreprise = components['schemas']['EntrepriseUpdate']
 export type Entreprise = components['schemas']['EntrepriseOut']
 
 /** Erreur de PATCH /entreprise : statut HTTP et corps (detail) pour l'affichage par champ. */
-export interface EchecApi {
-  statut: number
-  erreur: unknown
-}
+export type { EchecApi }
 
 /** PATCH /entreprise (mise à jour partielle) ; met à jour le cache de GET /me. */
 export function useModifierEntreprise() {

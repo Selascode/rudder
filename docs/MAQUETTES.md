@@ -86,6 +86,15 @@ Le tableau est trié par étape, puis par module. Les mentions *(V2)* désignent
 
 **Étapes du plan de tranches.** `docs/03_Architecture_et_Stack.md` ne place pas M7 (back-office) dans les tranches 0 à 4 : B01 à B03 sont donc notés « hors tranches ».
 
+## Écarts de l'implémentation, étape 2 (M3 et M4)
+
+Éléments hors périmètre affichés en « Bientôt » (DEC-026, registre `frontend/src/bientot.ts`) et écarts assumés (DEC-022, DEC-024, DEC-027) :
+- **E16** : imports Excel / CSV (US-23) et PDF (US-28, V2), catalogue type et regroupement par métier (US-26) en « Bientôt » ; aperçu des prestations avec lien vers E17.
+- **E17** : filtre par métier (US-26) et alias vocaux (US-27) en « Bientôt » ; pas de badge « Dictée » ; prix absent affiché « À renseigner ». Le formulaire de prestation n'a pas de maquette : il reprend les cartes de E10 bis 1a.
+- **E18** : pastille « Devis en cours » en « Bientôt », sans statut par client (M5) ; recherche sur le nom seulement.
+- **E10 bis 1a** : un seul champ « Nom et prénom » ou « Raison sociale » (DEC-022) ; photos en « Bientôt » (US-35) ; pas de badge « Dictée ».
+- **E19** : Appeler, Itinéraire (« Bientôt ») et E-mail sous l'en-tête et non dans le bandeau sombre ; photos et notes (US-35), onglets Devis / Factures / Historique et « Nouveau devis » en « Bientôt ». Le formulaire de chantier n'a pas de maquette.
+
 ## Frames listées à part (statut d'écran final incertain)
 
 | Frame | Lien | Nature probable |

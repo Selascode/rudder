@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router'
 import { z } from 'zod'
 import { Alerte } from '../../ui/Alerte'
-import { BadgeBientot } from '../../ui/Badge'
+import { Bientot } from '../../ui/Bientot'
 import { Bouton } from '../../ui/Bouton'
 import { Carte } from '../../ui/Carte'
 import { ChampSelection } from '../../ui/ChampSelection'
@@ -70,15 +70,7 @@ function Formulaire({ entreprise, idFormulaire }: { entreprise: Entreprise; idFo
 
   return (
     <form id={idFormulaire} noValidate onSubmit={handleSubmit(envoyer)} className="flex flex-col gap-4" aria-busy={modifier.isPending}>
-      <Carte>
-        <div className="flex min-h-12 items-center gap-4">
-          <span aria-hidden="true" className="flex size-14 shrink-0 items-center justify-center rounded-field border-[1.5px] border-dashed border-primary bg-primary-soft text-[26px] text-accent">+</span>
-          <div className="flex-1">
-            <p className="flex items-center gap-2 text-corps font-bold">Ajouter votre logo <BadgeBientot /></p>
-            <p className="text-meta text-secondary">PNG ou JPG, 2 Mo max · facultatif</p>
-          </div>
-        </div>
-      </Carte>
+      <Bientot id="e03.logo" icone="plus" sousTitre="PNG ou JPG, 2 Mo max · facultatif" />
       <Carte titre="Identité">
         <ChampTexte libelle="Nom commercial" autoComplete="organization" erreur={e.nom_commercial?.message} {...register('nom_commercial')} />
         <ChampSelection libelle="Forme juridique" options={FORMES} erreur={e.forme_juridique?.message} {...register('forme_juridique')} />
@@ -90,6 +82,9 @@ function Formulaire({ entreprise, idFormulaire }: { entreprise: Entreprise; idFo
         <ChampTexte libelle="Immatriculation (RCS ou RM)" placeholder="RCS Lyon 812 345 678" erreur={e.immatriculation_registre?.message} {...register('immatriculation_registre')} />
         <ChampTexte libelle="Adresse du siège" autoComplete="street-address" placeholder="Ex. 12 rue des Lilas, 69003 Lyon" erreur={e.adresse_siege?.message} {...register('adresse_siege')} />
       </Carte>
+      {/* Maquette : encart « Saisissez votre SIRET : nous complétons le reste » et badge
+          « Vérifié » ; aucun appel au registre en V1, donc aucun statut affiché. */}
+      <Bientot id="e03.sirene" icone="documentValide" sousTitre="Saisir le SIRET pour compléter le reste" />
       <Carte titre="Contact sur vos documents">
         <ChampTexte libelle="Email de contact" type="email" inputMode="email" autoComplete="email" erreur={e.email_contact?.message} {...register('email_contact')} />
         <ChampTexte libelle="Téléphone" type="tel" inputMode="tel" autoComplete="tel" erreur={e.telephone_contact?.message} {...register('telephone_contact')} />

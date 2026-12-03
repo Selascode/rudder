@@ -1,0 +1,197 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { type ReactNode, useState } from 'react'
+import { type FieldErrors, type UseFormRegisterReturn, useForm } from 'react-hook-form'
+import { Link, useNavigate, useParams } from 'react-router'
+import { type EchecApi, erreursParChamp, messageErreur } from '../../api/erreurs'
+import { Alerte } from '../../ui/Alerte'
+import { BarreActions } from '../../ui/BarreActions'
+import { Bientot } from '../../ui/Bientot'
+import { Bouton } from '../../ui/Bouton'
+import { Carte } from '../../ui/Carte'
+import { CaseACocher } from '../../ui/CaseACocher'
+import { ChampTexte } from '../../ui/ChampTexte'
+import { EnTeteEcran } from '../../ui/EnTeteEcran'
+import { Chargement, EchecChargement } from '../../ui/Etats'
+import { Pastilles } from '../../ui/Pastilles'
+import {
+  corpsCoordonnees,
+  corpsNouveauClient,
+  type FicheClient,
+  schemaClient,
+  schemaNouveauClient,
+  type TypeClient,
+  TYPES_CLIENT,
+  typeClientOuDefaut,
+  type ValeursClient,
+  type ValeursNouveauClient,
+} from '../clients'
+import { useClient, useCreerClient, useModifierClient } from '../requetes'
+
+const ID_FORMULAIRE = 'fiche-client'
+
+/** Champs de l'API → champs du formulaire, pour afficher un 422 sous le bon champ. */
+const CHAMP_FORMULAIRE: Record<string, keyof ValeursClient> = {
+  nom_ou_raison_sociale: 'nom',
+  type_client: 'type_client',
+  siret: 'siret',
+  email: 'email',
+  telephone: 'telephone',
+  adresse_facturation: 'adresse',
+}
+
+/** Répartit un échec d'API : 422 sous le champ concerné, sinon message global. */
+function placer(echec: EchecApi, poser: (champ: keyof ValeursClient, message: string) => void): string | null {
+  let place = false
+  for (const [champApi, message] of Object.entries(erreursParChamp(echec.erreur))) {
+    const champ = CHAMP_FORMULAIRE[champApi]
+    if (champ) {
+      poser(champ, message)
+      place = true
+    }
+  }
+  return place ? null : messageErreur(echec.erreur)
+}
+
+/** Coordonnées communes à la création et à la modification (E10 bis 1a). */
+function Coordonnees({ type, choisirType, champ, erreurs }: {
+  type: TypeClient
+  choisirType: (type: TypeClient) => void
+  champ: (nom: keyof ValeursClient) => UseFormRegisterReturn
+  erreurs: FieldErrors<ValeursClient>
+}) {
+  const pro = type === 'PRO'
+  return (
+    <Carte>
+      <Pastilles<TypeClient>
+        libelle="Type de client"
+        colonnes={2}
+        options={[
+          { valeur: 'PARTICULIER', libelle: TYPES_CLIENT.PARTICULIER },
+          { valeur: 'PRO', libelle: TYPES_CLIENT.PRO },
+        ]}
+        valeurs={[type]}
+        onChange={([choix]) => choix && choisirType(choix)}
+      />
+      {/* D4 : un seul champ de nom (colonne nom_ou_raison_sociale du MPD). */}
+      <ChampTexte
+        libelle={pro ? 'Raison sociale' : 'Nom et prénom'}
+        placeholder={pro ? 'Ex. Bâti-Rhône SARL' : 'DUPONT Jean'}
+        autoComplete={pro ? 'organization' : 'name'}
+        erreur={erreurs.nom?.message}
+        {...champ('nom')}
+      />
+      {pro && <ChampTexte libelle="SIRET (facultatif)" inputMode="numeric" placeholder="812 345 678 00019" erreur={erreurs.siret?.message} {...champ('siret')} />}
+      <ChampTexte libelle="E-mail" type="email" inputMode="email" autoComplete="email" erreur={erreurs.email?.message} {...champ('email')} />
+      <ChampTexte libelle="Téléphone" type="tel" inputMode="tel" autoComplete="tel" erreur={erreurs.telephone?.message} {...champ('telephone')} />
+      <ChampTexte libelle="Adresse" autoComplete="street-address" placeholder="Ex. 12 rue des Lilas, 69003 Lyon" erreur={erreurs.adresse?.message} {...champ('adresse')} />
+    </Carte>
+  )
+}
+
+function Gabarit({ titre, retour, libelleEnvoi, enCours, children }: { titre: string; retour: string; libelleEnvoi: string; enCours: boolean; children: ReactNode }) {
+  return (
+    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg">
+      <EnTeteEcran titre={titre} retour={retour} />
+      <main className="flex flex-col gap-4 px-6 pt-5 pb-36">{children}</main>
+      <BarreActions>
+        <Link to={retour} className="flex h-14 items-center justify-center rounded-cta border-[1.5px] border-text bg-surface px-6 text-[17px] font-bold">
+          Annuler
+        </Link>
+        <Bouton type="submit" form={ID_FORMULAIRE} enCours={enCours} className="flex-1">
+          {libelleEnvoi}
+        </Bouton>
+      </BarreActions>
+    </div>
+  )
+}
+
+/**
+ * E10 bis 1a — Nouvelle fiche client (US-15, US-34) : coordonnées et premier chantier
+ * facultatif, créés ensemble. « Le chantier est à cette adresse » (D5) crée le chantier
+ * « Adresse du client ». Photos : « Bientôt » (US-35) ; pas de badge « Dictée » (aucune dictée).
+ */
+export function NouveauClient() {
+  const navigate = useNavigate()
+  const creer = useCreerClient()
+  const [erreurGlobale, setErreurGlobale] = useState<string | null>(null)
+  const formulaire = useForm<ValeursNouveauClient>({
+    resolver: zodResolver(schemaNouveauClient),
+    defaultValues: { type_client: 'PARTICULIER', nom: '', siret: '', email: '', telephone: '', adresse: '', chantier_a_adresse_client: true, chantier_libelle: '', chantier_adresse: '' },
+  })
+  const { register, handleSubmit, watch, setValue, setError, formState } = formulaire
+  const aAdresseClient = watch('chantier_a_adresse_client')
+  const e = formState.errors
+
+  const envoyer = (v: ValeursNouveauClient) => {
+    setErreurGlobale(null)
+    creer.mutate(corpsNouveauClient(v), {
+      onSuccess: (fiche) => navigate(`/clients/${fiche.id}`, { replace: true }),
+      onError: (echec) => setErreurGlobale(placer(echec, (champ, message) => setError(champ, { message }))),
+    })
+  }
+
+  return (
+    <Gabarit titre="Nouvelle fiche client" retour="/clients" libelleEnvoi="Créer la fiche" enCours={creer.isPending}>
+      <form id={ID_FORMULAIRE} noValidate onSubmit={handleSubmit(envoyer)} aria-busy={creer.isPending} className="flex flex-col gap-4">
+        <Coordonnees type={watch('type_client')} choisirType={(t) => setValue('type_client', t)} champ={(nom) => register(nom)} erreurs={e} />
+        <CaseACocher {...register('chantier_a_adresse_client')}>Le chantier est à cette adresse</CaseACocher>
+        {!aAdresseClient && (
+          <Carte titre="Chantier (facultatif)">
+            <ChampTexte libelle="Nom du chantier" placeholder="Ex. Salle de bain" erreur={e.chantier_libelle?.message} {...register('chantier_libelle')} />
+            <ChampTexte libelle="Adresse du chantier" placeholder="Ex. 3 chemin des Vignes, 69400 Villefranche" erreur={e.chantier_adresse?.message} {...register('chantier_adresse')} />
+          </Carte>
+        )}
+        <Bientot id="e10bis1a.photos" icone="appareilPhoto" sousTitre="Facultatif" />
+        {erreurGlobale && <Alerte ton="erreur">{erreurGlobale}</Alerte>}
+      </form>
+    </Gabarit>
+  )
+}
+
+function Modification({ fiche }: { fiche: FicheClient }) {
+  const navigate = useNavigate()
+  const modifier = useModifierClient(fiche.id)
+  const [erreurGlobale, setErreurGlobale] = useState<string | null>(null)
+  const formulaire = useForm<ValeursClient>({
+    resolver: zodResolver(schemaClient),
+    defaultValues: {
+      type_client: typeClientOuDefaut(fiche.type_client),
+      nom: fiche.nom_ou_raison_sociale,
+      siret: fiche.siret ?? '',
+      email: fiche.email ?? '',
+      telephone: fiche.telephone ?? '',
+      adresse: fiche.adresse_facturation ?? '',
+    },
+  })
+  const envoyer = (v: ValeursClient) => {
+    setErreurGlobale(null)
+    modifier.mutate(corpsCoordonnees(v), {
+      onSuccess: () => navigate(`/clients/${fiche.id}`),
+      onError: (echec) => setErreurGlobale(placer(echec, (champ, message) => formulaire.setError(champ, { message }))),
+    })
+  }
+  return (
+    <form id={ID_FORMULAIRE} noValidate onSubmit={formulaire.handleSubmit(envoyer)} aria-busy={modifier.isPending} className="flex flex-col gap-4">
+      <Coordonnees
+        type={formulaire.watch('type_client')}
+        choisirType={(t) => formulaire.setValue('type_client', t)}
+        champ={(nom) => formulaire.register(nom)}
+        erreurs={formulaire.formState.errors}
+      />
+      {erreurGlobale && <Alerte ton="erreur">{erreurGlobale}</Alerte>}
+    </form>
+  )
+}
+
+/** Modification des coordonnées d'un client (D10 : pas de désactivation dans l'interface). */
+export function ModifierClient() {
+  const { id = '' } = useParams()
+  const fiche = useClient(id)
+  return (
+    <Gabarit titre="Modifier le client" retour={`/clients/${id}`} libelleEnvoi="Enregistrer" enCours={false}>
+      {fiche.isPending && <Chargement libelle="Chargement de la fiche…" />}
+      {fiche.isError && <EchecChargement message={fiche.error.message} onReessayer={() => void fiche.refetch()} />}
+      {fiche.data && <Modification key={fiche.data.id} fiche={fiche.data} />}
+    </Gabarit>
+  )
+}

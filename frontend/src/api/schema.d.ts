@@ -140,6 +140,79 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/chantiers/{chantier_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Modifier Chantier */
+        patch: operations["modifier_chantier_chantiers__chantier_id__patch"];
+        trace?: never;
+    };
+    "/clients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister Clients
+         * @description Clients de l'entreprise, triés par nom (200 au plus).
+         */
+        get: operations["lister_clients_clients_get"];
+        put?: never;
+        /** Creer Client */
+        post: operations["creer_client_clients_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clients/{client_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lire Client */
+        get: operations["lire_client_clients__client_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Modifier Client */
+        patch: operations["modifier_client_clients__client_id__patch"];
+        trace?: never;
+    };
+    "/clients/{client_id}/chantiers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ajouter Chantier */
+        post: operations["ajouter_chantier_clients__client_id__chantiers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/consentements": {
         parameters: {
             query?: never;
@@ -213,10 +286,201 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/prestations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister Prestations
+         * @description Prestations de l'entreprise, triées par désignation (200 au plus).
+         */
+        get: operations["lister_prestations_prestations_get"];
+        put?: never;
+        /** Creer Prestation */
+        post: operations["creer_prestation_prestations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/prestations/{prestation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lire Prestation */
+        get: operations["lire_prestation_prestations__prestation_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Modifier Prestation */
+        patch: operations["modifier_prestation_prestations__prestation_id__patch"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ChantierCreate */
+        ChantierCreate: {
+            /** Adresse Chantier */
+            adresse_chantier: string;
+            /** Libelle */
+            libelle: string;
+            /** Notes Acces */
+            notes_acces?: string | null;
+        };
+        /** ChantierOut */
+        ChantierOut: {
+            /** Actif */
+            actif: boolean;
+            /** Adresse Chantier */
+            adresse_chantier: string;
+            /**
+             * Client Id
+             * Format: uuid
+             */
+            client_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Libelle */
+            libelle: string;
+            /** Notes Acces */
+            notes_acces: string | null;
+        };
+        /**
+         * ChantierUpdate
+         * @description Mise à jour partielle ; `actif: false` désactive (pas de DELETE pour app_user).
+         */
+        ChantierUpdate: {
+            /** Actif */
+            actif?: boolean | null;
+            /** Adresse Chantier */
+            adresse_chantier?: string | null;
+            /** Libelle */
+            libelle?: string | null;
+            /** Notes Acces */
+            notes_acces?: string | null;
+        };
+        /**
+         * ClientCreate
+         * @description Création d'un client, avec en option son premier chantier (créés ensemble ou pas du
+         *     tout). Un seul champ de nom : « Nom et prénom » ou « Raison sociale » (DEC-022).
+         */
+        ClientCreate: {
+            /** Adresse Facturation */
+            adresse_facturation?: string | null;
+            chantier?: components["schemas"]["ChantierCreate"] | null;
+            /** Email */
+            email?: string | null;
+            /** Nom Ou Raison Sociale */
+            nom_ou_raison_sociale: string;
+            /** Siret */
+            siret?: string | null;
+            /** Telephone */
+            telephone?: string | null;
+            /**
+             * Type Client
+             * @enum {string}
+             */
+            type_client: "PARTICULIER" | "PRO";
+        };
+        /**
+         * ClientDetail
+         * @description Fiche client (E19 réduite) : coordonnées et chantiers ACTIFS.
+         */
+        ClientDetail: {
+            /** Actif */
+            actif: boolean;
+            /** Adresse Facturation */
+            adresse_facturation: string | null;
+            /** Chantiers */
+            chantiers: components["schemas"]["ChantierOut"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Email */
+            email: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nom Ou Raison Sociale */
+            nom_ou_raison_sociale: string;
+            /** Siret */
+            siret: string | null;
+            /** Telephone */
+            telephone: string | null;
+            /** Type Client */
+            type_client: string;
+        };
+        /** ClientOut */
+        ClientOut: {
+            /** Actif */
+            actif: boolean;
+            /** Adresse Facturation */
+            adresse_facturation: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Email */
+            email: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nom Ou Raison Sociale */
+            nom_ou_raison_sociale: string;
+            /** Siret */
+            siret: string | null;
+            /** Telephone */
+            telephone: string | null;
+            /** Type Client */
+            type_client: string;
+        };
+        /**
+         * ClientUpdate
+         * @description Mise à jour partielle. La cohérence SIRET / type, qui dépend aussi de l'état en base,
+         *     est garantie par `ck_client_siret` (violation renvoyée en 422).
+         */
+        ClientUpdate: {
+            /** Actif */
+            actif?: boolean | null;
+            /** Adresse Facturation */
+            adresse_facturation?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Nom Ou Raison Sociale */
+            nom_ou_raison_sociale?: string | null;
+            /** Siret */
+            siret?: string | null;
+            /** Telephone */
+            telephone?: string | null;
+            /** Type Client */
+            type_client?: ("PARTICULIER" | "PRO") | null;
+        };
         /** ConsentementCreate */
         ConsentementCreate: {
             /**
@@ -404,6 +668,65 @@ export interface components {
         MessageResponse: {
             /** Message */
             message: string;
+        };
+        /** PrestationCreate */
+        PrestationCreate: {
+            /** Designation */
+            designation: string;
+            /** Prix Unitaire Ht */
+            prix_unitaire_ht?: (number | string) | null;
+            /**
+             * Type Ligne
+             * @enum {string}
+             */
+            type_ligne: "MAIN_OEUVRE" | "FOURNITURE" | "FORFAIT";
+            /**
+             * Unite
+             * @enum {string}
+             */
+            unite: "HEURE" | "JOUR" | "UNITE" | "FORFAIT" | "LOT" | "M" | "ML" | "M2" | "M3" | "KG";
+        };
+        /** PrestationOut */
+        PrestationOut: {
+            /** Actif */
+            actif: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Designation */
+            designation: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Prix A Confirmer */
+            prix_a_confirmer: boolean;
+            /** Prix Unitaire Ht */
+            prix_unitaire_ht: string | null;
+            /** Type Ligne */
+            type_ligne: string;
+            /** Unite */
+            unite: string;
+        };
+        /**
+         * PrestationUpdate
+         * @description Mise à jour partielle : seuls les champs fournis changent. `actif: false` désactive
+         *     (US-24 : pas de suppression, le MPD retire DELETE à app_user).
+         */
+        PrestationUpdate: {
+            /** Actif */
+            actif?: boolean | null;
+            /** Designation */
+            designation?: string | null;
+            /** Prix Unitaire Ht */
+            prix_unitaire_ht?: (number | string) | null;
+            /** Type Ligne */
+            type_ligne?: ("MAIN_OEUVRE" | "FOURNITURE" | "FORFAIT") | null;
+            /** Unite */
+            unite?: ("HEURE" | "JOUR" | "UNITE" | "FORFAIT" | "LOT" | "M" | "ML" | "M2" | "M3" | "KG") | null;
         };
         /** RegisterRequest */
         RegisterRequest: {
@@ -760,6 +1083,209 @@ export interface operations {
             };
         };
     };
+    modifier_chantier_chantiers__chantier_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chantier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChantierUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChantierOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lister_clients_clients_get: {
+        parameters: {
+            query?: {
+                /** @description Contient (casse ignorée) */
+                q?: string | null;
+                type_client?: ("PARTICULIER" | "PRO") | null;
+                inclure_inactifs?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    creer_client_clients_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lire_client_clients__client_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    modifier_client_clients__client_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ajouter_chantier_clients__client_id__chantiers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChantierCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChantierOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_consentements_consentements_get: {
         parameters: {
             query?: never;
@@ -882,6 +1408,138 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeOut"];
+                };
+            };
+        };
+    };
+    lister_prestations_prestations_get: {
+        parameters: {
+            query?: {
+                /** @description Contient (casse ignorée) */
+                q?: string | null;
+                inclure_inactives?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrestationOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    creer_prestation_prestations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrestationCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrestationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lire_prestation_prestations__prestation_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                prestation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrestationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    modifier_prestation_prestations__prestation_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                prestation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrestationUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrestationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
