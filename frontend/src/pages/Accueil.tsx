@@ -1,8 +1,10 @@
+import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { useSession } from '../auth/contexte'
 import { pourcentageProfil } from '../m1/onboarding/progression'
 import { dateFr } from '../m1/onboarding/validation'
 import { useMoi } from '../m1/requetes'
+import { useCaptures } from '../m2/file'
 import { Alerte } from '../ui/Alerte'
 import { Bouton } from '../ui/Bouton'
 import { Icone } from '../ui/Icone'
@@ -58,9 +60,36 @@ export function Accueil() {
       <Link to="/confidentialite" className="flex h-12 items-center text-corps font-bold text-accent">
         Confidentialité et données
       </Link>
-      <Bouton variante="secondaire" onClick={() => void deconnecter()}>
-        Se déconnecter
-      </Bouton>
+      <Deconnexion onDeconnecter={() => void deconnecter()} />
     </main>
+  )
+}
+
+/**
+ * Déconnexion (DEC-040) : les dictées encore sur le téléphone sont effacées ; l'artisan en
+ * est averti avant.
+ */
+function Deconnexion({ onDeconnecter }: { onDeconnecter: () => void }) {
+  const [confirmer, setConfirmer] = useState(false)
+  const nonEnvoyees = useCaptures()?.length ?? 0
+  if (confirmer && nonEnvoyees > 0) {
+    return (
+      <div className="flex flex-col gap-3">
+        <Alerte ton="alerte">
+          {nonEnvoyees > 1 ? `${nonEnvoyees} dictées n’ont pas été envoyées : elles seront effacées de ce téléphone.` : 'Une dictée n’a pas été envoyée : elle sera effacée de ce téléphone.'}
+        </Alerte>
+        <Bouton variante="secondaire" onClick={onDeconnecter}>
+          Se déconnecter quand même
+        </Bouton>
+        <Bouton variante="secondaire" onClick={() => setConfirmer(false)}>
+          Annuler
+        </Bouton>
+      </div>
+    )
+  }
+  return (
+    <Bouton variante="secondaire" onClick={() => (nonEnvoyees > 0 ? setConfirmer(true) : onDeconnecter())}>
+      Se déconnecter
+    </Bouton>
   )
 }

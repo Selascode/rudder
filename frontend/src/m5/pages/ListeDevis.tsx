@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { nombreEnTexte } from '../../listes'
+import { BandeauDictees } from '../../m2/suivi'
 import { formaterEuros } from '../../montants'
 import { Bientot } from '../../ui/Bientot'
 import { Bouton } from '../../ui/Bouton'
@@ -52,6 +53,7 @@ export function ListeDevis() {
         sousTitre={affiches === undefined ? '…' : nombreEnTexte(affiches.length, 'devis', 'devis', liste.hasNextPage)}
       />
       <main className="flex flex-col gap-4 px-6 py-5">
+        <BandeauDictees />
         <ChampRecherche libelle="Rechercher un devis" placeholder="Rechercher un client, un devis…" value={recherche} onChange={(e) => setRecherche(e.target.value)} />
         <div role="group" aria-label="Filtres" className="-mx-6 flex gap-2 overflow-x-auto px-6 pb-1">
           {FILTRES.map((f) => (

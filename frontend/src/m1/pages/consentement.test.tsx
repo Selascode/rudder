@@ -35,7 +35,7 @@ describe('Accueil — « Nouveau devis »', () => {
     GET.mockImplementation(getParChemin({ '/me': moi, '/consentements': [...signature, consentement('TRAITEMENT_VOCAL_IA')] }) as never)
     const { routeur } = rendreApplication('/accueil', connecte)
     await userEvent.click(await screen.findByRole('button', { name: 'Nouveau devis' }))
-    expect(await screen.findByRole('heading', { name: 'Dictée vocale' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Capture vocale' })).toBeInTheDocument()
     expect(routeur.state.location.pathname).toBe('/devis/nouveau')
     expect(screen.queryByRole('heading', { name: 'Avant votre première dictée' })).not.toBeInTheDocument()
   })
@@ -55,7 +55,7 @@ describe('E27 — Consentement avant la première dictée', () => {
     expect(accepter).toBeDisabled()
     await userEvent.click(screen.getByRole('checkbox'))
     await userEvent.click(accepter)
-    expect(await screen.findByRole('heading', { name: 'Dictée vocale' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Capture vocale' })).toBeInTheDocument()
     expect(routeur.state.location.pathname).toBe('/devis/nouveau')
     expect(POST).toHaveBeenCalledWith('/consentements', {
       body: { type_consentement: 'TRAITEMENT_VOCAL_IA', version_document: VERSION_TRAITEMENT_VOCAL },
@@ -94,7 +94,7 @@ describe('E27 — Consentement avant la première dictée', () => {
   it('renvoie vers la dictée quand le consentement est déjà actif', async () => {
     GET.mockImplementation(getParChemin({ '/consentements': [...signature, consentement('TRAITEMENT_VOCAL_IA')] }) as never)
     const { routeur } = rendreApplication('/consentement-dictee', connecte)
-    expect(await screen.findByRole('heading', { name: 'Dictée vocale' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Capture vocale' })).toBeInTheDocument()
     expect(routeur.state.location.pathname).toBe('/devis/nouveau')
   })
 })

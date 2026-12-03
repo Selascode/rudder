@@ -21,7 +21,7 @@ TypeSource = Literal["VOCAL", "ECRIT"]
 StatutDemande = Literal["ATTENTE_ENVOI", "ENVOYE", "TRANSCRIPTION", "EXTRACTION", "PRET", "ERREUR"]
 
 # Saisie écrite (US-08.1) : de quoi dicter un devis, pas un roman.
-TEXTE_MAX_CARACTERES = 5000
+TEXTE_MAX_CARACTERES = 2000  # compteur « / 2 000 » de E09
 TexteSaisi = Annotated[TexteNonVide, StringConstraints(max_length=TEXTE_MAX_CARACTERES)]
 
 

@@ -39,6 +39,8 @@ import {
   PageTarifs,
 } from './pages/marketing'
 import { NouveauDevis } from './pages/NouveauDevis'
+import { Dictees } from './m2/pages/Dictees'
+import { SuiviDictee } from './m2/pages/SuiviDictee'
 import { PageErreur } from './pages/PageErreur'
 
 /** Routes publiques du site vitrine Rudder. */
@@ -58,6 +60,8 @@ const ecransProteges: Array<{ path: string; element: ReactNode }> = [
   { path: 'devis', element: <ListeDevis /> },
   { path: 'devis/nouveau', element: <NouveauDevis /> },
   { path: 'devis/catalogue', element: <ChoixPrestations /> },
+  { path: 'devis/dictees', element: <Dictees /> },
+  { path: 'devis/dictees/:id', element: <SuiviDictee /> },
   { path: 'devis/:id', element: <EditionDevis /> },
   { path: 'devis/:id/client', element: <ClientDevis /> },
   { path: 'devis/:id/catalogue', element: <ChoixPrestations /> },

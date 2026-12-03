@@ -245,7 +245,7 @@ async def test_contenus_refuses(client: AsyncClient, compte: Compte) -> None:
     assert (await _vocal(client, compte, duree=0)).status_code == 422
     assert (await _vocal(client, compte, duree=audio.DUREE_MAX_SECONDES + 1)).status_code == 422
     assert (await _ecrit(client, compte, "   ")).status_code == 422
-    assert (await _ecrit(client, compte, "x" * 5001)).status_code == 422
+    assert (await _ecrit(client, compte, "x" * 2001)).status_code == 422
     melange = await client.post(
         "/demandes",
         data={"idempotency_key": str(uuid4()), "type_source": "ECRIT", "texte": "3 prises"},
@@ -260,6 +260,7 @@ async def test_contenus_refuses(client: AsyncClient, compte: Compte) -> None:
     )
     assert objets["KeyCount"] == 0
     assert (await client.post("/demandes", data={})).status_code == 401
+    assert (await _ecrit(client, compte, "x" * 2000)).status_code == 202  # limite incluse
 
 
 # ---------------------------------------------------------------------------
