@@ -151,7 +151,8 @@ export interface paths {
         put?: never;
         /**
          * Importer Csv
-         * @description Import de prestations (US-23, doc 04 flux 7) : création ou mise à jour par désignation,
+         * @description Import de prestations (US-23, doc 04 flux 7), depuis un .xlsx ou un CSV (chemin
+         *     « import-csv » du doc 04 conservé) : création ou mise à jour par désignation,
          *     rapport des lignes refusées.
          */
         post: operations["importer_csv_catalogue_import_csv_post"];
@@ -374,7 +375,7 @@ export interface components {
         Body_importer_csv_catalogue_import_csv_post: {
             /**
              * Fichier
-             * @description CSV de prestations, 1 Mo au plus
+             * @description Classeur .xlsx ou CSV de prestations, 1 Mo au plus
              */
             fichier: string;
         };

@@ -1,7 +1,7 @@
 # Avancement Rudder
 
 ## Étape en cours
-Étape 2 : M3 (catalogue) et M4 (clients). Version minimale fusionnée (PR #8 et #9). Import CSV du catalogue (US-23) fait sur `feat/m3-import-csv` (non poussé) ; **point d'arrêt** : relecture par le porteur de projet avant le push et la PR.
+Étape 2 : M3 (catalogue) et M4 (clients). Version minimale fusionnée (PR #8 et #9). Import du catalogue, Excel et CSV (US-23), fait sur `feat/m3-import-csv`, branche poussée ; **point d'arrêt** : ouverture de la PR et relecture par le porteur de projet.
 
 ## Fait
 - [x] Étape 0 backend (PR #1 fusionnée) : docker-compose (PostgreSQL 16, MinIO + bucket `minio-init`, Mailpit, service `api` cloisonné), `init-roles.sh`, Alembic 0001 (MPD figé), un engine par rôle + `set_config(..., true)` fail-closed, `/health`, sondes S3/SMTP, ruff + mypy strict + pytest. Décisions DEC-001 à 003 et DEC-008 à 011.
@@ -19,11 +19,11 @@
 - [x] Commit 8 frontend (`feat/m1-front-entreprise-champs`) : types régénérés ; code APE (E03, normalisé comme l'API) et « Valable jusqu'au » (E04, sélecteur de date natif) ; alerte d'attestation expirée sur E04 et sur l'accueil, sans blocage. Correctif : le bandeau bleu nuit manquait à l'en-tête d'onboarding (texte blanc sur fond clair). 72 tests Vitest ; parcours vérifiés dans Chromium contre l'API du dépôt.
 - [x] Étape 2 backend M3/M4 (`feat/m3-m4-backend`) : `/prestations` (liste, recherche, création, lecture, modification, désactivation), `/clients` (liste, recherche, filtre par type, création avec chantier facultatif, fiche avec chantiers actifs, modification), `POST /clients/{id}/chantiers`, `PATCH /chantiers/{id}`. Aucune route DELETE. Prix en texte, `prix_a_confirmer` calculé. Contrats en lecture seule pour m5 (`m3_catalogue/contrat.py`, `m4_clients/contrat.py`) : dataclasses immuables, éléments actifs seulement. Aucune migration. 211 tests verts (71 nouveaux), quatre régressions volontaires détectées. DEC-019 à DEC-025.
 - [x] Étape 2 frontend M3/M4 (`feat/m3-m4-frontend`) : composant unique `Bientot` et registre `frontend/src/bientot.ts` (DEC-026), éléments M1 masqués ou désactivés passés en « Bientôt » ; E16 (imports et catalogue type en « Bientôt »), E17, formulaire de prestation (création, modification, désactivation, réactivation) ; E18, E10 bis 1a (premier chantier facultatif), E19 réduite, formulaire de chantier ; liens depuis l'accueil. 143 tests Vitest (71 nouveaux), deux régressions volontaires détectées ; parcours vérifiés dans Chromium à 390 px contre l'API du dépôt. DEC-027.
-- [x] Import CSV du catalogue (US-23, `feat/m3-import-csv`) : `GET /catalogue/modele-csv`, `POST /catalogue/import-csv` (CSV d'Excel en Windows-1252 ou UTF-8, « ; » ou « , », libellés français, mise à jour par désignation, prix vide qui conserve le prix existant, rapport des lignes refusées) ; pagination (`decalage`) et filtre `actif` sur `GET /prestations`. Écran d'import, « Modèle » et « Rapport d'erreurs » sur E16 (rapport gardé sur l'appareil), « Afficher plus » sur E17. 249 tests pytest, 156 tests Vitest. DEC-028, DEC-029.
+- [x] Import du catalogue (US-23, `feat/m3-import-csv`) : `GET /catalogue/modele-csv`, `POST /catalogue/import-csv` (classeur `.xlsx`, ou CSV en Windows-1252 ou UTF-8, « ; » ou « , », libellés français, mise à jour par désignation, prix vide qui conserve le prix existant, rapport des lignes refusées) ; pagination (`decalage`) et filtre `actif` sur `GET /prestations`. Écran d'import, « Modèle » et « Rapport d'erreurs » sur E16 (rapport gardé sur l'appareil), « Afficher plus » sur E17. 254 tests pytest, 157 tests Vitest. DEC-028, DEC-029.
 - [x] US-44 : E12, E13 et D05 complétés (mention « Données personnelles » dans le PDF, encart « Information RGPD incluse » à l'envoi). Toutes les US V1 Must ont un écran, sauf US-45 (traitement automatique).
 
 ## Prochaine tâche
-1. Relecture de `feat/m3-import-csv` par le porteur de projet, puis push et PR. À l'intégration de la vitrine : ajouter la route `catalogue/import` aux écrans montés sous `/app`.
+1. PR de `feat/m3-import-csv` à ouvrir, relecture par le porteur de projet. À l'intégration de la vitrine : ajouter la route `catalogue/import` aux écrans montés sous `/app`.
 2. Étape 3 : M5 (devis) et M6 (documents). Prérequis notés ci-dessous (logo avant M6).
 3. Branche `docs/` séparée : ajout des docs 01, 03, 04, 06 et des stories manquantes de `docs/01` (US-03, US-22, US-34 ; DEC-025), contenu à valider par le porteur de projet.
 
@@ -33,6 +33,7 @@
 
 - **Recherche insensible aux accents** (DEC-023) : prérequis de M2 (recherche d'une prestation ou d'un client par la voix). La pagination est faite pour les prestations (DEC-029) ; la liste des clients reste limitée à 200.
 - **Taille des requêtes au proxy** (DEC-028) : le fichier d'import est reçu en entier avant le contrôle des 1 Mo ; limiter la taille du corps des requêtes en recette Scaleway.
+- **Image Docker `api` à reconstruire** : nouvelles dépendances `python-multipart`, `openpyxl` et `defusedxml` (`docker compose up -d --build api`). Ne jamais définir `OPENPYXL_DEFUSEDXML=False` : l'API refuse alors de démarrer.
 - **Type OpenAPI du prix en entrée** : `openapi.json` annonce `prix_unitaire_ht` en `number | string` (entrée de `PrixHT`), alors que l'API refuse les nombres. Le frontend envoie toujours du texte (testé) ; corriger le schéma exporté côté backend pour que les types générés l'imposent.
 - **Montants en texte dans `PATCH /entreprise`** (DEC-020, RG_03) : `capital_social` et `taux_tva_defaut` acceptent encore un nombre JSON ; à aligner sur le type `PrixHT` (refus des nombres) avec le frontend M1.
 

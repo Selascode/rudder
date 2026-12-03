@@ -70,8 +70,8 @@ export function rapportCsv(rapport: RapportImport): string {
   return '\uFEFF' + lignes.map((l) => l.map(celluleCsv).join(';')).join('\r\n') + '\r\n'
 }
 
-/** « tarifs.csv » → « tarifs-erreurs.csv ». */
-export const nomRapport = (fichier: string) => `${fichier.replace(/\.csv$/i, '')}-erreurs.csv`
+/** « tarifs.xlsx » ou « tarifs.csv » → « tarifs-erreurs.csv » (le rapport est toujours un CSV). */
+export const nomRapport = (fichier: string) => `${fichier.replace(/\.(csv|xlsx)$/i, '')}-erreurs.csv`
 
 /** Téléchargement d'un fichier produit dans le navigateur (lien temporaire). */
 export function telecharger(nom: string, contenu: Blob): void {

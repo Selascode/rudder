@@ -90,7 +90,8 @@ function Resultat({ rapport }: { rapport: RapportImport }) {
 }
 
 /**
- * Import CSV du catalogue (US-23, doc 04 flux 7) ; écran non maquetté, ouvert depuis E16.
+ * Import du catalogue depuis un fichier Excel (.xlsx) ou CSV (US-23, doc 04 flux 7, DEC-028) ;
+ * écran non maquetté, ouvert depuis E16.
  * Les lignes valides sont importées, les autres listées ; le rapport du dernier import est
  * gardé sur l'appareil (DEC-029) pour le lien « Rapport d'erreurs » de E16.
  */
@@ -119,7 +120,7 @@ export function ImportCatalogue() {
 
   return (
     <div className="mx-auto min-h-dvh max-w-[480px] bg-bg">
-      <EnTeteEcran titre="Importer un fichier CSV" retour="/catalogue" sousTitre="Excel, LibreOffice ou Google Sheets" />
+      <EnTeteEcran titre="Importer des tarifs" retour="/catalogue" sousTitre="Fichier Excel (.xlsx) ou CSV" />
       <main className="flex flex-col gap-4 px-6 pt-5 pb-36">
         {importer.isError && <Alerte ton="erreur">{messageErreur(importer.error.erreur, 'L’import a échoué. Réessayez.')}</Alerte>}
         {rapport && <Resultat rapport={rapport} />}
@@ -132,7 +133,7 @@ export function ImportCatalogue() {
             <li><span className="font-bold">Prix HT :</span> « 45,50 » ; vide s’il est encore à renseigner</li>
           </ul>
           <p className="text-meta text-secondary">
-            Une prestation déjà présente (même désignation) est mise à jour ; un prix vide ne remplace jamais un prix existant. Depuis Excel : « Enregistrer sous », « CSV (séparateur : point-virgule) ». 1 Mo et 2 000 lignes au plus.
+            Une prestation déjà présente (même désignation) est mise à jour ; un prix vide ne remplace jamais un prix existant. Excel : seule la première feuille est lue, en-tête en ligne 1. 1 Mo et 2 000 lignes au plus.
           </p>
           <LiensImport rapport={entrepriseId ? lireRapport(entrepriseId) : null} />
         </Carte>
@@ -143,7 +144,7 @@ export function ImportCatalogue() {
               key={cleChamp}
               id="fichier-csv"
               type="file"
-              accept=".csv,text/csv"
+              accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
               className="peer sr-only"
               onChange={(e) => {
                 setFichier(e.target.files?.[0] ?? null)
@@ -156,7 +157,7 @@ export function ImportCatalogue() {
               className="flex min-h-14 cursor-pointer items-center gap-3 rounded-field border-[1.5px] border-dashed border-border-control bg-bg px-4 py-2 peer-focus-visible:outline-2 peer-focus-visible:outline-border-focus"
             >
               <Icone nom="tableur" className="size-6 shrink-0 text-accent" />
-              <span className="min-w-0 flex-1 text-corps font-bold break-words">{fichier ? fichier.name : 'Choisir un fichier CSV'}</span>
+              <span className="min-w-0 flex-1 text-corps font-bold break-words">{fichier ? fichier.name : 'Choisir un fichier Excel ou CSV'}</span>
             </label>
           </Carte>
         </form>

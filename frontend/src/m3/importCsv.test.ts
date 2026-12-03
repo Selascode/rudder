@@ -29,6 +29,7 @@ describe('rapport d’erreurs (CSV)', () => {
 
   it('nomme le rapport d’après le fichier importé', () => {
     expect(nomRapport('tarifs.CSV')).toBe('tarifs-erreurs.csv')
+    expect(nomRapport('tarifs.xlsx')).toBe('tarifs-erreurs.csv')
     expect(nomRapport('tarifs 2027')).toBe('tarifs 2027-erreurs.csv')
   })
 })

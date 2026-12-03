@@ -68,7 +68,7 @@ afterEach(() => vi.restoreAllMocks())
 const fichier = (nom = 'tarifs.csv') => new File(['designation;type_ligne;unite;prix_unitaire_ht\r\n'], nom, { type: 'text/csv' })
 
 async function importer(nom = 'tarifs.csv') {
-  await userEvent.upload(await screen.findByLabelText('Choisir un fichier CSV'), fichier(nom))
+  await userEvent.upload(await screen.findByLabelText('Choisir un fichier Excel ou CSV'), fichier(nom))
   await userEvent.click(screen.getByRole('button', { name: 'Importer' }))
 }
 
@@ -78,7 +78,7 @@ describe('import CSV (US-23)', () => {
     const { routeur } = rendreApplication('/catalogue', connecte)
     await userEvent.click(await screen.findByRole('link', { name: 'Importer un fichier Excel / CSV' }))
     expect(routeur.state.location.pathname).toBe('/catalogue/import')
-    expect(await screen.findByRole('heading', { name: 'Importer un fichier CSV' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Importer des tarifs' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Importer' })).toBeDisabled()
     expect(screen.getByText('Main-d’œuvre, Fourniture, Forfait')).toBeInTheDocument()
   })
@@ -138,12 +138,22 @@ describe('import CSV (US-23)', () => {
     expect(screen.getByText('(aucune ligne refusée au dernier import)', { exact: false })).toBeInTheDocument()
   })
 
+  it('accepte les classeurs Excel et nomme leur rapport en .csv', async () => {
+    simulerApi()
+    POST.mockResolvedValue(reponseApi(200, { nb_importees: 0, nb_mises_a_jour: 0, erreurs: [{ numero_ligne: 2, motif_rejet: 'Désignation vide' }] }) as never)
+    rendreApplication('/catalogue/import', connecte)
+    expect(await screen.findByLabelText('Choisir un fichier Excel ou CSV')).toHaveAttribute('accept', expect.stringContaining('.xlsx'))
+    await importer('tarifs.xlsx')
+    await userEvent.click(await screen.findByRole('button', { name: 'Télécharger le rapport' }))
+    expect(telechargements.map((t) => t.nom)).toEqual(['tarifs-erreurs.csv'])
+  })
+
   it('affiche le motif d’un fichier refusé en entier, sans rien garder', async () => {
     simulerApi()
-    POST.mockResolvedValue(reponseApi(422, { detail: 'Fichier Excel (.xlsx) : dans Excel, « Enregistrer sous »…' }) as never)
+    POST.mockResolvedValue(reponseApi(422, { detail: 'Ancien format Excel (.xls) : enregistrez le fichier en .xlsx ou en CSV.' }) as never)
     rendreApplication('/catalogue/import', connecte)
-    await importer('tarifs.xlsx')
-    expect(await screen.findByRole('alert')).toHaveTextContent('Fichier Excel (.xlsx)')
+    await importer('tarifs.xls')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ancien format Excel (.xls)')
     expect(lireRapport('e1')).toBeNull()
   })
 

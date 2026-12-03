@@ -89,7 +89,7 @@ Le tableau est trié par étape, puis par module. Les mentions *(V2)* désignent
 ## Écarts de l'implémentation, étape 2 (M3 et M4)
 
 Éléments hors périmètre affichés en « Bientôt » (DEC-026, registre `frontend/src/bientot.ts`) et écarts assumés (DEC-022, DEC-024, DEC-027) :
-- **E16** : import Excel / CSV actif (US-23, DEC-028) avec « Modèle » et « Rapport d'erreurs » (inactif sans import ou sans ligne refusée) ; import PDF (US-28, V2), catalogue type et regroupement par métier (US-26) en « Bientôt » ; aperçu des prestations avec lien vers E17. L'écran d'import n'a pas de maquette : format attendu, choix du fichier, résultat et lignes refusées.
+- **E16** : import Excel (.xlsx) / CSV actif (US-23, DEC-028) avec « Modèle » et « Rapport d'erreurs » (inactif sans import ou sans ligne refusée) ; import PDF (US-28, V2), catalogue type et regroupement par métier (US-26) en « Bientôt » ; aperçu des prestations avec lien vers E17. L'écran d'import n'a pas de maquette : format attendu, choix du fichier, résultat et lignes refusées.
 - **E17 (pagination)** : « Afficher plus » au-delà de 200 prestations (DEC-029), non maquetté.
 - **E17** : filtre par métier (US-26) et alias vocaux (US-27) en « Bientôt » ; pas de badge « Dictée » ; prix absent affiché « À renseigner ». Le formulaire de prestation n'a pas de maquette : il reprend les cartes de E10 bis 1a.
 - **E18** : pastille « Devis en cours » en « Bientôt », sans statut par client (M5) ; recherche sur le nom seulement.

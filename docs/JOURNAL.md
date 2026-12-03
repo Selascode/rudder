@@ -99,3 +99,9 @@
 - Vérifié dans Chromium à 390 px contre l'API du dépôt : modèle téléchargé ; CSV Windows-1252 « ; » importé avec accents, « m² » et « 1 945,5 » ; 2 lignes refusées et rapport téléchargé ; ré-import en mise à jour ; rapport téléchargé depuis E16 ; 205 prestations importées puis « Afficher plus » ; `.xlsx` refusé avec la marche à suivre.
 - Corrigé pendant la vérification : deux liens « Retour » sur l'écran d'import ; résultat affiché sous le formulaire, donc hors de l'écran ; libellé du bouton de rapport sur deux lignes.
 - Décisions : DEC-028, DEC-029.
+
+## 2026-12-03 — feat/m3-import-csv (import des classeurs Excel)
+- Arbitrage revu par le porteur de projet : les fichiers `.xlsx` sont acceptés en plus du CSV (DEC-028 mis à jour).
+- Fait : lecture de la première feuille avec `openpyxl` (lecture seule, valeurs calculées des formules) ; `defusedxml` obligatoire (sinon l'API ne démarre pas : l'option `OPENPYXL_DEFUSEDXML=False` le coupait sans bruit) ; archive limitée à 30 Mo décompressés ; nombres Excel convertis par `repr` puis `Decimal`, écart de représentation (`45.499999999999993`) ramené au centime ; `.xls` refusé. Écran : « Importer des tarifs », fichiers `.xlsx` et `.csv` acceptés ; rapport toujours en CSV.
+- Tests : 5 nouveaux tests pytest (254), 1 nouveau test Vitest (157). Régressions volontaires détectées : `defusedxml` coupé, garde-fou de taille retiré, écart flottant non ramené au centime.
+- Vérifié dans Chromium à 390 px : classeur avec ligne vide, seconde feuille, flottant bruité, prix en texte « 1 250,00 € » ; erreurs aux bons numéros de ligne ; `.xls` refusé.
