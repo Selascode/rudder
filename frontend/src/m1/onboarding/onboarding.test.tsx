@@ -206,6 +206,9 @@ describe('E05 — Paiement et TVA', () => {
         numero_tva_intracom: null,
         conditions_paiement_defaut: 'Paiement à 30 jours',
         iban_rib: 'FR7630006000011234567890189',
+        mediateur_consommation: null,
+        penalites_retard_defaut: null,
+        mention_dechets_defaut: null,
       },
     })
   })
@@ -234,6 +237,30 @@ describe('E05 — Paiement et TVA', () => {
     await userEvent.type(screen.getByLabelText('IBAN'), IBAN)
     await userEvent.click(screen.getByRole('button', { name: 'Terminer' }))
     expect(await screen.findByText('Profil encore incomplet : vérifiez l’étape Identité.')).toBeInTheDocument()
+  })
+
+  it('enregistre les mentions légales des devis et revient au récapitulatif d’origine (DEC-033)', async () => {
+    avecMoi(entrepriseVide({ regime_tva: 'FRANCHISE_BASE', iban_rib: 'FR7630006000011234567890189', penalites_retard_defaut: 'Ancien texte' }))
+    PATCH.mockResolvedValue(reponseApi(200, entrepriseVide({ profil_complet: true })) as never)
+    const { routeur } = rendreApplication('/accueil', connecte)
+    await routeur.navigate('/onboarding/paiement', { state: { retour: '/devis/d1/recapitulatif' } })
+    await userEvent.type(await screen.findByLabelText('Médiateur de la consommation'), 'CM2C, www.cm2c.net')
+    await userEvent.clear(screen.getByLabelText('Pénalités de retard'))
+    await userEvent.click(screen.getByRole('button', { name: 'Terminer' }))
+    await waitFor(() => expect(routeur.state.location.pathname).toBe('/devis/d1/recapitulatif'))
+    // Champ vidé : null (l'API efface) ; jamais de texte légal rédigé à la place de l'artisan.
+    expect(PATCH.mock.calls[0]![1]).toEqual({
+      body: expect.objectContaining({ mediateur_consommation: 'CM2C, www.cm2c.net', penalites_retard_defaut: null, mention_dechets_defaut: null }),
+    })
+  })
+
+  it('ignore un retour qui n’est pas un chemin interne', async () => {
+    avecMoi(entrepriseVide({ regime_tva: 'FRANCHISE_BASE', iban_rib: 'FR7630006000011234567890189' }))
+    PATCH.mockResolvedValue(reponseApi(200, entrepriseVide({ profil_complet: true })) as never)
+    const { routeur } = rendreApplication('/accueil', connecte)
+    await routeur.navigate('/onboarding/paiement', { state: { retour: '//exemple.com' } })
+    await userEvent.click(await screen.findByRole('button', { name: 'Terminer' }))
+    await waitFor(() => expect(routeur.state.location.pathname).toBe('/accueil'))
   })
 
   it('présente l’acompte et le scan de RIB comme « Bientôt », sans interrupteur actif', async () => {

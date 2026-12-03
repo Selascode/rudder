@@ -45,6 +45,9 @@ export function Accueil() {
       {/* /devis/nouveau décide : E27 sans consentement, dictée sinon. */}
       <Bouton onClick={() => navigate('/devis/nouveau')}>Nouveau devis</Bouton>
       <nav aria-label="Mon activité" className="flex flex-col gap-2">
+        <Link to="/devis" className="rounded-cta focus-visible:outline-2 focus-visible:outline-border-focus">
+          <LigneInfo encadree icone="document" titre="Devis" sousTitre="Brouillons, devis validés et suivi" droite={<Icone nom="chevron" className="size-5 text-secondary" />} />
+        </Link>
         <Link to="/catalogue" className="rounded-cta focus-visible:outline-2 focus-visible:outline-border-focus">
           <LigneInfo encadree icone="liste" titre="Catalogue de prix" sousTitre="Prestations, unités et prix" droite={<Icone nom="chevron" className="size-5 text-secondary" />} />
         </Link>

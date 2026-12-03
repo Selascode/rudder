@@ -94,7 +94,20 @@ Le tableau est trié par étape, puis par module. Les mentions *(V2)* désignent
 - **E17** : filtre par métier (US-26) et alias vocaux (US-27) en « Bientôt » ; pas de badge « Dictée » ; prix absent affiché « À renseigner ». Le formulaire de prestation n'a pas de maquette : il reprend les cartes de E10 bis 1a.
 - **E18** : pastille « Devis en cours » en « Bientôt », sans statut par client (M5) ; recherche sur le nom seulement.
 - **E10 bis 1a** : un seul champ « Nom et prénom » ou « Raison sociale » (DEC-022) ; photos en « Bientôt » (US-35) ; pas de badge « Dictée ».
-- **E19** : Appeler, Itinéraire (« Bientôt ») et E-mail sous l'en-tête et non dans le bandeau sombre ; photos et notes (US-35), onglets Devis / Factures / Historique et « Nouveau devis » en « Bientôt ». Le formulaire de chantier n'a pas de maquette.
+- **E19** : Appeler, Itinéraire (« Bientôt ») et E-mail sous l'en-tête et non dans le bandeau sombre ; photos et notes (US-35), onglets Devis / Factures / Historique en « Bientôt » ; « Nouveau devis » actif depuis l'étape 3b. Le formulaire de chantier n'a pas de maquette.
+
+## Écarts de l'implémentation, étape 3b (M5, devis)
+
+Éléments en « Bientôt » (registre `frontend/src/bientot.ts`) et écarts assumés (DEC-033) :
+- **Devis manuel (E30)** : pas d'audio, de transcription, de confiance IA ni de nom détecté dans E10 et E10 bis (ils arriveront avec M2) ; E10 bis sans compteur « Étape n sur 6 » ; « Oublis possibles » en « Bientôt » (US-21).
+- **E30** : sert aussi à ajouter des lignes à un devis existant ; depuis E19, le devis est créé pour le client de la fiche.
+- **E10 bis 1 et 2** : un seul écran pour l'objet, le client (recherche, « Créer une fiche client » avec retour au devis, 1b) et le chantier (« Adresse de facturation », chantiers du client, « Autre adresse de chantier »).
+- **E10 bis 3 à 5** : type, unité et désignation modifiables ; remise par pastilles Aucune / % / € HT ; « Enregistrer ce prix dans mon catalogue » seulement pour une ligne hors catalogue ; total de la ligne affiché une fois enregistré (calcul serveur) ; suppression de la ligne avec confirmation.
+- **E11** : remise globale (non maquettée) ; « Avant de valider » liste les blocages de l'API, chacun avec un lien vers sa correction, ou « Tout est prêt » ; acompte en « Bientôt » (US-38).
+- **E05** : carte « Mentions légales des devis » ajoutée (médiateur, pénalités de retard, déchets), non maquettée.
+- **E10 validé** (non maquetté) : lecture seule, totaux, versions du dossier, « Nouvelle version », menu ⋮ (dupliquer, archiver ; supprimer pour un brouillon) ; « Aperçu et envoi » en « Bientôt » (US-32, M6). Devis envoyé : « Refusé » / « Accepté » enregistrés par l'artisan.
+- **E15 / E15 bis** : « Réponse enregistrée le … » au lieu de « a signé » (pas de signature en V1, US-38) ; acompte, planification, copie signée et motif du client en « Bientôt ».
+- **D06 en mobile** : liste avec recherche, pastilles (dont « Validés », ajoutée) et « Afficher plus » ; indicateurs en « Bientôt ». Le panneau de suivi PC n'est pas fait (pas de mise en page PC en V1).
 
 ## Frames listées à part (statut d'écran final incertain)
 

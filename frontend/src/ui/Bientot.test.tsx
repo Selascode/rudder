@@ -14,7 +14,7 @@ describe('registre « Bientôt » (DEC-026)', () => {
     for (const id of ids) {
       const { libelle, ecran, activation } = BIENTOT[id]
       expect(libelle.trim(), id).not.toBe('')
-      expect(ecran, id).toMatch(/^E[0-9]{2}/)
+      expect(ecran, id).toMatch(/^[ED][0-9]{2}/) // écran mobile (E) ou PC (D) de la maquette
       expect(activation.trim(), id).not.toBe('')
     }
   })
@@ -40,8 +40,8 @@ describe('<Bientot>', () => {
   })
 
   it.each(['bloc', 'bouton', 'pastille'] as const)('forme « %s » : zone de 48 px minimum', (forme) => {
-    render(<Bientot id="e28.creer-devis" forme={forme} />)
-    const groupe = screen.getByRole('group', { name: 'Créer le devis : Bientôt disponible' })
+    render(<Bientot id="e10.apercu-envoi" forme={forme} />)
+    const groupe = screen.getByRole('group', { name: 'Aperçu et envoi : Bientôt disponible' })
     expect(groupe.className).toMatch(/\b(min-h-12|min-h-14|h-12|h-14)\b/)
   })
 })

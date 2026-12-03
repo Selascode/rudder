@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
 import { RouteProtegee } from './auth/RouteProtegee'
 import { Confidentialite } from './m1/pages/Confidentialite'
@@ -15,11 +16,19 @@ import { EtapeIdentite } from './m1/onboarding/EtapeIdentite'
 import { EtapePaiement } from './m1/onboarding/EtapePaiement'
 import { Catalogue } from './m3/pages/Catalogue'
 import { FichePrestation, NouvellePrestation } from './m3/pages/FichePrestation'
+import { ImportCatalogue } from './m3/pages/ImportCatalogue'
 import { Prestations } from './m3/pages/Prestations'
 import { Clients } from './m4/pages/Clients'
 import { ModifierChantier, NouveauChantier } from './m4/pages/FicheChantier'
 import { FicheClient } from './m4/pages/FicheClient'
 import { ModifierClient, NouveauClient } from './m4/pages/FormulaireClient'
+import { ChoixPrestations } from './m5/pages/ChoixPrestations'
+import { ClientDevis } from './m5/pages/ClientDevis'
+import { EditionDevis } from './m5/pages/EditionDevis'
+import { LigneDevis } from './m5/pages/LigneDevis'
+import { ListeDevis } from './m5/pages/ListeDevis'
+import { Recapitulatif } from './m5/pages/Recapitulatif'
+import { RetourClient } from './m5/pages/RetourClient'
 import { Accueil } from './pages/Accueil'
 import {
   AccueilMarketing,
@@ -38,6 +47,43 @@ export const routesPubliques: RouteObject[] = [
   { path: '/tarifs', element: <PageTarifs /> },
 ]
 
+/**
+ * Écrans protégés : montés sous `/app/*` et, à l'identique, à la racine (alias, liens
+ * internes). Une seule liste pour que les deux arbres ne divergent jamais.
+ */
+const ecransProteges: Array<{ path: string; element: ReactNode }> = [
+  { path: 'accueil', element: <Accueil /> },
+  { path: 'devis', element: <ListeDevis /> },
+  { path: 'devis/nouveau', element: <NouveauDevis /> },
+  { path: 'devis/catalogue', element: <ChoixPrestations /> },
+  { path: 'devis/:id', element: <EditionDevis /> },
+  { path: 'devis/:id/client', element: <ClientDevis /> },
+  { path: 'devis/:id/catalogue', element: <ChoixPrestations /> },
+  { path: 'devis/:id/lignes/nouvelle', element: <LigneDevis /> },
+  { path: 'devis/:id/lignes/:ligneId', element: <LigneDevis /> },
+  { path: 'devis/:id/recapitulatif', element: <Recapitulatif /> },
+  { path: 'devis/:id/retour', element: <RetourClient /> },
+  { path: 'consentement-dictee', element: <ConsentementDictee /> },
+  { path: 'consentement-dictee/refus', element: <DicteeRefusee /> },
+  { path: 'confidentialite', element: <Confidentialite /> },
+  { path: 'catalogue', element: <Catalogue /> },
+  { path: 'catalogue/import', element: <ImportCatalogue /> },
+  { path: 'catalogue/prestations', element: <Prestations /> },
+  { path: 'catalogue/prestations/nouvelle', element: <NouvellePrestation /> },
+  { path: 'catalogue/prestations/:id', element: <FichePrestation /> },
+  { path: 'clients', element: <Clients /> },
+  { path: 'clients/nouveau', element: <NouveauClient /> },
+  { path: 'clients/:id', element: <FicheClient /> },
+  { path: 'clients/:id/modifier', element: <ModifierClient /> },
+  { path: 'clients/:id/chantiers/nouveau', element: <NouveauChantier /> },
+  { path: 'clients/:id/chantiers/:chantierId', element: <ModifierChantier /> },
+  { path: 'onboarding/entreprise', element: <EtapeIdentite /> },
+  { path: 'onboarding/assurance', element: <EtapeAssurance /> },
+  { path: 'onboarding/paiement', element: <EtapePaiement /> },
+]
+
+const proteger = (prefixe: string) => ecransProteges.map(({ path, element }) => ({ path: `${prefixe}${path}`, element: <RouteProtegee>{element}</RouteProtegee> }))
+
 /** Écrans internes de l'application PWA (montés sous `/app/*`). */
 const ecransPwa: RouteObject[] = [
   { index: true, element: <Navigate to="/app/accueil" replace /> },
@@ -48,25 +94,8 @@ const ecransPwa: RouteObject[] = [
   { path: 'lien-expire', element: <LienExpire /> },
   { path: 'mot-de-passe-oublie', element: <MotDePasseOublie /> },
   { path: 'reinitialisation-mot-de-passe', element: <NouveauMotDePasse /> },
-  { path: 'accueil', element: <RouteProtegee><Accueil /></RouteProtegee> },
-  { path: 'devis/nouveau', element: <RouteProtegee><NouveauDevis /></RouteProtegee> },
-  { path: 'consentement-dictee', element: <RouteProtegee><ConsentementDictee /></RouteProtegee> },
-  { path: 'consentement-dictee/refus', element: <RouteProtegee><DicteeRefusee /></RouteProtegee> },
-  { path: 'confidentialite', element: <RouteProtegee><Confidentialite /></RouteProtegee> },
-  { path: 'catalogue', element: <RouteProtegee><Catalogue /></RouteProtegee> },
-  { path: 'catalogue/prestations', element: <RouteProtegee><Prestations /></RouteProtegee> },
-  { path: 'catalogue/prestations/nouvelle', element: <RouteProtegee><NouvellePrestation /></RouteProtegee> },
-  { path: 'catalogue/prestations/:id', element: <RouteProtegee><FichePrestation /></RouteProtegee> },
-  { path: 'clients', element: <RouteProtegee><Clients /></RouteProtegee> },
-  { path: 'clients/nouveau', element: <RouteProtegee><NouveauClient /></RouteProtegee> },
-  { path: 'clients/:id', element: <RouteProtegee><FicheClient /></RouteProtegee> },
-  { path: 'clients/:id/modifier', element: <RouteProtegee><ModifierClient /></RouteProtegee> },
-  { path: 'clients/:id/chantiers/nouveau', element: <RouteProtegee><NouveauChantier /></RouteProtegee> },
-  { path: 'clients/:id/chantiers/:chantierId', element: <RouteProtegee><ModifierChantier /></RouteProtegee> },
+  ...proteger(''),
   { path: 'onboarding', element: <Navigate to="/app/onboarding/entreprise" replace /> },
-  { path: 'onboarding/entreprise', element: <RouteProtegee><EtapeIdentite /></RouteProtegee> },
-  { path: 'onboarding/assurance', element: <RouteProtegee><EtapeAssurance /></RouteProtegee> },
-  { path: 'onboarding/paiement', element: <RouteProtegee><EtapePaiement /></RouteProtegee> },
   { path: '*', element: <Navigate to="/app/accueil" replace /> },
 ]
 
@@ -85,25 +114,8 @@ export const routesApplication: RouteObject[] = [
   { path: '/lien-expire', element: <LienExpire /> },
   { path: '/mot-de-passe-oublie', element: <MotDePasseOublie /> },
   { path: '/reinitialisation-mot-de-passe', element: <NouveauMotDePasse /> },
-  { path: '/accueil', element: <RouteProtegee><Accueil /></RouteProtegee> },
-  { path: '/devis/nouveau', element: <RouteProtegee><NouveauDevis /></RouteProtegee> },
-  { path: '/consentement-dictee', element: <RouteProtegee><ConsentementDictee /></RouteProtegee> },
-  { path: '/consentement-dictee/refus', element: <RouteProtegee><DicteeRefusee /></RouteProtegee> },
-  { path: '/confidentialite', element: <RouteProtegee><Confidentialite /></RouteProtegee> },
-  { path: '/catalogue', element: <RouteProtegee><Catalogue /></RouteProtegee> },
-  { path: '/catalogue/prestations', element: <RouteProtegee><Prestations /></RouteProtegee> },
-  { path: '/catalogue/prestations/nouvelle', element: <RouteProtegee><NouvellePrestation /></RouteProtegee> },
-  { path: '/catalogue/prestations/:id', element: <RouteProtegee><FichePrestation /></RouteProtegee> },
-  { path: '/clients', element: <RouteProtegee><Clients /></RouteProtegee> },
-  { path: '/clients/nouveau', element: <RouteProtegee><NouveauClient /></RouteProtegee> },
-  { path: '/clients/:id', element: <RouteProtegee><FicheClient /></RouteProtegee> },
-  { path: '/clients/:id/modifier', element: <RouteProtegee><ModifierClient /></RouteProtegee> },
-  { path: '/clients/:id/chantiers/nouveau', element: <RouteProtegee><NouveauChantier /></RouteProtegee> },
-  { path: '/clients/:id/chantiers/:chantierId', element: <RouteProtegee><ModifierChantier /></RouteProtegee> },
+  ...proteger('/'),
   { path: '/onboarding', element: <Navigate to="/onboarding/entreprise" replace /> },
-  { path: '/onboarding/entreprise', element: <RouteProtegee><EtapeIdentite /></RouteProtegee> },
-  { path: '/onboarding/assurance', element: <RouteProtegee><EtapeAssurance /></RouteProtegee> },
-  { path: '/onboarding/paiement', element: <RouteProtegee><EtapePaiement /></RouteProtegee> },
 ]
 
 /**

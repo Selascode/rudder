@@ -1,8 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { type ReactNode, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { type EchecApi, placerErreurs } from '../../api/erreurs'
+import { retourDemande } from '../../navigation'
 import { Alerte } from '../../ui/Alerte'
 import { BarreActions } from '../../ui/BarreActions'
 import { Bouton } from '../../ui/Bouton'
@@ -65,10 +66,12 @@ function Gabarit({ titre, clientId, enCours, children }: { titre: string; client
 export function NouveauChantier() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
+  // Depuis un devis (E10 bis 2) : retour au choix du chantier, chantier créé présélectionné.
+  const retour = retourDemande(useLocation().state)
   const ajouter = useAjouterChantier(id)
   return (
     <Gabarit titre="Nouveau chantier" clientId={id} enCours={ajouter.isPending}>
-      <Formulaire enregistrer={(v, echec) => ajouter.mutate(corpsChantier(v), { onSuccess: () => navigate(`/clients/${id}`), onError: echec })} />
+      <Formulaire enregistrer={(v, echec) => ajouter.mutate(corpsChantier(v), { onSuccess: (c) => (retour ? navigate(retour, { state: { clientCree: id, chantierCree: c.id } }) : navigate(`/clients/${id}`)), onError: echec })} />
     </Gabarit>
   )
 }

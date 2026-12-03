@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { BarreActions } from '../../ui/BarreActions'
 import { Bientot } from '../../ui/Bientot'
+import { Bouton } from '../../ui/Bouton'
 import { Carte } from '../../ui/Carte'
 import { Chargement, EchecChargement } from '../../ui/Etats'
 import { Icone, type NomIcone } from '../../ui/Icone'
@@ -94,11 +95,13 @@ function Contenu({ fiche }: { fiche: Fiche }) {
 
 /**
  * E19 — Fiche client réduite (D9, US-34 : coordonnées ; US-15 : chantiers). Itinéraire,
- * photos et notes, onglets Devis / Factures / Historique et « Nouveau devis » : « Bientôt ».
+ * photos et notes, onglets Devis / Factures / Historique : « Bientôt ». « Nouveau devis »
+ * ouvre E30 pour ce client.
  * Actions rapprochées du contenu (fond clair) : le composant « Bientôt » est prévu pour lui.
  */
 export function FicheClient() {
   const { id = '' } = useParams()
+  const navigate = useNavigate()
   const fiche = useClient(id)
   const f = fiche.data
 
@@ -136,7 +139,10 @@ export function FicheClient() {
         {f && <Contenu fiche={f} />}
       </main>
       <BarreActions>
-        <Bientot id="e19.nouveau-devis" forme="bouton" className="flex-1" />
+        {/* Sans dictée pour l'instant (M2) : devis depuis le catalogue, client prérempli (US-15, US-16). */}
+        <Bouton className="flex-1" disabled={!f} onClick={() => navigate(`/devis/catalogue?client=${id}`)}>
+          Nouveau devis
+        </Bouton>
       </BarreActions>
     </div>
   )

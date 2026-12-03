@@ -1,15 +1,15 @@
 import { Link, useNavigate } from 'react-router'
 import { Badge } from '../../ui/Badge'
-import { Bientot } from '../../ui/Bientot'
 import { BarreActions } from '../../ui/BarreActions'
 import { Bouton } from '../../ui/Bouton'
 import { Carte } from '../../ui/Carte'
 import { EnTeteCompact } from '../../ui/EnTeteCompact'
+import { Icone } from '../../ui/Icone'
 import { LigneInfo } from '../../ui/LigneInfo'
 
 /**
  * E28 — Dictée refusée (US-42) : rien n'est enregistré, l'application reste utilisable.
- * La création manuelle (US-16, E30) arrivera avec les tranches M3 à M5.
+ * Création manuelle depuis le catalogue (US-16, E30).
  */
 export function DicteeRefusee() {
   const navigate = useNavigate()
@@ -21,7 +21,9 @@ export function DicteeRefusee() {
           <div><Badge>Sans dictée</Badge></div>
           <h1 className="text-carte leading-tight font-extrabold">Continuez sans la voix</h1>
           <p className="text-corps font-medium text-secondary">Votre choix est enregistré. Toutes les fonctions sans dictée restent disponibles.</p>
-          <Bientot id="e28.creation-catalogue" icone="liste" sousTitre="Ligne par ligne, sans IA" />
+          <Link to="/devis/catalogue" className="block rounded-cta focus-visible:outline-2 focus-visible:outline-border-focus">
+            <LigneInfo encadree icone="liste" titre="Créer depuis mon catalogue" sousTitre="Ligne par ligne, sans IA" droite={<Icone nom="chevron" className="size-5 text-secondary" />} />
+          </Link>
           <Link to="/confidentialite" className="block rounded-cta focus-visible:outline-2 focus-visible:outline-border-focus">
             <LigneInfo encadree icone="cadenas" titre="Changer d’avis plus tard" sousTitre="Paramètres › Confidentialité et données" />
           </Link>
@@ -31,7 +33,9 @@ export function DicteeRefusee() {
         <Bouton variante="secondaire" onClick={() => navigate('/consentement-dictee')}>
           Retour
         </Bouton>
-        <Bientot id="e28.creer-devis" forme="bouton" className="flex-1" />
+        <Bouton className="flex-1" onClick={() => navigate('/devis/catalogue')}>
+          Créer le devis
+        </Bouton>
       </BarreActions>
     </div>
   )
