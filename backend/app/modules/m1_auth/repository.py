@@ -236,6 +236,23 @@ async def modifier_entreprise(
     )
 
 
+async def definir_logo(s: AsyncSession, entreprise_id: UUID, cle: str | None) -> RowMapping | None:
+    """Pose (ou efface) la clé S3 du logo : colonne fixe, jamais fournie par le client."""
+    return (
+        (
+            await s.execute(
+                text(
+                    "UPDATE entreprise SET logo_url = :cle WHERE id = :id "
+                    f"RETURNING {_ENTREPRISE_COLONNES}"
+                ),
+                {"cle": cle, "id": entreprise_id},
+            )
+        )
+        .mappings()
+        .first()
+    )
+
+
 async def inserer_consentement(
     s: AsyncSession,
     entreprise_id: UUID,

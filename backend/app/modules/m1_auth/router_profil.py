@@ -1,4 +1,4 @@
-"""Routes authentifiées /me, /entreprise, /consentements (rôle ``app_user`` + FORCE RLS).
+"""Routes authentifiées /me, /entreprise (et son logo), /consentements (``app_user`` + FORCE RLS).
 
 Chaque route reçoit une session ouverte par ``get_tenant_db`` : le contexte tenant
 (``app.entreprise_id`` / ``app.utilisateur_id``) provient exclusivement du JWT.
@@ -6,11 +6,12 @@ Chaque route reçoit une session ouverte par ``get_tenant_db`` : le contexte ten
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, File, Request, Response, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import TenantContext, get_tenant_context, get_tenant_db
 from app.modules.m1_auth import service
+from app.modules.m1_auth.logo import TAILLE_MAX_OCTETS
 from app.modules.m1_auth.schemas import (
     ConsentementCreate,
     ConsentementOut,
@@ -33,6 +34,43 @@ async def me(ctx: Ctx, s: TenantDb) -> MeOut:
 @router.patch("/entreprise", response_model=EntrepriseOut)
 async def patch_entreprise(data: EntrepriseUpdate, ctx: Ctx, s: TenantDb) -> EntrepriseOut:
     return await service.update_entreprise(s, ctx, data)
+
+
+@router.put("/entreprise/logo", response_model=EntrepriseOut)
+async def put_logo(
+    fichier: Annotated[UploadFile, File(description="Logo PNG ou JPG, 2 Mo au plus")],
+    ctx: Ctx,
+    s: TenantDb,
+) -> EntrepriseOut:
+    """Dépose ou remplace le logo (US-04, propriétaire). Le fichier est reconnu à son
+    contenu, réduit à 1200 px et réencodé sans métadonnées (DEC-034)."""
+    # Lecture bornée : un octet de plus que la limite suffit à refuser le fichier.
+    contenu = await fichier.read(TAILLE_MAX_OCTETS + 1)
+    return await service.deposer_logo(s, ctx, contenu)
+
+
+@router.get(
+    "/entreprise/logo",
+    response_class=Response,
+    responses={
+        200: {"content": {"image/png": {}, "image/jpeg": {}}, "description": "Logo"},
+        404: {"description": "Aucun logo"},
+    },
+)
+async def get_logo(ctx: Ctx, s: TenantDb) -> Response:
+    """Sert le logo de l'entreprise du jeton : le bucket est privé, aucune URL n'est exposée."""
+    logo = await service.logo_courant(s, ctx)
+    return Response(
+        logo.contenu,
+        media_type=logo.type_mime,
+        headers={"Cache-Control": "private, no-cache", "X-Content-Type-Options": "nosniff"},
+    )
+
+
+@router.delete("/entreprise/logo", response_model=EntrepriseOut)
+async def delete_logo(ctx: Ctx, s: TenantDb) -> EntrepriseOut:
+    """Retire le logo du profil (les devis déjà validés gardent le leur, RG_05)."""
+    return await service.retirer_logo(s, ctx)
 
 
 @router.get("/consentements", response_model=list[ConsentementOut])

@@ -10,6 +10,10 @@ from decimal import Decimal
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.m1_auth.service import Logo, lire_logo
+
+__all__ = ["EntrepriseDevis", "Logo", "entreprise_courante", "logo_entreprise"]
+
 
 @dataclass(frozen=True, slots=True)
 class EntrepriseDevis:
@@ -46,3 +50,11 @@ async def entreprise_courante(s: AsyncSession) -> EntrepriseDevis:
         penalites_retard_defaut=ligne["penalites_retard_defaut"],
         mediateur_consommation=ligne["mediateur_consommation"],
     )
+
+
+async def logo_entreprise(s: AsyncSession, cle: str) -> Logo:
+    """Octets du logo ``cle`` (celle figée dans l'instantané d'un devis, RG_05), pour le PDF
+    (m6). La clé doit appartenir à l'entreprise du contexte tenant de `s` : `ValueError`
+    sinon ; `StorageError` si l'objet est illisible."""
+    entreprise_id = (await s.execute(text("SELECT app_entreprise_id()"))).scalar_one()
+    return await lire_logo(entreprise_id, cle)

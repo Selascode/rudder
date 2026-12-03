@@ -121,3 +121,11 @@
 - Vérifié dans Chromium à 390 px contre l'API du dépôt : parcours complet (E28 → E30 → E10 → client → E11 bloqué → ligne → ligne libre ajoutée au catalogue → E05 → remise globale → validation → envoi simulé en base → accepté ; duplication → refus → nouvelle version), aucune largeur au-delà de 390 px. L'envoi simulé renseigne un `pdf_url` fictif sur des devis de comptes de test (M6 absent).
 - Décision : DEC-033.
 
+
+## 2026-12-03 — feat/m1-logo (étape 3c, logo de l'entreprise)
+- Arbitrages du porteur de projet : ancien logo conservé sur S3 au remplacement (un devis validé fige sa clé, RG_05), « Retirer » n'efface que la référence ; format d'origine gardé (JPEG qualité 90) ; image servie par l'API, pas d'URL présignée.
+- Fait : `m1_auth/logo.py` (signature PNG/JPEG, Pillow plafonné à 25 Mpx, orientation EXIF, 1200 px, réencodage sans EXIF, ICC ni texte), dépôt et lecture S3 dans `core/storage.py`, routes `PUT`, `GET`, `DELETE /entreprise/logo` (propriétaire pour écrire, équipe pour lire, 413 / 415 / 422 / 503), contrat `logo_entreprise(s, cle)` pour M6 (clé vérifiée contre le tenant, forme exacte). Frontend : carte logo de E03 (choix du fichier, contrôles immédiats, aperçu chargé avec la session, « Remplacer », « Retirer »), icône « téléverser ».
+- Tests : 18 nouveaux tests pytest sur MinIO (327 au total) : métadonnées et données ajoutées retirées, SVG déguisé en PNG, GIF, fichier vide, trop lourd, bombe, tronqué, remplacement et retrait, collaborateur, sans jeton, stockage indisponible, isolation A/B (clé fournie par B ignorée, clé de A refusée par le contrat). 7 nouveaux tests Vitest (215). Régressions volontaires détectées : 10 backend (nettoyage des métadonnées, plafond de pixels, signature, orientation, réduction, poids, forme de la clé, propriétaire, retrait, lecture bornée), 7 frontend.
+- Vérifié dans Chromium à 390 px contre l'API du dépôt : carte conforme à la maquette, refus d'un fichier de 2,2 Mo sans appel, logo Rudder déposé (aperçu 1200 × 302), présent après rechargement, focus clavier visible sur « Remplacer », retrait.
+- Corrigé pendant la vérification : « Remplacer » portait l'icône d'export (flèche vers le bas) ; icône « téléverser » ajoutée.
+- Décision : DEC-034. Reste : reconstruire l'image `api` (Pillow) après fusion ; purge S3 des logos à la clôture du compte.

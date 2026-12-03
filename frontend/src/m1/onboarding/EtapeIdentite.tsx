@@ -10,6 +10,7 @@ import { Carte } from '../../ui/Carte'
 import { ChampSelection } from '../../ui/ChampSelection'
 import { ChampTexte } from '../../ui/ChampTexte'
 import { type Entreprise, useModifierEntreprise } from '../requetes'
+import { CarteLogo } from './CarteLogo'
 import { appliquerErreurs } from './erreurs'
 import { GabaritOnboarding } from './GabaritOnboarding'
 import { codeApeValide, decimalTexte, normaliserCodeApe, sansEspaces, siretValide } from './validation'
@@ -70,7 +71,7 @@ function Formulaire({ entreprise, idFormulaire }: { entreprise: Entreprise; idFo
 
   return (
     <form id={idFormulaire} noValidate onSubmit={handleSubmit(envoyer)} className="flex flex-col gap-4" aria-busy={modifier.isPending}>
-      <Bientot id="e03.logo" icone="plus" sousTitre="PNG ou JPG, 2 Mo max · facultatif" />
+      <CarteLogo cle={entreprise.logo_url} />
       <Carte titre="Identité">
         <ChampTexte libelle="Nom commercial" autoComplete="organization" erreur={e.nom_commercial?.message} {...register('nom_commercial')} />
         <ChampSelection libelle="Forme juridique" options={FORMES} erreur={e.forme_juridique?.message} {...register('forme_juridique')} />

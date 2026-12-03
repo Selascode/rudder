@@ -1,7 +1,7 @@
 """Stockage objet S3 (MinIO en local, Scaleway Object Storage fr-par en production).
 
-Volontairement minimal au stade du socle : création du client et vérification
-d'accès au bucket. Aucune opération d'upload/download avant M1 (logo) et M6 (PDF).
+Client, vérification d'accès au bucket, dépôt et lecture d'objets (logo M1, PDF M6).
+Le bucket est privé : aucun objet n'est exposé par URL, l'API relit et sert les octets.
 
 boto3 est synchrone : tout appel réseau passe par ``asyncio.to_thread`` pour ne
 jamais bloquer la boucle d'événements (cf. DEC-008). Le client boto3 est
@@ -68,3 +68,27 @@ async def verifier_bucket() -> None:
         await asyncio.to_thread(client.head_bucket, Bucket=bucket)
     except (ClientError, BotoCoreError) as exc:
         raise StorageError(f"Bucket S3 « {bucket} » inaccessible") from exc
+
+
+async def deposer_objet(cle: str, contenu: bytes, type_mime: str) -> None:
+    """Écrit l'objet ``cle`` (PutObject). Lève ``StorageError`` en cas d'échec."""
+    client = get_s3_client()
+    try:
+        await asyncio.to_thread(
+            client.put_object, Bucket=nom_bucket(), Key=cle, Body=contenu, ContentType=type_mime
+        )
+    except (ClientError, BotoCoreError) as exc:
+        raise StorageError(f"Dépôt S3 impossible : {cle}") from exc
+
+
+async def lire_objet(cle: str) -> bytes:
+    """Relit l'objet ``cle`` en entier (GetObject). Lève ``StorageError`` en cas d'échec."""
+    client = get_s3_client()
+
+    def _lire() -> bytes:
+        return client.get_object(Bucket=nom_bucket(), Key=cle)["Body"].read()
+
+    try:
+        return await asyncio.to_thread(_lire)
+    except (ClientError, BotoCoreError) as exc:
+        raise StorageError(f"Lecture S3 impossible : {cle}") from exc

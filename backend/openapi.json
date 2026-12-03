@@ -16,6 +16,21 @@
         "title": "Body_importer_csv_catalogue_import_csv_post",
         "type": "object"
       },
+      "Body_put_logo_entreprise_logo_put": {
+        "properties": {
+          "fichier": {
+            "contentMediaType": "application/octet-stream",
+            "description": "Logo PNG ou JPG, 2 Mo au plus",
+            "title": "Fichier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fichier"
+        ],
+        "title": "Body_put_logo_entreprise_logo_put",
+        "type": "object"
+      },
       "ChantierCreate": {
         "additionalProperties": false,
         "properties": {
@@ -1627,7 +1642,7 @@
       },
       "EntrepriseUpdate": {
         "additionalProperties": false,
-        "description": "Mise à jour partielle : seuls les champs fournis sont modifiés, `null` efface.\n\nListe blanche alignée sur le `GRANT UPDATE (...) ON entreprise TO app_user` du MPD.\n`logo_url` en est volontairement exclu tant que l'upload S3 (US-04) n'existe pas :\nune URL libre serait un vecteur SSRF lors du rendu PDF (WeasyPrint, m6).",
+        "description": "Mise à jour partielle : seuls les champs fournis sont modifiés, `null` efface.\n\nListe blanche alignée sur le `GRANT UPDATE (...) ON entreprise TO app_user` du MPD.\n`logo_url` en est volontairement exclu : il ne se pose que via `PUT /entreprise/logo`\n(clé S3 calculée par le serveur) ; une URL libre serait un vecteur SSRF lors du rendu\nPDF (WeasyPrint, m6).",
         "properties": {
           "adresse_siege": {
             "anyOf": [
@@ -4873,6 +4888,103 @@
           }
         ],
         "summary": "Patch Entreprise",
+        "tags": [
+          "profil"
+        ]
+      }
+    },
+    "/entreprise/logo": {
+      "delete": {
+        "description": "Retire le logo du profil (les devis déjà validés gardent le leur, RG_05).",
+        "operationId": "delete_logo_entreprise_logo_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntrepriseOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Logo",
+        "tags": [
+          "profil"
+        ]
+      },
+      "get": {
+        "description": "Sert le logo de l'entreprise du jeton : le bucket est privé, aucune URL n'est exposée.",
+        "operationId": "get_logo_entreprise_logo_get",
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {},
+              "image/png": {}
+            },
+            "description": "Logo"
+          },
+          "404": {
+            "description": "Aucun logo"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Logo",
+        "tags": [
+          "profil"
+        ]
+      },
+      "put": {
+        "description": "Dépose ou remplace le logo (US-04, propriétaire). Le fichier est reconnu à son\ncontenu, réduit à 1200 px et réencodé sans métadonnées (DEC-034).",
+        "operationId": "put_logo_entreprise_logo_put",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_put_logo_entreprise_logo_put"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntrepriseOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Put Logo",
         "tags": [
           "profil"
         ]
