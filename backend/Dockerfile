@@ -9,9 +9,18 @@ ENV UV_COMPILE_BYTECODE=1 \
     UV_PYTHON_DOWNLOADS=never \
     UV_PROJECT_ENVIRONMENT=/opt/venv \
     PATH="/opt/venv/bin:$PATH" \
-    PYTHONUNBUFFERED=1
+    PYTHONUNBUFFERED=1 \
+    XDG_CACHE_HOME=/tmp
 
 WORKDIR /app
+
+# Bibliothèques natives de WeasyPrint (PDF des devis, m6) : Pango et HarfBuzz. Les polices
+# du devis sont embarquées dans l'application (aucune police système requise). Le cache
+# Fontconfig va dans /tmp (XDG_CACHE_HOME) : l'utilisateur rudder n'a pas de dossier personnel.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 \
+    && rm -rf /var/lib/apt/lists/*
 
 # Couche dépendances (invalidée uniquement par pyproject.toml / uv.lock).
 COPY pyproject.toml uv.lock .python-version ./

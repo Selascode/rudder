@@ -14,6 +14,7 @@ from app.modules.m1_auth import router as m1_auth_router
 from app.modules.m3_catalogue import router as m3_catalogue_router
 from app.modules.m4_clients import router as m4_clients_router
 from app.modules.m5_devis import router as m5_devis_router
+from app.modules.m6_documents import router as m6_documents_router
 
 logger = logging.getLogger(__name__)
 
@@ -42,6 +43,7 @@ app.include_router(m1_auth_router)
 app.include_router(m3_catalogue_router)
 app.include_router(m4_clients_router)
 app.include_router(m5_devis_router)
+app.include_router(m6_documents_router)
 
 
 @app.get("/health", tags=["socle"])

@@ -1,0 +1,162 @@
+"""Contrat public de m5_devis pour m6_documents (PDF et envoi, US-29 et US-32).
+
+m6 ne lit ni n'écrit jamais les tables de m5 : il passe par ces fonctions. Les objets rendus
+sont des dataclasses immuables. Trois écritures seulement, toutes encadrées par les triggers
+du MPD : la clé du PDF d'un devis VALIDE, et le passage VALIDE -> ENVOYE.
+"""
+
+import json
+from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.modules.m5_devis import repository as repo
+from app.modules.m5_devis import service
+
+STATUTS_FIGES = ("VALIDE", "ENVOYE", "ACCEPTE", "REFUSE")
+
+
+@dataclass(frozen=True, slots=True)
+class LigneFigee:
+    designation: str
+    type_ligne: str  # MAIN_OEUVRE, FOURNITURE, FORFAIT…
+    unite: str
+    quantite: Decimal
+    prix_unitaire_ht: Decimal
+    taux_tva: Decimal
+    remise_type: str | None  # POURCENTAGE ou MONTANT
+    remise_valeur: Decimal | None
+    total_ligne_ht: Decimal
+
+
+@dataclass(frozen=True, slots=True)
+class TvaFigee:
+    taux_tva: Decimal
+    base_ht: Decimal
+    montant_tva: Decimal
+
+
+@dataclass(frozen=True, slots=True)
+class DevisFige:
+    """Devis validé tel qu'il doit figurer sur le PDF : rien n'est recalculé par m6 (RG_03)."""
+
+    id: UUID
+    numero: str
+    statut: str
+    archive: bool  # archivé (US-20) : consultable, plus jamais envoyé
+    objet: str | None
+    date_emission: date
+    date_validite: date
+    duree_validite_jours: int
+    delai_intervention: str | None
+    conditions_paiement: str | None
+    penalites_retard: str | None
+    mention_dechets: str | None
+    sous_total_ht: Decimal
+    remise_globale_type: str | None
+    remise_globale_valeur: Decimal | None
+    remise_globale_ht: Decimal
+    total_ht: Decimal
+    total_tva: Decimal
+    total_ttc: Decimal
+    lignes: tuple[LigneFigee, ...]
+    totaux_tva: tuple[TvaFigee, ...]
+    snapshot: Mapping[str, Any]  # snapshot_legal figé par valider_devis() (RG_05)
+    pdf_url: str | None
+
+
+async def devis_fige(s: AsyncSession, devis_id: UUID) -> DevisFige | None:
+    """Devis validé (ou envoyé, accepté, refusé) du tenant, verrouillé (FOR UPDATE) pour
+    sérialiser la génération de son PDF. None s'il n'existe pas ou n'est pas encore validé."""
+    ligne = await repo.lire(s, devis_id, verrouiller=True)
+    if ligne is None or ligne["statut"] not in STATUTS_FIGES:
+        return None
+    d = await service.lire(s, devis_id)
+    if d.numero is None or d.date_emission is None or d.date_validite is None:
+        raise ValueError(f"Devis {devis_id} validé sans numéro ni dates : base incohérente")
+    # Snapshot relu en texte : ses nombres (capital social) restent des Decimal, jamais
+    # des float (RG_03), ce que le décodage JSONB par défaut ne garantit pas.
+    brut = (
+        await s.execute(
+            text("SELECT pdf_url, snapshot_legal::text AS snapshot FROM devis WHERE id = :id"),
+            {"id": devis_id},
+        )
+    ).one()
+    snapshot = json.loads(brut.snapshot, parse_float=Decimal)
+    return DevisFige(
+        id=d.id,
+        numero=d.numero,
+        statut=d.statut,
+        archive=d.archive_le is not None,
+        objet=d.objet,
+        date_emission=d.date_emission,
+        date_validite=d.date_validite,
+        duree_validite_jours=d.duree_validite_jours,
+        delai_intervention=d.delai_intervention,
+        conditions_paiement=d.conditions_paiement,
+        penalites_retard=d.penalites_retard,
+        mention_dechets=d.mention_dechets,
+        sous_total_ht=d.sous_total_ht,
+        remise_globale_type=d.remise_globale.type if d.remise_globale else None,
+        remise_globale_valeur=d.remise_globale.valeur if d.remise_globale else None,
+        remise_globale_ht=d.remise_globale_ht,
+        total_ht=d.total_ht,
+        total_tva=d.total_tva,
+        total_ttc=d.total_ttc,
+        lignes=tuple(
+            LigneFigee(
+                designation=lg.designation,
+                type_ligne=lg.type_ligne,
+                unite=lg.unite,
+                quantite=lg.quantite,
+                # Validé = aucun prix « À renseigner » (RG_02, trg_devis_garde).
+                prix_unitaire_ht=_prix(lg.prix_unitaire_ht, devis_id),
+                taux_tva=lg.taux_tva,
+                remise_type=lg.remise.type if lg.remise else None,
+                remise_valeur=lg.remise.valeur if lg.remise else None,
+                total_ligne_ht=lg.total_ligne_ht,
+            )
+            for lg in d.lignes
+        ),
+        totaux_tva=tuple(
+            TvaFigee(taux_tva=t.taux_tva, base_ht=t.base_ht, montant_tva=t.montant_tva)
+            for t in d.totaux_tva
+        ),
+        snapshot=snapshot,
+        pdf_url=brut.pdf_url,
+    )
+
+
+def _prix(prix: Decimal | None, devis_id: UUID) -> Decimal:
+    if prix is None:
+        raise ValueError(f"Devis {devis_id} validé avec un prix « À renseigner » (RG_02)")
+    return prix
+
+
+async def enregistrer_pdf(s: AsyncSession, devis_id: UUID, cle: str) -> bool:
+    """Pose la clé S3 du PDF d'un devis VALIDE qui n'en a pas encore. Après l'envoi, le PDF
+    est figé par trg_devis_garde. False si rien n'a été écrit (déjà posé, autre statut)."""
+    resultat = await s.execute(
+        text(
+            "UPDATE devis SET pdf_url = :cle "
+            "WHERE id = :id AND statut = 'VALIDE' AND pdf_url IS NULL RETURNING id"
+        ),
+        {"cle": cle, "id": devis_id},
+    )
+    return resultat.first() is not None
+
+
+async def marquer_envoye(s: AsyncSession, devis_id: UUID) -> bool:
+    """VALIDE -> ENVOYE (envoye_le posé et PDF figé par trg_devis_garde, journal d'audit par
+    trg_devis_audit). Sans effet pour un devis déjà envoyé, accepté ou refusé (renvoi)."""
+    ligne = await repo.lire(s, devis_id, verrouiller=True)
+    if ligne is None or ligne["statut"] != "VALIDE":
+        return False
+    await repo.changer_statut(s, devis_id, "ENVOYE")
+    return True

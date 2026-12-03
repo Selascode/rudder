@@ -3,8 +3,11 @@ import os
 # Secret de test pour le hachage d'IP : posé AVANT tout import applicatif (get_settings est
 # mis en cache). Une variable d'environnement ou un .env réel garde la priorité.
 os.environ.setdefault("IP_HASH_PEPPER", "pepper-de-test-ne-jamais-utiliser-en-prod")
+# Liens publics des devis (m6) : empreinte HMAC et adresse de l'API, valeurs de test fixes.
+os.environ.setdefault("PUBLIC_LINK_TOKEN_PEPPER", "pepper-liens-de-test-ne-jamais-utiliser")
+os.environ.setdefault("API_BASE_URL", "http://api.rudder.test")
 
-from collections.abc import AsyncIterator, Iterator  # noqa: E402
+from collections.abc import AsyncIterator, Iterable, Iterator  # noqa: E402
 from dataclasses import dataclass, field  # noqa: E402
 from uuid import UUID, uuid4  # noqa: E402
 
@@ -16,6 +19,7 @@ from sqlalchemy.engine import make_url  # noqa: E402
 from sqlalchemy.ext.asyncio import create_async_engine  # noqa: E402
 from sqlalchemy.pool import NullPool  # noqa: E402
 
+from app.core import storage  # noqa: E402
 from app.core.config import MissingSettingError, get_settings  # noqa: E402
 from app.core.database import backoffice_transaction, dispose_engines  # noqa: E402
 from app.core.mail import OutgoingEmail, get_email_sender  # noqa: E402
@@ -223,8 +227,22 @@ async def _purger_comptes(emails: list[str], entreprises: list[str]) -> None:
             await conn.execute(
                 text("DELETE FROM entreprise WHERE id = ANY(CAST(:ids AS uuid[]))"), {"ids": ids}
             )
+        purger_s3(ids)
     finally:
         await engine.dispose()
+
+
+def purger_s3(entreprise_ids: Iterable[object]) -> None:
+    """Objets S3 des entreprises de test : PDF des devis validés (m6) et logos (m1)."""
+    s3 = storage.get_s3_client()
+    bucket = storage.nom_bucket()
+    reglages = get_settings()
+    for entreprise_id in entreprise_ids:
+        for prefixe in (reglages.S3_PREFIX_PDFS, reglages.S3_PREFIX_MEDIAS):
+            reponse = s3.list_objects_v2(Bucket=bucket, Prefix=f"{prefixe}{entreprise_id}/")
+            for objet in reponse.get("Contents", []):
+                if "Key" in objet:
+                    s3.delete_object(Bucket=bucket, Key=objet["Key"])
 
 
 @pytest.fixture

@@ -7,7 +7,7 @@ la clé S3 dérive toujours du contexte tenant, jamais d'une donnée du client.
 """
 
 import io
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator
 from uuid import UUID
 
 import pytest
@@ -94,20 +94,10 @@ def _cles_s3(entreprise_id: UUID) -> set[str]:
     return {o["Key"] for o in reponse.get("Contents", []) if "Key" in o}
 
 
-def _purger_s3(entreprise_ids: list[str]) -> None:
-    client = storage.get_s3_client()
-    for entreprise_id in entreprise_ids:
-        for cle in _cles_s3(UUID(entreprise_id)):
-            client.delete_object(Bucket=storage.nom_bucket(), Key=cle)
-
-
 @pytest.fixture
-def comptes(registre: RegistreComptes) -> Iterator[RegistreComptes]:
-    """Le registre de comptes, plus la purge des objets S3 de leurs entreprises."""
-    try:
-        yield registre
-    finally:
-        _purger_s3(registre.entreprises)
+def comptes(registre: RegistreComptes) -> RegistreComptes:
+    """Registre de comptes : sa purge supprime aussi les objets S3 de leurs entreprises."""
+    return registre
 
 
 @pytest.fixture
