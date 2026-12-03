@@ -30,9 +30,9 @@ CONSENTEMENT_REQUIS = (
 )
 _INTROUVABLE = "Demande introuvable"
 _PAS_EN_ERREUR = "Seule une demande en erreur peut être relancée."
-_AUDIO_EFFACE = (
-    "L'enregistrement a été effacé (conservation limitée) : dictez à nouveau ou créez le "
-    "devis à la main."
+_CONTENU_EFFACE = (
+    "Le contenu de cette dictée a été effacé (conservation limitée) : dictez à nouveau ou "
+    "créez le devis à la main."
 )
 
 
@@ -126,13 +126,13 @@ async def deposer(
         if concurrente is None:
             raise _http(status.HTTP_409_CONFLICT, "Envoi en cours : réessayez.")
         return (await _avec_devis(s, [concurrente]))[0], False
+    retention = timedelta(days=get_settings().RGPD_AUDIO_RETENTION_DAYS)
     if cle is not None and duree_secondes is not None:
-        retention = timedelta(days=get_settings().RGPD_AUDIO_RETENTION_DAYS)
         await repo.inserer_vocal(
             s, demande_id, cle=cle, duree_secondes=duree_secondes, retention=retention
         )
     elif texte is not None:
-        await repo.inserer_ecrit(s, demande_id, texte)
+        await repo.inserer_ecrit(s, demande_id, texte, retention=retention)
     return await lire_resume(s, demande_id), True
 
 
@@ -166,12 +166,9 @@ async def reessayer(s: AsyncSession, ctx: TenantContext, demande_id: UUID) -> De
         raise _http(status.HTTP_404_NOT_FOUND, _INTROUVABLE)
     if ligne["statut"] != "ERREUR":
         raise _http(status.HTTP_409_CONFLICT, _PAS_EN_ERREUR)
-    if (
-        ligne["type_source"] == "VOCAL"
-        and ligne["fichier_audio_url"] is None
-        and not ligne["texte"]
-    ):
-        raise _http(status.HTTP_409_CONFLICT, _AUDIO_EFFACE)
+    # Purge M8 (US-45, DEC-041) : plus de texte (transcription ou saisie), ni d'audio.
+    if not ligne["texte"] and ligne["fichier_audio_url"] is None:
+        raise _http(status.HTTP_409_CONFLICT, _CONTENU_EFFACE)
     await _exiger_consentement(s, ctx)
     await repo.changer_statut(s, demande_id, de=("ERREUR",), vers="ENVOYE")
     return await lire(s, demande_id)

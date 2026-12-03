@@ -40,6 +40,7 @@ _ERREUR_INTERNE = "Erreur inattendue pendant le traitement. Réessayez."
 _CONSENTEMENT_RETIRE = "Traitement par l'IA non autorisé (consentement retiré)."
 _AUDIO_ILLISIBLE = "L'enregistrement est illisible : dictez à nouveau."
 _EXTRACTION_ILLISIBLE = "La réponse de l'IA est inexploitable. Réessayez."
+_TEXTE_EFFACE = "Le texte a été effacé (conservation limitée) : saisissez-le à nouveau."
 _AUCUNE_LIGNE = "Aucune prestation comprise : reformulez ou créez le devis à la main."
 
 
@@ -160,8 +161,10 @@ async def traiter(f: Fournisseurs, demande: repo.DemandeReclamee) -> UUID | None
             texte = await _transcrire(f, eid, did, source)
             if texte is None:
                 return None
-        if texte is None:
-            raise EchecTraitement(_AUDIO_ILLISIBLE)
+        if texte is None:  # écrit purgé à l'échéance (M8, DEC-041) avant d'être traité
+            raise EchecTraitement(
+                _TEXTE_EFFACE if source.type_source == "ECRIT" else _AUDIO_ILLISIBLE
+            )
         return await _extraire(f, eid, did, demande.type_source, texte)
     except (EchecTraitement, FournisseurIndisponible) as exc:
         await _marquer_erreur(eid, did, str(exc))

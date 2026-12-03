@@ -1,6 +1,7 @@
 """Stockage objet S3 (MinIO en local, Scaleway Object Storage fr-par en production).
 
-Client, vérification d'accès au bucket, dépôt et lecture d'objets (logo M1, PDF M6).
+Client, vérification d'accès au bucket, dépôt, lecture, liste et suppression d'objets
+(logo M1, PDF M6, audios M2 et leur purge M8).
 Le bucket est privé : aucun objet n'est exposé par URL, l'API relit et sert les octets.
 
 boto3 est synchrone : tout appel réseau passe par ``asyncio.to_thread`` pour ne
@@ -9,6 +10,8 @@ thread-safe et réutilisé (un seul par processus).
 """
 
 import asyncio
+from dataclasses import dataclass
+from datetime import datetime
 from functools import lru_cache
 from typing import TYPE_CHECKING
 
@@ -92,3 +95,42 @@ async def lire_objet(cle: str) -> bytes:
         return await asyncio.to_thread(_lire)
     except (ClientError, BotoCoreError) as exc:
         raise StorageError(f"Lecture S3 impossible : {cle}") from exc
+
+
+async def supprimer_objet(cle: str) -> None:
+    """Supprime l'objet ``cle`` (DeleteObject). Idempotent : un objet déjà absent n'est pas
+    une erreur. Lève ``StorageError`` si le stockage refuse ou ne répond pas."""
+    client = get_s3_client()
+    try:
+        await asyncio.to_thread(client.delete_object, Bucket=nom_bucket(), Key=cle)
+    except (ClientError, BotoCoreError) as exc:
+        raise StorageError(f"Suppression S3 impossible : {cle}") from exc
+
+
+@dataclass(frozen=True, slots=True)
+class ObjetStocke:
+    cle: str
+    modifie_le: datetime
+
+
+async def lister_objets(prefixe: str) -> list[ObjetStocke]:
+    """Objets sous ``prefixe`` (ListObjectsV2, toutes les pages). Lève ``StorageError``."""
+    client = get_s3_client()
+
+    def _lister() -> list[ObjetStocke]:
+        objets: list[ObjetStocke] = []
+        pages = client.get_paginator("list_objects_v2").paginate(
+            Bucket=nom_bucket(), Prefix=prefixe
+        )
+        for page in pages:
+            objets.extend(
+                ObjetStocke(o["Key"], o["LastModified"])
+                for o in page.get("Contents", [])
+                if "Key" in o and "LastModified" in o
+            )
+        return objets
+
+    try:
+        return await asyncio.to_thread(_lister)
+    except (ClientError, BotoCoreError) as exc:
+        raise StorageError(f"Liste S3 impossible : {prefixe}") from exc

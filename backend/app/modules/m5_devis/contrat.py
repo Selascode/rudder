@@ -1,7 +1,7 @@
-"""Contrat public de m5_devis pour m6_documents (PDF et envoi, US-29 et US-32) et m2_ia
-(brouillon issu de l'IA, US-08 à US-10).
+"""Contrat public de m5_devis pour m6_documents (PDF et envoi, US-29 et US-32), m2_ia
+(brouillon issu de l'IA, US-08 à US-10) et m8_jobs (état des devis pour la purge, US-45).
 
-m2 et m6 ne lisent ni n'écrivent jamais les tables de m5 : ils passent par ces fonctions.
+m2, m6 et m8 ne lisent ni n'écrivent jamais les tables de m5 : ils passent par ces fonctions.
 Les objets rendus sont des dataclasses immuables. Écritures, toutes encadrées par les
 triggers du MPD : la clé du PDF d'un devis VALIDE, le passage VALIDE -> ENVOYE, et le
 brouillon A_VALIDER créé par le worker IA (jamais validé ni envoyé par lui, RG_01).
@@ -242,3 +242,22 @@ async def devis_des_demandes(s: AsyncSession, demande_ids: Sequence[UUID]) -> di
         {"ids": list(demande_ids)},
     )
     return {ligne.demande_source_id: ligne.id for ligne in lignes}
+
+
+async def devis_clos_des_demandes(s: AsyncSession, demande_ids: Sequence[UUID]) -> dict[UUID, bool]:
+    """Purge RGPD (m8, US-45) : pour chaque demande ayant donné un devis, True si ce dossier
+    est clos (une version validée, envoyée, acceptée ou refusée, ou archivée), False s'il
+    n'est encore qu'un brouillon à relire. Demande absente : aucun devis (supprimé ou jamais
+    créé). Sans contexte tenant : appelé sous ``backoffice_user``."""
+    if not demande_ids:
+        return {}
+    lignes = await s.execute(
+        text(
+            "SELECT demande_source_id, "
+            "bool_or(statut NOT IN ('BROUILLON', 'A_VALIDER') OR archive_le IS NOT NULL) AS clos "
+            "FROM devis WHERE demande_source_id = ANY(CAST(:ids AS uuid[])) "
+            "GROUP BY demande_source_id"
+        ),
+        {"ids": list(demande_ids)},
+    )
+    return {ligne.demande_source_id: ligne.clos for ligne in lignes}
