@@ -91,3 +91,11 @@
 - Correctifs trouvés en capture : texte `sr-only` du badge qui élargissait E18 à 464 px (racine `Bientot` en `relative`, commit `fix(ui)` séparé) ; « E-mail » sur deux lignes dans E19 (tuiles verticales) ; U+202F invisible remplacée par U+00A0.
 - Décision : DEC-027. Constat : l'OpenAPI annonce `prix_unitaire_ht` en `number | string` en entrée alors que l'API refuse les nombres (noté dans AVANCEMENT).
 - Reste : PR, puis import CSV du catalogue (US-23).
+
+## 2026-12-03 — feat/m3-import-csv (US-23, import CSV du catalogue)
+- Arbitrages du porteur de projet : rapport gardé sur l'appareil (localStorage, Dexie non installé pour ne pas toucher au `package.json` de la vitrine), CSV seulement, prix vide qui conserve le prix existant, pagination incluse (recherche sans accents reportée avant M2).
+- Fait : backend `import_csv.py` (encodages et séparateurs d'Excel, libellés français, prix en `Decimal`, doublons dans le fichier, limites), `INSERT … ON CONFLICT … WHERE actif DO UPDATE` avec `COALESCE` sur le prix, routes `/catalogue/modele-csv` et `/catalogue/import-csv`, `decalage` et `actif` sur `GET /prestations`. Frontend : écran d'import (non maquetté), ligne d'import active sur E16 avec « Modèle » et « Rapport d'erreurs », « Afficher plus » sur E17.
+- Tests : 38 nouveaux tests pytest (249 au total, isolation A/B et devis validé intact compris) ; 13 nouveaux tests Vitest (156 au total). `check-rls` : 5 points OK. Régressions volontaires détectées : prix vide qui écrase, doublon du fichier accepté, rapport non rangé par entreprise, page suivante jamais proposée.
+- Vérifié dans Chromium à 390 px contre l'API du dépôt : modèle téléchargé ; CSV Windows-1252 « ; » importé avec accents, « m² » et « 1 945,5 » ; 2 lignes refusées et rapport téléchargé ; ré-import en mise à jour ; rapport téléchargé depuis E16 ; 205 prestations importées puis « Afficher plus » ; `.xlsx` refusé avec la marche à suivre.
+- Corrigé pendant la vérification : deux liens « Retour » sur l'écran d'import ; résultat affiché sous le formulaire, donc hors de l'écran ; libellé du bouton de rapport sur deux lignes.
+- Décisions : DEC-028, DEC-029.

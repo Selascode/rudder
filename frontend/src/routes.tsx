@@ -15,6 +15,7 @@ import { EtapeIdentite } from './m1/onboarding/EtapeIdentite'
 import { EtapePaiement } from './m1/onboarding/EtapePaiement'
 import { Catalogue } from './m3/pages/Catalogue'
 import { FichePrestation, NouvellePrestation } from './m3/pages/FichePrestation'
+import { ImportCatalogue } from './m3/pages/ImportCatalogue'
 import { Prestations } from './m3/pages/Prestations'
 import { Clients } from './m4/pages/Clients'
 import { ModifierChantier, NouveauChantier } from './m4/pages/FicheChantier'
@@ -43,6 +44,7 @@ const ecrans = [
   { path: '/consentement-dictee/refus', element: <RouteProtegee><DicteeRefusee /></RouteProtegee> },
   { path: '/confidentialite', element: <RouteProtegee><Confidentialite /></RouteProtegee> },
   { path: '/catalogue', element: <RouteProtegee><Catalogue /></RouteProtegee> },
+  { path: '/catalogue/import', element: <RouteProtegee><ImportCatalogue /></RouteProtegee> },
   { path: '/catalogue/prestations', element: <RouteProtegee><Prestations /></RouteProtegee> },
   { path: '/catalogue/prestations/nouvelle', element: <RouteProtegee><NouvellePrestation /></RouteProtegee> },
   { path: '/catalogue/prestations/:id', element: <RouteProtegee><FichePrestation /></RouteProtegee> },

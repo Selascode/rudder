@@ -30,7 +30,6 @@ export const BIENTOT = {
   'e29.export': { libelle: 'Exporter mes données', ecran: 'E29', activation: 'US-46' },
   'e29.suppression': { libelle: 'Supprimer mon compte', ecran: 'E29', activation: 'US-46' },
   // M3 — catalogue
-  'e16.import-csv': { libelle: 'Importer un fichier Excel / CSV', ecran: 'E16', activation: 'US-23 (tranche suivante)' },
   'e16.import-pdf': { libelle: 'Importer un PDF de tarifs', ecran: 'E16', activation: 'US-28 (V2)' },
   'e16.catalogue-type': { libelle: 'Catalogue type par métier', ecran: 'E16', activation: 'US-26' },
   'e16.metiers': { libelle: 'Regroupement par métier', ecran: 'E16', activation: 'US-26' },

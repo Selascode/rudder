@@ -26,14 +26,18 @@ const forfait = prestation({ id: 'p2', designation: 'Forfait déplacement', type
 const ancienne = prestation({ id: 'p3', designation: 'Ancienne pose', actif: false })
 
 interface Options {
-  params?: { path?: Record<string, string>; query?: { q?: string; inclure_inactives?: boolean } }
+  params?: { path?: Record<string, string>; query?: { q?: string; inclure_inactives?: boolean; actif?: boolean; decalage?: number } }
 }
 
-/** GET simulé : la liste dépend de `inclure_inactives`, la fiche de l'identifiant. */
+/** GET simulé : la liste dépend de `actif` ou `inclure_inactives` (une seule page), la fiche de l'identifiant. */
 function simulerApi(liste: Prestation[] = [prestation(), forfait], toutes: Prestation[] = [...liste, ancienne]) {
   GET.mockImplementation(((chemin: string, options?: Options) => {
     if (chemin === '/me') return Promise.resolve(reponseApi(200, { utilisateur: { prenom: 'Camille' }, entreprise: { profil_complet: true, decennale_expiree: false } }))
-    if (chemin === '/prestations') return Promise.resolve(reponseApi(200, options?.params?.query?.inclure_inactives ? toutes : liste))
+    if (chemin === '/prestations') {
+      const query = options?.params?.query
+      if (query?.decalage) return Promise.resolve(reponseApi(200, []))
+      return Promise.resolve(reponseApi(200, query?.actif === false ? toutes.filter((p) => !p.actif) : query?.inclure_inactives ? toutes : liste))
+    }
     if (chemin === '/prestations/{prestation_id}') {
       const trouvee = toutes.find((p) => p.id === options?.params?.path?.prestation_id)
       return Promise.resolve(trouvee ? reponseApi(200, trouvee) : reponseApi(404, { detail: 'Prestation introuvable' }))
@@ -77,11 +81,13 @@ describe('navigation', () => {
 })
 
 describe('E16 — Catalogue de prix', () => {
-  it('compte les prestations réelles et grise imports et métiers (« Bientôt »), sans compteur inventé', async () => {
+  it('compte les prestations réelles, ouvre l’import CSV et grise les autres imports et les métiers', async () => {
     simulerApi()
     rendreApplication('/catalogue', connecte)
     expect(await screen.findByText('2 prestations actives')).toBeInTheDocument()
-    for (const nom of ['Importer un fichier Excel / CSV', 'Importer un PDF de tarifs', 'Catalogue type par métier', 'Regroupement par métier']) {
+    expect(screen.getByRole('link', { name: 'Importer un fichier Excel / CSV' })).toHaveAttribute('href', '/catalogue/import')
+    expect(screen.queryByRole('group', { name: /Importer un fichier Excel/ })).not.toBeInTheDocument()
+    for (const nom of ['Importer un PDF de tarifs', 'Catalogue type par métier', 'Regroupement par métier']) {
       expect(screen.getByRole('group', { name: `${nom} : Bientôt disponible` })).toHaveAttribute('aria-disabled', 'true')
     }
     expect(screen.queryByText(/Maçonnerie.*prestations/)).not.toBeInTheDocument()
@@ -119,7 +125,7 @@ describe('E17 — Mes prestations', () => {
     simulerApi()
     rendreApplication('/catalogue/prestations', connecte)
     await userEvent.type(await screen.findByRole('searchbox', { name: 'Rechercher une prestation' }), 'pose')
-    await waitFor(() => expect(GET).toHaveBeenCalledWith('/prestations', { params: { query: { q: 'pose', inclure_inactives: false } } }))
+    await waitFor(() => expect(GET).toHaveBeenCalledWith('/prestations', { params: { query: { q: 'pose', actif: true, decalage: 0 } } }))
   })
 
   it('liste les prestations désactivées pour pouvoir les réactiver', async () => {
