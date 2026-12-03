@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react'
 
-export type StatutSession = 'initialisation' | 'connecte' | 'deconnecte'
+/** `hors-ligne` : session ouverte sans réseau sur ce téléphone, pour dicter seulement (DEC-042). */
+export type StatutSession = 'initialisation' | 'connecte' | 'deconnecte' | 'hors-ligne'
 
 export interface Session {
   statut: StatutSession

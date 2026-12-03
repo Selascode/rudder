@@ -53,14 +53,15 @@ export const routesPubliques: RouteObject[] = [
 
 /**
  * Écrans protégés : montés sous `/app/*` et, à l'identique, à la racine (alias, liens
- * internes). Une seule liste pour que les deux arbres ne divergent jamais.
+ * internes). Une seule liste pour que les deux arbres ne divergent jamais. `horsLigne` :
+ * ouvert aussi sans réseau (DEC-042), sans rien lire du serveur.
  */
-const ecransProteges: Array<{ path: string; element: ReactNode }> = [
-  { path: 'accueil', element: <Accueil /> },
+const ecransProteges: Array<{ path: string; element: ReactNode; horsLigne?: boolean }> = [
+  { path: 'accueil', element: <Accueil />, horsLigne: true },
   { path: 'devis', element: <ListeDevis /> },
-  { path: 'devis/nouveau', element: <NouveauDevis /> },
+  { path: 'devis/nouveau', element: <NouveauDevis />, horsLigne: true },
   { path: 'devis/catalogue', element: <ChoixPrestations /> },
-  { path: 'devis/dictees', element: <Dictees /> },
+  { path: 'devis/dictees', element: <Dictees />, horsLigne: true },
   { path: 'devis/dictees/:id', element: <SuiviDictee /> },
   { path: 'devis/:id', element: <EditionDevis /> },
   { path: 'devis/:id/client', element: <ClientDevis /> },
@@ -90,7 +91,8 @@ const ecransProteges: Array<{ path: string; element: ReactNode }> = [
   { path: 'onboarding/paiement', element: <EtapePaiement /> },
 ]
 
-const proteger = (prefixe: string) => ecransProteges.map(({ path, element }) => ({ path: `${prefixe}${path}`, element: <RouteProtegee>{element}</RouteProtegee> }))
+const proteger = (prefixe: string) =>
+  ecransProteges.map(({ path, element, horsLigne }) => ({ path: `${prefixe}${path}`, element: <RouteProtegee horsLigne={horsLigne}>{element}</RouteProtegee> }))
 
 /** Écrans internes de l'application PWA (montés sous `/app/*`). */
 const ecransPwa: RouteObject[] = [

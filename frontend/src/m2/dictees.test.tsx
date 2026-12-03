@@ -2,7 +2,8 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../api/client'
-import { getParChemin, rendreApplication, reponseApi } from '../test/rendu'
+import { definirJeton } from '../auth/jeton'
+import { getParChemin, jetonDeTest, rendreApplication, reponseApi } from '../test/rendu'
 import { ajouterCapture, compterCaptures, type Demande, viderCaptures } from './file'
 import type { DemandeDetail } from './requetes'
 
@@ -43,7 +44,9 @@ beforeEach(async () => {
   GET.mockReset()
   envoyes.length = 0
   await viderCaptures()
+  definirJeton(jetonDeTest())
 })
+afterEach(() => definirJeton(null))
 
 describe('E09 — Saisie de texte', () => {
   const ouvrir = async () => {

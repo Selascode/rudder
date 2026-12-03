@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../api/client'
-import { reponseApi } from '../test/rendu'
+import { definirJeton } from '../auth/jeton'
+import { jetonDeTest, reponseApi } from '../test/rendu'
 import { ajouterCapture, compterCaptures, type Demande, demandeEnvoyee, remettreEnAttente, synchroniser, viderCaptures } from './file'
 
 vi.mock('../api/client', () => ({ api: { POST: vi.fn(), GET: vi.fn() } }))
@@ -37,7 +38,9 @@ beforeEach(async () => {
   envoyes.length = 0
   vi.restoreAllMocks()
   await viderCaptures()
+  definirJeton(jetonDeTest())
 })
+afterEach(() => definirJeton(null))
 
 describe('file locale des dictées (US-10, DEC-040)', () => {
   it('envoie le texte avec sa clé d’idempotence, puis efface la capture reçue', async () => {

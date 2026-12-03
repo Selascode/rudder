@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import { messageErreur } from '../api/erreurs'
 import type { components } from '../api/schema'
+import { lireJeton } from '../auth/jeton'
+import { identiteDuJeton, lireSessionConnue } from '../auth/sessionConnue'
 
 export type Demande = components['schemas']['DemandeOut']
 
@@ -11,10 +13,15 @@ export type Demande = components['schemas']['DemandeOut']
  * téléphone avec sa clé d'idempotence, puis envoyée. Elle n'est effacée qu'une fois reçue par
  * le serveur (200 ou 202) : un envoi coupé se rejoue sans doublon, le serveur reconnaissant
  * la clé. Effacée aussi à la déconnexion (rien ne reste sur un appareil partagé).
+ *
+ * Chaque capture porte son auteur : faite hors ligne (DEC-042), elle ne part que sous ce
+ * compte ; si un autre compte se connecte sur le téléphone, elle est effacée.
  */
 export interface Capture {
   /** `idempotency_key` envoyée au serveur. */
   cle: string
+  /** Auteur (absent pour une capture antérieure à DEC-042 : attribuée au compte connecté). */
+  utilisateur_id?: string
   type_source: 'VOCAL' | 'ECRIT'
   texte?: string
   audio?: Blob
@@ -41,7 +48,8 @@ const base = new BaseDictees()
 /** Nouvelle capture en attente d'envoi ; rend sa clé d'idempotence. */
 export async function ajouterCapture(capture: Pick<Capture, 'type_source' | 'texte' | 'audio' | 'duree_secondes'>): Promise<string> {
   const cle = crypto.randomUUID()
-  await base.captures.add({ ...capture, cle, cree_le: Date.now(), etat: 'attente' })
+  const utilisateur_id = identiteDuJeton(lireJeton())?.utilisateur_id ?? lireSessionConnue()?.utilisateur_id
+  await base.captures.add({ ...capture, cle, utilisateur_id, cree_le: Date.now(), etat: 'attente' })
   return cle
 }
 
@@ -113,6 +121,11 @@ export const demandeEnvoyee = (cle: string): Demande | undefined => envoyees.get
 
 async function passe(): Promise<Envois> {
   const recues: Envois = new Map()
+  // Hors ligne (DEC-042) : pas de jeton, rien ne part ; tout attend la reconnexion.
+  const moi = identiteDuJeton(lireJeton())?.utilisateur_id
+  if (!moi) return recues
+  // Dictées d'un autre compte : jamais envoyées sous celui-ci, effacées (avertissement à la connexion).
+  await base.captures.filter((c) => c.utilisateur_id !== undefined && c.utilisateur_id !== moi).delete()
   const enAttente = await base.captures.orderBy('cree_le').filter((c) => c.etat === 'attente').toArray()
   for (const capture of enAttente) {
     const resultat = await envoyer(capture)

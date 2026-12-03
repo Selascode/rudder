@@ -33,3 +33,7 @@ export const reponseApi = (statut: number, corps: unknown) => ({
 /** Réponses GET par chemin (ex. { '/me': …, '/consentements': [] }) ; chemin inconnu : 404. */
 export const getParChemin = (reponses: Record<string, unknown>) => (chemin: string) =>
   Promise.resolve(chemin in reponses ? reponseApi(200, reponses[chemin]) : reponseApi(404, { detail: 'Introuvable' }))
+
+/** Jeton d'accès de test : seuls les claims `sub` et `eid` sont lus côté client (DEC-042). */
+export const jetonDeTest = (utilisateur = 'utilisateur-1', entreprise = 'entreprise-1') =>
+  `entete.${btoa(JSON.stringify({ sub: utilisateur, eid: entreprise })).replace(/=+$/, '')}.signature`
