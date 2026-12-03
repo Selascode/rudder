@@ -11,7 +11,8 @@ import { Chargement, EchecChargement } from '../../ui/Etats'
 import { Icone } from '../../ui/Icone'
 import { useDiffere } from '../../useDiffere'
 import { libelleType, type Prestation, uniteCourte } from '../catalogue'
-import { usePrestations } from '../requetes'
+import { Bouton } from '../../ui/Bouton'
+import { usePagesPrestations } from '../requetes'
 
 type Filtre = 'actives' | 'desactivees'
 
@@ -47,7 +48,8 @@ function Pastille({ choisie, onClick, children }: { choisie: boolean; onClick: (
 }
 
 /**
- * E17 — Gérer les prestations (US-24, US-25) : recherche, liste, accès à la fiche.
+ * E17 — Gérer les prestations (US-24, US-25) : recherche, liste par pages de 200 (« Afficher
+ * plus »), accès à la fiche.
  * « Désactivées » permet la réactivation (US-24 : supprimer = désactiver). Filtres par métier
  * et alias en « Bientôt » (US-26, US-27) ; pas de badge d'alias par ligne (donnée inexistante).
  */
@@ -56,8 +58,8 @@ export function Prestations() {
   const [recherche, setRecherche] = useState(params.get('q') ?? '')
   const [filtre, setFiltre] = useState<Filtre>('actives')
   const q = useDiffere(recherche.trim())
-  const liste = usePrestations({ q, inclureInactives: filtre === 'desactivees' })
-  const affichees = liste.data?.filter((p) => (filtre === 'actives' ? p.actif : !p.actif))
+  const liste = usePagesPrestations({ q, actif: filtre === 'actives' })
+  const affichees = liste.data?.pages.flat()
 
   return (
     <div className="mx-auto min-h-dvh max-w-[480px] bg-bg">
@@ -65,7 +67,7 @@ export function Prestations() {
         titre="Mes prestations"
         retour="/catalogue"
         action={<ActionEnTete vers="/catalogue/prestations/nouvelle">Nouvelle</ActionEnTete>}
-        sousTitre={affichees === undefined ? '…' : nombreEnTexte(affichees.length, filtre === 'actives' ? 'prestation active' : 'prestation désactivée', filtre === 'actives' ? 'prestations actives' : 'prestations désactivées')}
+        sousTitre={affichees === undefined ? '…' : nombreEnTexte(affichees.length, filtre === 'actives' ? 'prestation active' : 'prestation désactivée', filtre === 'actives' ? 'prestations actives' : 'prestations désactivées', liste.hasNextPage)}
       />
       <main className="flex flex-col gap-4 px-6 py-5">
         <ChampRecherche libelle="Rechercher une prestation" placeholder="Rechercher une prestation…" value={recherche} onChange={(e) => setRecherche(e.target.value)} />
@@ -76,7 +78,7 @@ export function Prestations() {
         </div>
 
         {liste.isPending && <Chargement libelle="Chargement des prestations…" />}
-        {liste.isError && <EchecChargement message={liste.error.message} onReessayer={() => void liste.refetch()} />}
+        {liste.isError && !liste.isFetchNextPageError && <EchecChargement message={liste.error.message} onReessayer={() => void liste.refetch()} />}
         {affichees && affichees.length === 0 && (
           <p className="rounded-card border border-border bg-surface p-5 text-center text-corps text-secondary">
             {q ? `Aucune prestation ne contient « ${q} ».` : filtre === 'actives' ? 'Aucune prestation : ajoutez la première avec « Nouvelle ».' : 'Aucune prestation désactivée.'}
@@ -101,6 +103,12 @@ export function Prestations() {
             ))}
           </ul>
         )}
+        {liste.hasNextPage && (
+          <Bouton variante="secondaire" pleineLargeur enCours={liste.isFetchingNextPage} onClick={() => void liste.fetchNextPage()}>
+            Afficher plus
+          </Bouton>
+        )}
+        {liste.isFetchNextPageError && <EchecChargement message={liste.error.message} onReessayer={() => void liste.fetchNextPage()} />}
         <Bientot id="e17.alias" icone="micro" sousTitre="« faïence », « carreaux »… pour que la dictée retrouve vos prix" />
       </main>
     </div>

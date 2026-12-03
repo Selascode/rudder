@@ -62,3 +62,16 @@ class PrestationOut(BaseModel):
     prix_a_confirmer: bool
     actif: bool
     created_at: datetime
+
+
+class ErreurImport(BaseModel):
+    numero_ligne: int  # ligne du tableur, en-tête = ligne 1
+    motif_rejet: str
+
+
+class ResultatImport(BaseModel):
+    """Réponse de POST /catalogue/import-csv (doc 04, flux 7)."""
+
+    nb_importees: int
+    nb_mises_a_jour: int
+    erreurs: list[ErreurImport]

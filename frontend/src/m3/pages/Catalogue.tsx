@@ -6,15 +6,20 @@ import { ChampRecherche } from '../../ui/ChampRecherche'
 import { EnTeteEcran } from '../../ui/EnTeteEcran'
 import { Chargement, EchecChargement } from '../../ui/Etats'
 import { Icone } from '../../ui/Icone'
+import { useMoi } from '../../m1/requetes'
+import { lireRapport } from '../importCsv'
 import { usePrestations } from '../requetes'
+import { LiensImport } from './ImportCatalogue'
 
 /**
- * E16 — Catalogue de prix (US-24). Imports et catalogue type en « Bientôt » (US-23, US-28,
- * US-26) ; regroupement par métier en « Bientôt » sans compteurs (aucune donnée inventée).
+ * E16 — Catalogue de prix (US-23, US-24). Import CSV avec modèle et rapport d'erreurs ;
+ * import PDF et catalogue type en « Bientôt » (US-28, US-26) ; regroupement par métier en
+ * « Bientôt » sans compteurs (aucune donnée inventée).
  */
 export function Catalogue() {
   const navigate = useNavigate()
   const prestations = usePrestations()
+  const entrepriseId = useMoi().data?.entreprise.id
   const [recherche, setRecherche] = useState('')
   const nombre = prestations.data?.length
 
@@ -37,7 +42,18 @@ export function Catalogue() {
         </form>
 
         <section className="flex flex-col gap-2" aria-label="Importer des prix">
-          <Bientot id="e16.import-csv" icone="tableur" sousTitre="Modèle et rapport d’erreurs" />
+          <div className="rounded-card border border-border bg-surface px-4">
+            <Link to="/catalogue/import" className="flex min-h-16 items-center gap-3 pt-3">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-primary-soft">
+                <Icone nom="tableur" />
+              </span>
+              <span className="min-w-0 flex-1 text-corps font-bold">Importer un fichier Excel / CSV</span>
+              <Icone nom="chevron" className="size-5 shrink-0 text-secondary" />
+            </Link>
+            <div className="pl-[52px]">
+              <LiensImport rapport={entrepriseId ? lireRapport(entrepriseId) : null} />
+            </div>
+          </div>
           <Bientot id="e16.import-pdf" icone="document" sousTitre="Rudder lit les prix, vous validez" />
           <Bientot id="e16.catalogue-type" icone="mallette" sousTitre="Partir d’une base prête à ajuster" />
         </section>
