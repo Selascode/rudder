@@ -6,6 +6,8 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import { api } from '../../api/client'
 import { messageErreur } from '../../api/erreurs'
 import { useSession } from '../../auth/contexte'
+import { lireSessionConnue } from '../../auth/sessionConnue'
+import { useCaptures } from '../../m2/file'
 import { CLE_MOI, chargerMoi } from '../requetes'
 import { Alerte } from '../../ui/Alerte'
 import { Bouton } from '../../ui/Bouton'
@@ -16,6 +18,24 @@ import { OngletsAuth } from '../composants/OngletsAuth'
 import { type Connexion as Valeurs, schemaConnexion } from '../schemas'
 
 type Echec = { statut: number; message: string }
+
+/**
+ * Dictées restées sur le téléphone (session expirée, DEC-042) : elles ne partent que sous leur
+ * compte ; si un autre compte se connecte, elles sont effacées. On prévient avant.
+ */
+function DicteesEnAttente() {
+  const nombre = useCaptures()?.length ?? 0
+  if (nombre === 0) return null
+  const prenom = lireSessionConnue()?.prenom
+  const compte = prenom ? ` (compte de ${prenom})` : ''
+  return (
+    <Alerte ton="alerte" className="mt-6">
+      {nombre > 1
+        ? `${nombre} dictées faites hors ligne attendent sur ce téléphone${compte}. Connectez-vous avec ce compte pour les envoyer : si un autre compte se connecte, elles seront effacées.`
+        : `Une dictée faite hors ligne attend sur ce téléphone${compte}. Connectez-vous avec ce compte pour l’envoyer : si un autre compte se connecte, elle sera effacée.`}
+    </Alerte>
+  )
+}
 
 /** E01 — Connexion (US-02). */
 export function Connexion() {
@@ -47,6 +67,7 @@ export function Connexion() {
   return (
     <EcranAccueil titre={'Parlez.\nRudder s’occupe du reste.'} sousTitre="Devis, documents et suivi client, à partir de votre voix.">
       <OngletsAuth />
+      <DicteesEnAttente />
       <form noValidate onSubmit={handleSubmit((v) => { setEchec(null); connexion.mutate(v) })} className="mt-6 flex flex-col gap-4">
         <ChampTexte libelle="Email" type="email" autoComplete="email" inputMode="email" erreur={formState.errors.email?.message} {...register('email')} />
         <ChampTexte libelle="Mot de passe" type="password" autoComplete="current-password" erreur={formState.errors.password?.message} {...register('password')} />

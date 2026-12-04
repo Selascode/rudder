@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { useSession } from '../../auth/contexte'
 import { Bouton } from '../../ui/Bouton'
 import { EnTeteEcran } from '../../ui/EnTeteEcran'
 import { Chargement, EchecChargement } from '../../ui/Etats'
@@ -35,6 +36,7 @@ function CaptureLocale({ capture }: { capture: Capture }) {
  * cours de traitement ou en erreur. Les dictées prêtes sont devenues des devis à valider.
  */
 export function Dictees() {
+  const horsLigne = useSession().statut === 'hors-ligne'
   const captures = useCaptures()
   const demandes = useDemandes()
   const serveur = demandes.data?.filter((d) => aSuivre(d))
@@ -52,7 +54,7 @@ export function Dictees() {
             {captures.map((c) => (
               <CaptureLocale key={c.cle} capture={c} />
             ))}
-            {enAttente && (
+            {enAttente && !horsLigne && (
               <Bouton variante="secondaire" onClick={() => void synchroniser().then(() => demandes.refetch())}>
                 Envoyer maintenant
               </Bouton>
@@ -64,9 +66,14 @@ export function Dictees() {
           <h2 id="traitement" className="text-surtitre font-bold tracking-wider text-label uppercase">
             Traitement
           </h2>
-          {demandes.isPending && <Chargement libelle="Chargement des dictées…" />}
-          {demandes.isError && <EchecChargement message={demandes.error.message} onReessayer={() => void demandes.refetch()} />}
-          {serveur?.map((d) => (
+          {horsLigne && (
+            <p className="rounded-card border border-border bg-surface p-5 text-center text-corps text-secondary">
+              Hors ligne : le suivi de vos dictées s’affichera au retour du réseau.
+            </p>
+          )}
+          {!horsLigne && demandes.isPending && <Chargement libelle="Chargement des dictées…" />}
+          {!horsLigne && demandes.isError && <EchecChargement message={demandes.error.message} onReessayer={() => void demandes.refetch()} />}
+          {!horsLigne && serveur?.map((d) => (
             <Link key={d.id} to={`/devis/dictees/${d.id}`} className="block rounded-cta focus-visible:outline-2 focus-visible:outline-border-focus">
               <LigneInfo
                 encadree
@@ -78,7 +85,7 @@ export function Dictees() {
               />
             </Link>
           ))}
-          {serveur && serveur.length === 0 && (
+          {!horsLigne && serveur && serveur.length === 0 && (
             <p className="rounded-card border border-border bg-surface p-5 text-center text-corps text-secondary">
               Aucune dictée en cours. Les devis issus de vos dictées sont dans la liste des devis, à valider.
             </p>

@@ -4,6 +4,7 @@ import type { components } from '../api/schema'
 import { type EchecApi, messageErreur } from '../api/erreurs'
 
 export const CLE_MOI = ['moi'] as const
+export type Moi = components['schemas']['MeOut']
 
 /** Utilisateur et entreprise courants (GET /me). */
 export async function chargerMoi() {

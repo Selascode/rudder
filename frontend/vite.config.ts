@@ -26,7 +26,11 @@ export default defineConfig({
       injectRegister: 'auto',
       // Service worker uniquement dans le build : jamais en développement.
       devOptions: { enabled: false },
-      includeAssets: ['assets/favicon.ico', 'assets/logo-rudder-icon.svg', 'assets/apple-touch-icon-180x180.png'],
+      // Pas d'`includeAssets` : `globPatterns` couvre déjà icônes et favicon. Les lister deux
+      // fois faisait échouer l'installation du précache (entrées en conflit) : le service
+      // worker s'activait sans rien mettre en cache, et l'application ne s'ouvrait pas hors
+      // ligne (DEC-042). Même raison pour les icônes du manifeste.
+      includeManifestIcons: false,
       manifest: {
         name: 'Rudder — devis vocaux pour le BTP',
         short_name: 'Rudder',
