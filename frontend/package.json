@@ -6,12 +6,15 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build && node scripts/verifier-precache.mjs",
+    "dev:backoffice": "vite --config vite.backoffice.config.ts",
+    "build:backoffice": "tsc -b && vite build --config vite.backoffice.config.ts",
     "typecheck": "tsc -b",
     "preview": "vite preview",
     "generate-pwa-assets": "pwa-assets-generator",
     "test": "vitest run",
     "test:watch": "vitest",
-    "api:types": "openapi-typescript ../backend/openapi.json -o src/api/schema.d.ts"
+    "api:types": "openapi-typescript ../backend/openapi.json -o src/api/schema.d.ts",
+    "api:types:backoffice": "openapi-typescript ../backend/openapi-backoffice.json -o src/backoffice/api/schema.d.ts"
   },
   "dependencies": {
     "@fontsource/plus-jakarta-sans": "^5.3.0",
