@@ -190,3 +190,9 @@
 - Tests : 16 nouveaux tests Vitest (286 au total). 17 régressions volontaires détectées : refus traité en hors-ligne, 5xx traité en refus, tous les écrans ouverts, retour du réseau ignoré, pas de relance, envoi sans jeton, dictées d'un autre compte envoyées, capture sans auteur, compte gardé à la déconnexion, consentement non retenu, dictée sans consentement, prénom absent, chargement infini, avertissement absent, prénom hérité par un autre compte, pas de synchro une fois connecté, doublon de précache (script).
 - Vérifié dans Chromium à 390 px sur le build de production (aperçu, API et worker Docker) : en mode avion, application fermée puis rouverte, « Bonjour Camille » et bandeau, écran indisponible, dictée écrite « En attente d'envoi », liste des dictées ; réseau revenu : reconnexion, envoi, demande PRET avec son brouillon.
 - Décision : DEC-042.
+
+## 2026-12-04 — docs/m1-mot-de-passe-10 (longueur du mot de passe)
+- Arbitrage du porteur de projet : 10 caractères minimum.
+- Vérifié : `PASSWORD_MIN_LENGTH = 10`, `openapi.json` (`minLength: 10` à l'inscription et à la réinitialisation), schéma Zod, jauge et sous-titre de E26 à 10 ; aucun « 12 caractères » dans le dépôt hors de la question ouverte, retirée d'AVANCEMENT. Aucun code modifié.
+- Reste : maquette Figma E02 à corriger (12 → 10), non modifiée ici.
+- Décision : DEC-043.
