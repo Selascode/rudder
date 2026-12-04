@@ -32,6 +32,7 @@
 - [x] Étape 4d, purge RGPD M8 (`feat/m8-purge`) : job `python -m app.modules.m8_jobs` sous `backoffice_user` (conteneur `purge`, profil `jobs`, boucle horaire ou `--une-fois`) ; audio, transcription et texte tapé effacés à l'échéance de 7 jours, dès que le devis est clos ou que son brouillon est supprimé ; dictée en erreur gardée 7 jours pour « Réessayer » ; objets `audios/` orphelins supprimés ; compteurs sans contenu dans `journal_administration`. Migration `0009` (saisies écrites effaçables) ; contrats m2 (contenus conservés, effacement) et m5 (devis clos). 404 tests pytest (19 nouveaux), 13 régressions volontaires détectées ; passe vérifiée dans le conteneur. DEC-041.
 - [x] Étape 4e, ouverture sans réseau (`feat/m2-hors-ligne`) : marqueur de session non secret (identifiants, prénom, dictée autorisée) ; état de session « hors ligne » quand le serveur est injoignable : accueil, dictée et liste des dictées, autres écrans « Indisponible hors ligne », reconnexion au retour du réseau et toutes les 30 s ; dictées attribuées à leur auteur, jamais envoyées sous un autre compte, avertissement sur E01. Correctif : le précache du service worker échouait depuis le socle (entrées en double), contrôle ajouté au build. 286 tests Vitest (16 nouveaux), 17 régressions volontaires détectées ; ouverture en mode avion vérifiée dans Chromium sur le build. DEC-042.
 - [x] Documentation (`docs/specs-v1`) : docs 01, 03, 04 et 06 versionnés ; `docs/01` complété depuis le document source (DEC-025) : US-03, US-22, US-34 ajoutées, énoncés de US-21 et US-33 recopiés (US-33 : « Liste de mes devis »).
+- [x] Mot de passe de 10 caractères minimum (`docs/m1-mot-de-passe-10`, décision du porteur de projet) : backend, OpenAPI, schéma Zod, jauge et textes d'aide déjà à 10, aucun « 12 » à l'écran ; maquette E02 à corriger. DEC-043.
 - [x] US-44 : E12, E13 et D05 complétés (mention « Données personnelles » dans le PDF, encart « Information RGPD incluse » à l'envoi). Toutes les US V1 Must ont un écran, sauf US-45 (traitement automatique).
 
 ## Prochaine tâche
@@ -59,7 +60,7 @@
   - avatar « CL » de D10 en blanc sur menthe (conservé tel quel, décision du 2026-12-01) ;
   - état survol du primaire non dessiné ;
   - teintes ponctuelles à confirmer (doc 05 §2).
-- **Longueur minimale du mot de passe, 10 ou 12 caractères** : la maquette E02 annonce 12, alors que le backend (`PASSWORD_MIN_LENGTH`) et le frontend appliquent 10. Décision attendue du porteur de projet ; le backend n'est pas modifié d'ici là.
+  - E02 annonce « 12 caractères minimum » : à corriger en 10 (DEC-043).
 - **Purge des dictées (m8, DEC-041)** : faite ; le conteneur `purge` doit tourner en recette et en production avant la première dictée réelle (E27 et E29 annoncent « effacés sous 7 jours »).
 - **Mentions légales du PDF provisoires (RG_07, DEC-035)** : rétractation, médiation, pénalités et indemnité de 40 €, art. 293 B, déchets : textes codés en dur à faire valider par un juriste avant les pilotes.
 - **Texte RGPD provisoire (RG_07)** : la mention « Données personnelles » et l'encart « Information RGPD incluse » (E12, E13, D05), ainsi que les textes d'information de E27 et E29, sont provisoires. Ils doivent être validés par un professionnel (juriste ou DPO) avant la mise en production.

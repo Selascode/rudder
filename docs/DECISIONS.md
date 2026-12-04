@@ -259,3 +259,9 @@
 - **Choix** (porteur de projet : dictée seulement, dictées d'un autre compte effacées avec avertissement) : marqueur non secret `rudder-session-connue` (identifiants, prénom, dictée autorisée), mis à jour depuis le cache des requêtes, jamais le jeton (DEC-005). Refresh manqué faute de réseau ou sur une erreur 5xx, compte connu : état `hors-ligne`. Accueil, dictée et liste des dictées seulement ; les autres écrans disent « Indisponible hors ligne ». Nouvel essai au retour du réseau et toutes les 30 s ; 401 : connexion. Dictées marquées de leur auteur (claim `sub`), envoyées seulement sous ce compte, effacées si un autre se connecte (avertissement sur E01). Précache réparé, vérifié à chaque build (`scripts/verifier-precache.mjs`).
 - **Alternatives écartées** : jeton ou refresh stocké sur le téléphone (lisible par un script injecté) ; consultation hors ligne des devis et clients (données client sur l'appareil) ; dictées d'un autre compte gardées.
 - **Impact** : un tiers qui ouvre le téléphone d'un artisan sans déconnexion peut dicter, mais rien ne part sans session valide et aucune donnée du serveur n'est visible. Pas de consentement hors ligne (E27 demande le réseau). Icônes `assets/` précachées sans révision : changer leur nom si elles changent.
+
+## DEC-043 — Mot de passe de 10 caractères minimum (2026-12-04)
+- **Contexte** : la maquette E02 annonce 12 caractères, le backend (`PASSWORD_MIN_LENGTH`) et le frontend en appliquent 10 depuis M1 ; point laissé ouvert dans AVANCEMENT.
+- **Choix** (porteur de projet) : 10 caractères minimum, 128 au plus, sans règle de complexité ; la jauge zxcvbn reste indicative (DEC-015). Code inchangé : `constants.py`, `openapi.json` (inscription et réinitialisation), `MOT_DE_PASSE_MIN`, jauge et E26 affichent déjà 10.
+- **Alternatives écartées** : 12 caractères, comme la maquette E02.
+- **Impact** : la maquette E02 est à corriger (12 → 10) ; aucune migration, aucun compte existant touché.
