@@ -50,6 +50,7 @@ Ne charge pas tout le dossier `docs/` d'office. Lis uniquement le fichier requis
 - **Plan avant action** : Toujours proposer un plan court (fichiers touchés, arbitrages) avant de modifier plus de 2 fichiers.
 - **Tests obligatoires** : Écrire et faire passer les tests `pytest` sur les calculs financiers, transitions d'états et isolation RLS entre 2 entreprises.
 - **Journal des décisions (`docs/DECISIONS.md`)** : À chaque choix technique structurant non spécifié dans `docs/` (bibliothèque, schéma, contournement de bug, arbitrage d'API), ajouter une entrée courte (5 lignes max : Contexte, Choix, Alternatives écartées, Impact).
+- **Essais du worker IA** : ne jamais lancer le worker en local contre la base de développement (il réclame les demandes en attente) ; tout test de démarrage se fait sur une base jetable (ou via `pytest`, qui restreint la file à l'entreprise du test).
 - **Git & Secrets** : Ne jamais commiter `.env` ou de secrets. Commits atomiques au format Conventional Commits scopés par module (`feat(m1-auth): ...`).
 - **Fonctionnalités non implémentées : « Bientôt », jamais masquées (DEC-026)** : tout élément visible dans la maquette Figma mais non implémenté (hors périmètre de la tranche, V2, ou dépendant d'un service externe) s'affiche grisé avec le badge « Bientôt ». Cette règle remplace tous les « masquer » décidés auparavant.
   - **Un seul composant partagé** (`<Bientot>` ou prop `soon`) : couleur secondaire `#657588`, opacité réduite mais texte lisible, badge visible, fond neutre, zone de 48 px minimum.

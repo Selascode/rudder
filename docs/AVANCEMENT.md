@@ -42,6 +42,11 @@
 3. Conditions propres à un devis (DEC-033) avant les pilotes : le PDF reprend aujourd'hui les valeurs du profil.
 
 ## Prérequis notés (décision du porteur de projet)
+- **Avant de brancher une vraie clé d'IA en recette** (DEC-044, décision du porteur de projet du 2026-12-04) :
+  1. DPA du fournisseur d'IA vérifié (hébergement UE, engagement de non-réentraînement, sous-traitants ultérieurs) ;
+  2. Whisper testé sur 10 vocaux de test enregistrés pour l'occasion, jamais de données clients.
+
+  Le point « hors UE » reste ouvert ; la règle stricte est conservée (`hors_ue` refusé hors `development`).
 - **Reportés de 4b** (DEC-039, décision du porteur de projet) : notifications « Prêt » / « Erreur » (US-11) et signalement d'erreur IA (US-12, table `signalement_ia` prête) ; client détecté par l'IA (le brouillon arrive sans client).
 - **Hors ligne** (DEC-040, DEC-042) : l'application s'ouvre sans réseau pour dicter seulement ; devis, clients et catalogue ne sont pas consultables hors ligne. D03 (dictée sur PC) non fait.
 - **Worker IA et `.env`** : `AI_PROVIDER_BASE_URL` et `AI_API_KEY` ne sont plus lues ; `AI_STT_MODEL` est ignorée par `whisper_cpp` et le simulateur. Une configuration invalide empêche le worker de démarrer (DEC-044).
