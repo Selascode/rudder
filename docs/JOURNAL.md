@@ -205,3 +205,11 @@
 - Image `rudder-api:local` reconstruite : dans le conteneur `worker`, configuration hors UE en production refusée (code 2, clé non affichée), httpx présent. Non fait : IA locale non essayée (Ollama et whisper.cpp non téléchargés, disque presque plein au moment des essais).
 - Ajouté à la demande du porteur de projet : prérequis avant toute vraie clé en recette (DPA du fournisseur vérifié, Whisper testé sur 10 vocaux de test sans données clients) ; règle CLAUDE.md : aucun démarrage du worker en local contre la base de développement, base jetable pour ces essais.
 - Décision : DEC-044.
+
+## 2026-12-04 — feat/m5-conditions (conditions propres à un devis)
+- Arbitrages du porteur de projet : carte dans E11 et page dédiée, durée de validité par devis seulement, blocage des pénalités toujours vers E05.
+- Constat : base (MPD), PATCH et gabarit PDF géraient déjà les conditions par devis et le repli sur le profil ; manquaient l'écran, les bornes et les tests.
+- Fait : backend, `TexteCondition` (1 000 caractères, vide refusé) sur les 4 textes de `DevisUpdate`, `openapi.json` régénéré (types TS inchangés). Frontend, page `/devis/:id/conditions` (React Hook Form + Zod, un seul PATCH, retour au récapitulatif), carte « Conditions du devis » dans E11 (badge « Profil » pour une valeur reprise), résumé figé dans E10 validé, redirection vers le devis si la page est ouverte sur un devis validé.
+- Tests : `test_m5_conditions.py` (16 cas, dont validation figée, profil modifié ensuite, nouvelle version, duplication, bornes, isolation A/B) et un test du PDF (599 au total) ; 8 Vitest (294 au total). Régressions volontaires : backend 4/4 (une borne lue dans la constante a d'abord survécu, borne écrite en dur dans le test) ; frontend 15/16, la survivante révélant un préremplissage redondant, retiré. Vérifié au navigateur avec une API simulée (390 px).
+- Vu en passant, non corrigé : E05 réécrit un texte libre de conditions de paiement du profil (noté dans AVANCEMENT). Test E02 instable une fois sous charge (suite complète), vert aux relances.
+- Décision : DEC-045.

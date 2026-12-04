@@ -1466,6 +1466,7 @@
           "conditions_paiement": {
             "anyOf": [
               {
+                "maxLength": 1000,
                 "minLength": 1,
                 "type": "string"
               },
@@ -1478,6 +1479,7 @@
           "delai_intervention": {
             "anyOf": [
               {
+                "maxLength": 1000,
                 "minLength": 1,
                 "type": "string"
               },
@@ -1503,6 +1505,7 @@
           "mention_dechets": {
             "anyOf": [
               {
+                "maxLength": 1000,
                 "minLength": 1,
                 "type": "string"
               },
@@ -1528,6 +1531,7 @@
           "penalites_retard": {
             "anyOf": [
               {
+                "maxLength": 1000,
                 "minLength": 1,
                 "type": "string"
               },

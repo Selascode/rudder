@@ -250,6 +250,49 @@ async def test_pdf_b2b_et_franchise(
     assert "rétractation" not in texte and MEDIATEUR not in texte
 
 
+async def test_pdf_reprend_les_conditions_propres_au_devis(
+    client: AsyncClient, outbox: OutboxEmailSender, registre: RegistreComptes
+) -> None:
+    """DEC-045 : la valeur du devis l'emporte sur celle du profil ; sans valeur propre, celle du
+    profil ; une fois figé, le PDF ne suit plus le profil."""
+    compte = await _compte_pret(
+        client,
+        outbox,
+        registre,
+        penalites_retard_defaut=PENALITES,
+        mention_dechets_defaut="Déchets du profil",
+    )
+    pro = await _client(
+        client, compte, nom_ou_raison_sociale="SCI Les Lilas", type_client="PRO",
+        siret="73282932000074",
+    )  # fmt: skip
+    d = await _devis(
+        client, compte, client_id=pro["id"], lignes=[{**LIBRE, "prix_unitaire_ht": "100.00"}]
+    )
+    propres = {
+        "duree_validite_jours": 45,
+        "delai_intervention": "Début des travaux sous 3 semaines",
+        "conditions_paiement": "Paiement à 15 jours",
+        "penalites_retard": "Taux d'intérêt légal majoré de 5 points",
+    }
+    await _ok(await client.patch(f"/devis/{d['id']}", json=propres, headers=compte.auth))
+    d = await _ok(await client.post(f"/devis/{d['id']}/valider", headers=compte.auth))
+    await _ok(
+        await client.patch(
+            "/entreprise", json={"mention_dechets_defaut": "Changé après"}, headers=compte.auth
+        )
+    )
+
+    texte = _texte_pdf((await client.get(f"/devis/{d['id']}/pdf", headers=compte.auth)).content)
+    assert "devis valable 45 jours" in texte
+    assert "Intervention : Début des travaux sous 3 semaines" in texte
+    assert "Conditions de paiement : Paiement à 15 jours" in texte
+    assert "Pénalités de retard : Taux d'intérêt légal majoré de 5 points" in texte
+    assert "Gestion des déchets : Déchets du profil" in texte  # valeur du profil, figée
+    assert PENALITES not in texte and "Changé après" not in texte
+    assert "30 % à la commande" not in texte  # conditions du profil remplacées
+
+
 async def test_le_pdf_garde_le_logo_fige_a_la_validation(
     client: AsyncClient, compte: Compte
 ) -> None:

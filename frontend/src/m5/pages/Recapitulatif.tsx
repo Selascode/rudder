@@ -13,6 +13,7 @@ import { type ChoixRemise, cibleBlocage, corpsRemise, type Devis, estModifiable,
 import { prixTexte } from '../../montants'
 import { useActionDevis, useModifierDevis } from '../requetes'
 import { EnTeteDevis, GabaritDevis, Totaux, valeurRemiseSaisie } from './commun'
+import { CarteConditions } from './ConditionsDevis'
 
 /** Remise globale (DEC-030) : répartie par le serveur entre les taux de TVA. */
 function RemiseGlobale({ devis }: { devis: Devis }) {
@@ -121,6 +122,7 @@ function Contenu({ devis }: { devis: Devis }) {
       {modifiable ? (
         <>
           <RemiseGlobale devis={devis} />
+          <CarteConditions devis={devis} modifiable />
           <AvantDeValider devis={devis} />
           {action.error && <Alerte ton="erreur">{messageErreur(action.error.erreur)}</Alerte>}
           <Bouton pleineLargeur disabled={!pret} enCours={action.isPending} onClick={valider}>

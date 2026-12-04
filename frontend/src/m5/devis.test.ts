@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   cibleBlocage,
+  corpsConditions,
   corpsLigne,
+  type Devis,
   estModifiable,
   estNul,
   libelleRemise,
@@ -12,10 +14,13 @@ import {
   pourcentageValide,
   quantiteAffichee,
   quantiteTexte,
+  resumeConditions,
   sansZerosInutiles,
+  schemaConditions,
   schemaLigne,
   titreDevis,
   type ValeursLigne,
+  valeursConditions,
 } from './devis'
 
 const ligne = (surcharges: Partial<Ligne> = {}): Ligne => ({
@@ -159,5 +164,50 @@ describe('« Avant de valider » : chaque blocage de l’API mène à sa correct
   it('sans correction possible dans l’application : pas de lien', () => {
     expect(cibleBlocage('Abonnement suspendu : contactez Rudder pour le réactiver.', devis)).toBeNull()
     expect(cibleBlocage('Message inconnu', devis)).toBeNull()
+  })
+})
+
+describe('conditions propres au devis (DEC-045)', () => {
+  const conditions = (surcharges: Partial<Devis> = {}): Devis => ({
+    statut: 'BROUILLON', archive_le: null, duree_validite_jours: 30, date_validite: null, delai_intervention: null,
+    conditions_paiement: null, penalites_retard: null, mention_dechets: null, ...surcharges,
+  }) as never // seuls les champs lus par les conditions comptent ici
+  const profil = { conditions_paiement_defaut: 'À réception', penalites_retard_defaut: null, mention_dechets_defaut: 'Déchetterie' }
+
+  it('prérempli avec le texte du devis, sinon celui du profil ; null au corps quand le profil est choisi', () => {
+    const v = valeursConditions(conditions({ penalites_retard: 'BCE + 10' }), profil)
+    expect(v).toEqual({
+      duree: '30',
+      delai: '',
+      conditions_paiement: { propre: false, texte: 'À réception' },
+      penalites_retard: { propre: true, texte: 'BCE + 10' },
+      mention_dechets: { propre: false, texte: 'Déchetterie' },
+    })
+    expect(corpsConditions({ ...v, duree: ' 45 ', delai: '  ' })).toEqual({
+      duree_validite_jours: 45, delai_intervention: null, conditions_paiement: null, penalites_retard: 'BCE + 10', mention_dechets: null,
+    })
+  })
+
+  it('durée entière de 1 à 365 jours, jamais décimale ni négative', () => {
+    const v = valeursConditions(conditions(), profil)
+    for (const ok of ['1', '365', ' 30 ']) expect(schemaConditions.safeParse({ ...v, duree: ok }).success).toBe(true)
+    for (const ko of ['0', '366', '1000', '-1', '2.5', '30j', '']) expect(schemaConditions.safeParse({ ...v, duree: ko }).success).toBe(false)
+    expect(schemaConditions.safeParse({ ...v, delai: 'x'.repeat(1001) }).success).toBe(false)
+    expect(schemaConditions.safeParse({ ...v, mention_dechets: { propre: true, texte: '  ' } }).success).toBe(false)
+  })
+
+  it('brouillon : le profil comble les vides ; validé : seules les valeurs figées comptent (RG_05)', () => {
+    const valeurs = (d: Devis, p?: typeof profil) => resumeConditions(d, p).map((l) => `${l.libelle}=${l.valeur}/${l.source}`)
+    expect(valeurs(conditions(), profil)).toEqual([
+      'Validité=30 jours/devis', 'Délai d’intervention=Non précisé/aucune', 'Conditions de paiement=À réception/profil',
+      'Pénalités de retard=Aucune/aucune', 'Gestion des déchets=Déchetterie/profil',
+    ])
+    // Profil pas encore chargé : jamais « Aucune » à tort.
+    expect(valeurs(conditions())[2]).toBe('Conditions de paiement=Reprise du profil/profil')
+    const fige = conditions({ statut: 'VALIDE', duree_validite_jours: 1, date_validite: '2027-01-05', conditions_paiement: 'À 15 jours' })
+    expect(valeurs(fige, profil)).toEqual([
+      'Validité=1 jour, jusqu’au 05/01/2027/devis', 'Délai d’intervention=Non précisé/aucune', 'Conditions de paiement=À 15 jours/devis',
+      'Pénalités de retard=Aucune/aucune', 'Gestion des déchets=Aucune/aucune',
+    ])
   })
 })
