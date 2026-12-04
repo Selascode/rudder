@@ -35,7 +35,9 @@ class TranscriptionCompatibleOpenAI:
         self._client = client
         self._modele = modele
 
-    async def transcrire(self, audio: bytes, type_mime: str) -> str:
+    async def transcrire(self, audio: bytes, type_mime: str, vocabulaire: str = "") -> str:
+        # Vocabulaire d'amorce non transmis : champ `prompt` à vérifier chez le fournisseur
+        # retenu (Scaleway) avant de l'activer en recette (DEC-049).
         champs = {
             "model": self._modele,
             "language": "fr",

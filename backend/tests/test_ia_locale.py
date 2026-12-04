@@ -5,8 +5,9 @@ Hors de la suite ordinaire (lent, dépend des modèles installés) ; lancé à l
     RUDDER_IA_LOCALE=1 .venv/bin/pytest tests/test_ia_locale.py -v
 
 Mêmes réglages que `scripts/worker_ia_locale.sh`. Les réponses d'un modèle varient : seuls
-les invariants sont vérifiés (RG_01, RG_02, prestations du catalogue retrouvées), pas le mot
-à mot. File restreinte à l'entreprise du test : la base de développement n'est pas dépilée.
+les invariants sont vérifiés (RG_01, RG_02, prestations du catalogue retrouvées, client et
+adresse relevés, mots déformés compris : DEC-049), pas le mot à mot. File restreinte à
+l'entreprise du test : la base de développement n'est pas dépilée.
 """
 
 import os
@@ -23,7 +24,7 @@ from app.modules.m2_ia import worker
 from app.modules.m2_ia.fournisseurs import Fournisseurs, fournisseurs
 from tests.test_m1_auth import Compte
 from tests.test_m2_ia import _alias, _demande, _ecrit, _vocal, compte  # noqa: F401
-from tests.test_m5_devis import _ok, _prestation
+from tests.test_m5_devis import _client, _ok, _prestation
 
 pytestmark = pytest.mark.skipif(
     os.environ.get("RUDDER_IA_LOCALE") != "1",
@@ -33,8 +34,8 @@ pytestmark = pytest.mark.skipif(
 # Voix de synthèse (piper, voix fr_FR « siwis »), aucune donnée réelle : texte de DICTEE_AUDIO.
 AUDIO = Path(__file__).parent / "fichiers" / "dictee_synthetique.ogg"
 DICTEE_AUDIO = (
-    "Salle de bain. Pose de carrelage sol sur douze mètres carrés, "
-    "un meuble vasque, et l'évacuation des gravats."
+    "Salle de bain pour monsieur Garnier, au 12 rue des Lilas à Nantes. Pose de carrelage sol "
+    "sur douze mètres carrés, un meuble vasque, et l'évacuation des gravats."
 )
 REGLAGES_LOCAUX = {
     "AI_STT_PROVIDER": "whisper_cpp",
@@ -80,7 +81,8 @@ async def _catalogue(client: AsyncClient, compte: Compte) -> dict[str, Any]:  # 
         unite="FORFAIT",
         prix_unitaire_ht="180.00",
     )
-    return {"carrelage": carrelage, "gravats": gravats}
+    garnier = await _client(client, compte, nom_ou_raison_sociale="Garnier")
+    return {"carrelage": carrelage, "gravats": gravats, "garnier": garnier}
 
 
 async def _devis_pret(
@@ -116,6 +118,17 @@ def _verifier_devis(devis: dict[str, Any], catalogue: dict[str, Any]) -> None:
     assert any("vasque" in lg["designation"].lower() for lg in libres), lignes
 
 
+def _verifier_client(
+    suivi: dict[str, Any], devis: dict[str, Any], catalogue: dict[str, Any]
+) -> None:
+    """Client cité, rattaché parce qu'il porte exactement ce nom ; adresse relevée (DEC-049)."""
+    assert "garnier" in (suivi["client_cite"] or "").lower(), suivi["client_cite"]
+    assert suivi["type_client_cite"] == "PARTICULIER"
+    assert "lila" in (suivi["adresse_citee"] or "").lower(), suivi["adresse_citee"]
+    assert devis["client_id"] == catalogue["garnier"]["id"]
+    assert "garnier" not in (devis["objet"] or "").lower()  # objet sans nom de personne
+
+
 async def test_saisie_ecrite_avec_ollama(
     client: AsyncClient,
     compte: Compte,  # noqa: F811
@@ -123,13 +136,15 @@ async def test_saisie_ecrite_avec_ollama(
 ) -> None:
     catalogue = await _catalogue(client, compte)
     texte = (
-        "Salle de bain chez madame Martin. Pose de carrelage sol sur douze mètres carrés, "
-        "un meuble vasque, et l'évacuation des gravats. Le client a parlé de 900 euros."
+        "Salle de bain chez M. Garnier, 12 rue des Lilas à Nantes. Pose de carrelage sol sur "
+        "douze mètres carrés, un meuble vasque, et l'évacuation des gravats. Le client a parlé "
+        "de 900 euros."
     )
     resp = await _ecrit(client, compte, texte)
     assert resp.status_code == 202, resp.text
-    _, devis = await _devis_pret(client, compte, resp.json()["id"], ia_locale)
+    suivi, devis = await _devis_pret(client, compte, resp.json()["id"], ia_locale)
     _verifier_devis(devis, catalogue)
+    _verifier_client(suivi, devis, catalogue)
     # Le montant cité par l'artisan n'est repris nulle part (RG_02).
     assert all(lg["prix_unitaire_ht"] != "900.00" for lg in devis["lignes"])
 
@@ -146,3 +161,28 @@ async def test_dictee_vocale_avec_whisper_et_ollama(
     transcription = suivi["texte"].lower()
     assert "carrelage" in transcription and "vasque" in transcription, suivi["texte"]
     _verifier_devis(devis, catalogue)
+    _verifier_client(suivi, devis, catalogue)
+
+
+async def test_mots_mal_transcrits_compris_par_l_ia(
+    client: AsyncClient,
+    compte: Compte,  # noqa: F811
+    ia_locale: Fournisseurs,
+) -> None:
+    """Transcription déformée (« Pause », « Carlogges », « gras-vas ») : l'IA retrouve les
+    prestations du catalogue et le signale à l'artisan (faible confiance)."""
+    catalogue = await _catalogue(client, compte)
+    texte = (
+        "Pause de vingt mètres carrés de Carlogges pour M. Garnier, au 12 rue des Lila à "
+        "Nantes, et l'évacuation des gras-vas."
+    )
+    resp = await _ecrit(client, compte, texte)
+    assert resp.status_code == 202, resp.text
+    suivi, devis = await _devis_pret(client, compte, resp.json()["id"], ia_locale)
+    par_prestation = {lg["prestation_catalogue_id"]: lg for lg in devis["lignes"]}
+    carrelage = par_prestation[catalogue["carrelage"]["id"]]
+    assert Decimal(carrelage["quantite"]) == 20
+    assert Decimal(carrelage["prix_unitaire_ht"]) == Decimal("45.00")
+    assert catalogue["gravats"]["id"] in par_prestation
+    assert devis["client_id"] == catalogue["garnier"]["id"]
+    assert "lila" in (suivi["adresse_citee"] or "").lower()

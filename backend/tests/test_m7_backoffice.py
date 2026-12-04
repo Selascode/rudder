@@ -827,6 +827,9 @@ CONTENU_ILLISIBLE = [
     ("envoi_devis", "destinataire"),
     ("lien_partage_devis", "token_hash"),
     ("demande_source", "erreur_message"),
+    ("demande_source", "client_cite"),  # 0011 (DEC-049)
+    ("demande_source", "type_client_cite"),
+    ("demande_source", "adresse_citee"),
     ("enregistrement_vocal", "transcription_texte"),
     ("saisie_ecrite", "texte_saisi"),
     ("signalement_ia", "commentaire"),

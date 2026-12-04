@@ -35,7 +35,7 @@ from tests.conftest import OutboxEmailSender, RegistreComptes
 from tests.outils_migrations import alembic, dsn_asyncpg
 from tests.test_m1_auth import Compte
 from tests.test_m1_consentement import DICTEE, RETRAIT
-from tests.test_m5_devis import _compte_pret, _liste, _ok, _prestation
+from tests.test_m5_devis import _client, _compte_pret, _liste, _ok, _prestation
 
 SIMULATEUR = Fournisseurs(SimulateurTranscription(), SimulateurExtraction())
 WEBM = b"\x1a\x45\xdf\xa3" + b"\x00" * 64  # signature EBML : reconnu comme WebM
@@ -405,6 +405,117 @@ def test_consigne_du_modele_interdit_les_prix() -> None:
 
 
 # ---------------------------------------------------------------------------
+# Client, type et adresse cités dans la dictée (DEC-049)
+# ---------------------------------------------------------------------------
+
+
+def _reponse_citant(client_cite: object, **plus: object) -> dict[str, Any]:
+    ligne = {"designation": "Nettoyage", "quantite": "1", "unite": "FORFAIT",
+             "type_ligne": "FORFAIT"}  # fmt: skip
+    return {"objet": "Salle de bain", "client": client_cite, "lignes": [ligne], **plus}
+
+
+async def _dictee_traitee(
+    client: AsyncClient, compte: Compte, reponse: object
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    demande = (await _ecrit(client, compte, "dicté")).json()
+    await _traiter(compte, Fournisseurs(SimulateurTranscription(), ExtracteurFixe(reponse)))
+    suivi = await _demande(client, compte, demande["id"])
+    assert suivi["statut"] == "PRET", suivi["erreur_message"]
+    devis = await _ok(await client.get(f"/devis/{suivi['devis_id']}", headers=compte.auth))
+    assert devis["demande_source_id"] == demande["id"]
+    return suivi, devis
+
+
+async def test_client_cite_rattache_seulement_s_il_porte_exactement_ce_nom(
+    client: AsyncClient, compte: Compte
+) -> None:
+    garnier = await _client(client, compte, nom_ou_raison_sociale="GARNIER")
+    brehat = await _client(client, compte, nom_ou_raison_sociale="Hélène Bréhat")
+    await _client(client, compte, nom_ou_raison_sociale="DUPONT Jean")
+    await _client(client, compte, nom_ou_raison_sociale="Martin")
+    await _client(client, compte, nom_ou_raison_sociale="MARTIN")
+    attendus = {
+        "M. Garnier": garnier["id"],  # civilité et casse ignorées
+        "Mme brehat helene": brehat["id"],  # ordre des mots et accents ignorés
+        "M. Dupont": None,  # nom partiel : jamais un client voisin
+        "M. Garniers": None,
+        "Monsieur Martin": None,  # deux clients de ce nom : l'artisan choisit
+        "Madame": None,  # civilité seule
+    }
+    for cite, attendu in attendus.items():
+        suivi, devis = await _dictee_traitee(client, compte, _reponse_citant(cite))
+        assert devis["client_id"] == attendu, cite
+        assert devis["chantier_id"] is None  # le chantier reste au choix de l'artisan
+        assert suivi["client_cite"] == cite
+    assert len(await _liste(await client.get("/clients", headers=compte.auth))) == 5
+
+
+async def test_elements_cites_gardes_sur_la_demande_sans_creer_de_client(
+    client: AsyncClient, compte: Compte
+) -> None:
+    suivi, devis = await _dictee_traitee(
+        client,
+        compte,
+        _reponse_citant(
+            "  SCI   Les Tilleuls ", type_client="PRO", adresse_chantier="12 rue des Lilas, Nantes"
+        ),
+    )
+    assert (suivi["client_cite"], suivi["type_client_cite"], suivi["adresse_citee"]) == (
+        "SCI Les Tilleuls",
+        "PRO",
+        "12 rue des Lilas, Nantes",
+    )
+    assert devis["client_id"] is None  # l'IA ne crée jamais de client (US-15, RG_01)
+    assert await _liste(await client.get("/clients", headers=compte.auth)) == []
+
+    # Éléments mal formés : ignorés, la dictée aboutit quand même.
+    for reponse in (
+        _reponse_citant("x" * 300, type_client="ENTREPRISE", adresse_chantier="   "),
+        _reponse_citant(42, type_client=["PRO"], adresse_chantier={"rue": "Haute"}),
+        {"objet": None, "lignes": [{"designation": "Nettoyage"}]},  # champs absents
+    ):
+        suivi, devis = await _dictee_traitee(client, compte, reponse)
+        assert (suivi["client_cite"], suivi["type_client_cite"], suivi["adresse_citee"]) == (
+            None,
+            None,
+            None,
+        )
+        assert devis["client_id"] is None
+
+
+async def test_client_d_une_autre_entreprise_jamais_rattache(
+    client: AsyncClient, compte: Compte, outbox: OutboxEmailSender, registre: RegistreComptes
+) -> None:
+    autre = await _compte_ia(client, outbox, registre)
+    await _client(client, autre, nom_ou_raison_sociale="Garnier")
+    suivi, devis = await _dictee_traitee(client, compte, _reponse_citant("M. Garnier"))
+    assert devis["client_id"] is None  # RLS : les clients de B sont invisibles pour A
+    resp = await client.get(f"/demandes/{suivi['id']}", headers=autre.auth)
+    assert resp.status_code == 404  # et la demande de A, avec son client cité, pour B
+
+
+async def test_vocabulaire_du_catalogue_transmis_au_transcripteur(
+    client: AsyncClient, compte: Compte
+) -> None:
+    await _prestation(client, compte, designation="Pose de carrelage sol", prix_unitaire_ht="45")
+    await _client(client, compte, nom_ou_raison_sociale="Garnier")
+
+    class TranscripteurEspion:
+        vocabulaire: str | None = None
+
+        async def transcrire(self, audio_: bytes, type_mime: str, vocabulaire: str = "") -> str:
+            self.vocabulaire = vocabulaire
+            return "Pose de carrelage sol chez M. Garnier"
+
+    espion = TranscripteurEspion()
+    await _vocal(client, compte)
+    await _traiter(compte, Fournisseurs(espion, SimulateurExtraction()))
+    assert espion.vocabulaire is not None and "Pose de carrelage sol" in espion.vocabulaire
+    assert "Garnier" not in espion.vocabulaire  # jamais le fichier clients
+
+
+# ---------------------------------------------------------------------------
 # Erreurs, « Réessayer » et reprise (US-09)
 # ---------------------------------------------------------------------------
 
@@ -451,7 +562,7 @@ async def test_echec_de_transcription_et_brouillon_refuse(
     client: AsyncClient, compte: Compte
 ) -> None:
     class TranscripteurEnPanne:
-        async def transcrire(self, audio_: bytes, type_mime: str) -> str:
+        async def transcrire(self, audio_: bytes, type_mime: str, vocabulaire: str = "") -> str:
             raise FournisseurIndisponible("Service de transcription indisponible.")
 
     vocal = (await _vocal(client, compte)).json()

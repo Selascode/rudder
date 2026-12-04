@@ -40,11 +40,15 @@ class DemandeOut(BaseModel):
 
 
 class DemandeDetail(DemandeOut):
-    """Avec le texte source : transcription (vocal, effacée par la purge US-45) ou saisie."""
+    """Avec le texte source : transcription (vocal, effacée par la purge US-45) ou saisie,
+    et ce que l'IA y a relevé (client, type, adresse du chantier : DEC-049), effacé avec."""
 
     texte: str | None
     duree_secondes: int | None
     audio_disponible: bool
+    client_cite: str | None
+    type_client_cite: Literal["PARTICULIER", "PRO"] | None
+    adresse_citee: str | None
 
 
 # ---------------------------------------------------------------------------
@@ -89,8 +93,37 @@ class LigneExtraite(BaseModel):
     faible_confiance: bool = False
 
 
+def _cite_ou_rien(longueur_max: int) -> BeforeValidator:
+    """Élément cité par l'artisan (client, adresse) : vide, trop long ou d'un autre type =>
+    ignoré (None). Un détail mal compris ne fait jamais échouer toute la dictée."""
+
+    def valider(valeur: object) -> str | None:
+        if not isinstance(valeur, str):
+            return None
+        texte = " ".join(valeur.split())
+        return texte if 0 < len(texte) <= longueur_max else None
+
+    return BeforeValidator(valider)
+
+
+def _type_client_ou_rien(valeur: object) -> str | None:
+    return valeur if valeur in ("PARTICULIER", "PRO") else None
+
+
+TypeClientCite = Literal["PARTICULIER", "PRO"]
+ClientCite = Annotated[str | None, _cite_ou_rien(255)]
+AdresseCitee = Annotated[str | None, _cite_ou_rien(500)]
+
+
 class Extraction(BaseModel):
+    """`client`, `type_client`, `adresse_chantier` : tels que cités dans la dictée (DEC-049).
+    Jamais créés ni rattachés par l'IA : le code rattache un client existant seulement si
+    son nom est exactement celui-là (m4), sinon l'artisan choisit (US-15)."""
+
     model_config = ConfigDict(extra="ignore")
 
     objet: Annotated[str, StringConstraints(strip_whitespace=True, max_length=255)] | None = None
+    client: ClientCite = None
+    type_client: Annotated[TypeClientCite | None, BeforeValidator(_type_client_ou_rien)] = None
+    adresse_chantier: AdresseCitee = None
     lignes: Annotated[list[LigneExtraite], Field(max_length=200)]

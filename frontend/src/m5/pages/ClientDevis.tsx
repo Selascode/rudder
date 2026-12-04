@@ -1,10 +1,13 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { messageErreur } from '../../api/erreurs'
+import { useDemande } from '../../m2/requetes'
 import { libelleTypeClient } from '../../m4/clients'
+import { motDeRecherche, type Prerempli } from '../../m4/prerempli'
 import { useClient, useClients } from '../../m4/requetes'
 import { Alerte } from '../../ui/Alerte'
 import { BarreActions } from '../../ui/BarreActions'
+import { Bientot } from '../../ui/Bientot'
 import { Bouton } from '../../ui/Bouton'
 import { Carte } from '../../ui/Carte'
 import { ChampRecherche } from '../../ui/ChampRecherche'
@@ -23,12 +26,65 @@ function idCree(etat: unknown, cle: 'clientCree' | 'chantierCree'): string | nul
   return typeof valeur === 'string' ? valeur : null
 }
 
-function Chantiers({ clientId, choisi, choisir, retour }: { clientId: string; choisi: string | null; choisir: (id: string | null) => void; retour: string }) {
+/** Client, type et adresse relevés par l'IA dans la dictée d'origine (DEC-049). */
+interface Cites {
+  client: string | null
+  type_client: 'PARTICULIER' | 'PRO' | null
+  adresse: string | null
+}
+
+const STYLE_LIEN_CHOIX = 'flex min-h-16 items-center gap-3 rounded-cta border-[1.5px] border-border-control bg-surface px-4 py-3'
+
+/** Nom ou adresse cités, en titre (maquette E10 bis 1 et 2), avec « Modifier » éventuel. */
+function Cite({ valeur, modifier }: { valeur: string; modifier?: { vers: string; etat: object; libelle: string } }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="text-[22px] leading-tight font-extrabold break-words">{valeur}</p>
+        {modifier && (
+          <Link
+            to={modifier.vers}
+            state={modifier.etat}
+            aria-label={modifier.libelle}
+            className="inline-flex min-h-12 items-center gap-1.5 rounded-pill border-[1.5px] border-border-control bg-surface px-3 text-libelle font-bold text-accent"
+          >
+            <Icone nom="crayon" className="size-4" />
+            Modifier
+          </Link>
+        )}
+      </div>
+      <p className="text-meta text-secondary">Cité dans la dictée</p>
+    </div>
+  )
+}
+
+function Chantiers({ clientId, choisi, choisir, retour, adresseCitee, objet }: {
+  clientId: string
+  choisi: string | null
+  choisir: (id: string | null) => void
+  retour: string
+  adresseCitee: string | null
+  objet: string | null
+}) {
   const fiche = useClient(clientId)
+  const prerempli: Prerempli = { nom: null, type_client: null, chantier_adresse: adresseCitee, chantier_libelle: objet }
   return (
     <Carte titre="Chantier">
       <h2 className="text-carte leading-tight font-extrabold">Où a lieu le chantier ?</h2>
       {fiche.data && <p className="-mt-2 text-libelle font-semibold text-label">Client : {fiche.data.nom_ou_raison_sociale}</p>}
+      {adresseCitee && (
+        <>
+          <Bientot id="e10bis.extrait-audio" icone="lecture" sousTitre="Passage de la dictée qui cite l’adresse" />
+          <Cite valeur={adresseCitee} />
+          <Link to={`/clients/${clientId}/chantiers/nouveau`} state={{ retour, prerempli }} className={STYLE_LIEN_CHOIX}>
+            <Icone nom="plus" className="size-5 shrink-0 text-label" />
+            <span>
+              <span className="block text-corps font-bold">Créer le chantier à cette adresse</span>
+              <span className="block text-meta text-secondary">Adresse préremplie, modifiable</span>
+            </span>
+          </Link>
+        </>
+      )}
       {fiche.isPending && <Chargement libelle="Chargement des chantiers…" />}
       {fiche.isError && <EchecChargement message={fiche.error.message} onReessayer={() => void fiche.refetch()} />}
       {fiche.data && (
@@ -61,7 +117,7 @@ function Chantiers({ clientId, choisi, choisir, retour }: { clientId: string; ch
   )
 }
 
-function Formulaire({ devis }: { devis: Devis }) {
+function Formulaire({ devis, cites }: { devis: Devis; cites: Cites | null }) {
   const navigate = useNavigate()
   const etat = useLocation().state
   const retour = `/devis/${devis.id}/client`
@@ -69,11 +125,22 @@ function Formulaire({ devis }: { devis: Devis }) {
   const [objet, setObjet] = useState(devis.objet ?? '')
   const [clientId, setClientId] = useState<string | null>(clientCree ?? devis.client_id)
   const [chantierId, setChantierId] = useState<string | null>(idCree(etat, 'chantierCree') ?? (clientCree ? null : devis.chantier_id))
-  const [recherche, setRecherche] = useState('')
+  // Client cité mais non reconnu (nom pas exactement celui d'une fiche) : recherche amorcée.
+  const [recherche, setRecherche] = useState(cites?.client && clientId === null ? motDeRecherche(cites.client) : '')
   const q = useDiffere(recherche.trim())
   const clients = useClients({ q })
   const modifier = useModifierDevis(devis.id)
   const [erreur, setErreur] = useState<string | null>(null)
+
+  const nomCite = cites?.client ?? null
+  // Fiche préremplie avec ce que la dictée cite (DEC-049) ; sans dictée, fiche vierge.
+  const prerempli: Prerempli = {
+    nom: nomCite,
+    type_client: cites?.type_client ?? null,
+    chantier_adresse: cites?.adresse ?? null,
+    chantier_libelle: cites?.adresse ? objet.trim() || null : null,
+  }
+  const creation = cites ? { retour, prerempli } : { retour }
 
   const choisirClient = (id: string) => {
     if (id !== clientId) setChantierId(null) // le chantier suit son client
@@ -105,16 +172,21 @@ function Formulaire({ devis }: { devis: Devis }) {
         </Carte>
         <Carte titre="Client">
           <h1 className="text-carte leading-tight font-extrabold">Qui est le client ?</h1>
-          <Link
-            to="/clients/nouveau"
-            state={{ retour }}
-            className="flex min-h-16 items-center gap-3 rounded-cta border-[1.5px] border-border-control bg-surface px-4 py-3"
-          >
+          {cites && <Bientot id="e10bis.extrait-audio" icone="lecture" sousTitre="Passage de la dictée qui cite le client" />}
+          {nomCite && <Cite valeur={nomCite} modifier={clientId === null ? { vers: '/clients/nouveau', etat: creation, libelle: `Modifier « ${nomCite} » avant de créer la fiche` } : undefined} />}
+          <Link to="/clients/nouveau" state={creation} className={STYLE_LIEN_CHOIX}>
             <Icone nom="plus" className="size-5 shrink-0 text-label" />
-            <span>
-              <span className="block text-corps font-bold">Créer une fiche client</span>
-              <span className="block text-meta text-secondary">Nouveau contact</span>
-            </span>
+            {nomCite && clientId === null ? (
+              <span>
+                <span className="block text-corps font-bold break-words">Créer la fiche « {nomCite} »</span>
+                <span className="block text-meta text-secondary">Aucune fiche à ce nom exact</span>
+              </span>
+            ) : (
+              <span>
+                <span className="block text-corps font-bold">Créer une fiche client</span>
+                <span className="block text-meta text-secondary">Nouveau contact</span>
+              </span>
+            )}
           </Link>
           <ChampRecherche libelle="Rechercher un client" placeholder="Choisir un client existant…" value={recherche} onChange={(e) => setRecherche(e.target.value)} />
           {clients.isPending && <Chargement libelle="Chargement de vos clients…" />}
@@ -136,7 +208,9 @@ function Formulaire({ devis }: { devis: Devis }) {
             </div>
           )}
         </Carte>
-        {clientId && <Chantiers clientId={clientId} choisi={chantierId} choisir={setChantierId} retour={retour} />}
+        {clientId && (
+          <Chantiers clientId={clientId} choisi={chantierId} choisir={setChantierId} retour={retour} adresseCitee={cites?.adresse ?? null} objet={objet.trim() || null} />
+        )}
         {erreur && <Alerte ton="erreur">{erreur}</Alerte>}
       </main>
       <BarreActions>
@@ -152,10 +226,28 @@ function Formulaire({ devis }: { devis: Devis }) {
   )
 }
 
+/** Devis dicté : client, type et adresse cités lus sur la dictée (m2) avant d'afficher le choix. */
+function AvecDictee({ devis, demandeId }: { devis: Devis; demandeId: string }) {
+  const demande = useDemande(demandeId)
+  if (demande.isPending) {
+    return (
+      <main className="px-6 pt-5">
+        <Chargement libelle="Lecture de la dictée…" />
+      </main>
+    )
+  }
+  // Dictée illisible (erreur réseau) : le choix du client reste possible, sans suggestion.
+  const d = demande.data
+  const cites: Cites | null = d ? { client: d.client_cite, type_client: d.type_client_cite, adresse: d.adresse_citee } : null
+  return <Formulaire devis={devis} cites={cites} />
+}
+
 /**
- * E10 bis 1 et 2 — Client et chantier du devis (US-15). Pas de dictée (devis manuel) : ni
- * extrait audio, ni nom détecté. « Créer une fiche client » ouvre E10 bis 1a et revient ici
- * avec le client créé (1b) ; « Autre adresse de chantier » ajoute un chantier au client.
+ * E10 bis 1 et 2 — Client et chantier du devis (US-15). Devis dicté (DEC-049) : le client et
+ * l'adresse cités s'affichent en titre ; un client qui porte exactement ce nom est déjà
+ * rattaché par le serveur, sinon « Créer la fiche « … » » ouvre E10 bis 1a préremplie et la
+ * recherche est amorcée sur le nom. Extrait audio : « Bientôt » (US-13). « Autre adresse de
+ * chantier » ajoute un chantier au client.
  */
 export function ClientDevis() {
   return (
@@ -164,7 +256,11 @@ export function ClientDevis() {
       contenu={(d) => (
         <>
           <EnTeteDevis devis={d} retour={`/devis/${d.id}`} statut="Client et chantier" />
-          <Formulaire key={d.id} devis={d} />
+          {d.demande_source_id && estModifiable(d) ? (
+            <AvecDictee key={d.id} devis={d} demandeId={d.demande_source_id} />
+          ) : (
+            <Formulaire key={d.id} devis={d} cites={null} />
+          )}
         </>
       )}
     />

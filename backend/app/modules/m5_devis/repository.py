@@ -27,7 +27,7 @@ _COLONNES_DETAIL = """,
   d.chantier_id, ch.libelle AS chantier_libelle, d.date_emission, d.duree_validite_jours,
   d.date_validite, d.delai_intervention, d.conditions_paiement, d.penalites_retard,
   d.mention_dechets, d.remise_globale_type, d.remise_globale_valeur, d.total_tva,
-  d.snapshot_legal
+  d.snapshot_legal, d.demande_source_id
 """
 _JOINTURES = """
   FROM devis d

@@ -18,7 +18,7 @@ PHRASE_PANNE_SIMULEE = "simuler une panne"
 class SimulateurTranscription:
     """Rend toujours la même transcription : aucun audio ne quitte le serveur."""
 
-    async def transcrire(self, audio: bytes, type_mime: str) -> str:
+    async def transcrire(self, audio: bytes, type_mime: str, vocabulaire: str = "") -> str:
         if not audio:
             raise FournisseurIndisponible("L'enregistrement est vide.")
         return TRANSCRIPTION_SIMULEE

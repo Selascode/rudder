@@ -26,6 +26,7 @@ import {
   type ValeursClient,
   type ValeursNouveauClient,
 } from '../clients'
+import { prerempliDemande } from '../prerempli'
 import { useClient, useCreerClient, useModifierClient } from '../requetes'
 
 const ID_FORMULAIRE = 'fiche-client'
@@ -109,17 +110,31 @@ function Gabarit({ titre, retour, libelleEnvoi, enCours, children }: { titre: st
 /**
  * E10 bis 1a — Nouvelle fiche client (US-15, US-34) : coordonnées et premier chantier
  * facultatif, créés ensemble. « Le chantier est à cette adresse » (D5) crée le chantier
- * « Adresse du client ». Photos : « Bientôt » (US-35) ; pas de badge « Dictée » (aucune dictée).
+ * « Adresse du client ». Photos : « Bientôt » (US-35) ; pas de badge « Dictée ». Depuis une
+ * dictée : préremplie avec le client et l'adresse du chantier cités (DEC-049).
  */
 export function NouveauClient() {
   const navigate = useNavigate()
+  const etat = useLocation().state
   // Depuis un devis (E10 bis 1b) : retour au choix du client, fiche créée présélectionnée.
-  const retour = retourDemande(useLocation().state)
+  const retour = retourDemande(etat)
+  // Depuis une dictée (DEC-049) : nom, type et adresse du chantier cités, modifiables.
+  const p = prerempliDemande(etat)
   const creer = useCreerClient()
   const [erreurGlobale, setErreurGlobale] = useState<string | null>(null)
   const formulaire = useForm<ValeursNouveauClient>({
     resolver: zodResolver(schemaNouveauClient),
-    defaultValues: { type_client: 'PARTICULIER', nom: '', siret: '', email: '', telephone: '', adresse: '', chantier_a_adresse_client: true, chantier_libelle: '', chantier_adresse: '' },
+    defaultValues: {
+      type_client: p.type_client ?? 'PARTICULIER',
+      nom: p.nom ?? '',
+      siret: '',
+      email: '',
+      telephone: '',
+      adresse: '',
+      chantier_a_adresse_client: p.chantier_adresse === null,
+      chantier_libelle: p.chantier_adresse === null ? '' : (p.chantier_libelle ?? ''),
+      chantier_adresse: p.chantier_adresse ?? '',
+    },
   })
   const { register, handleSubmit, watch, setValue, setError, formState } = formulaire
   const aAdresseClient = watch('chantier_a_adresse_client')

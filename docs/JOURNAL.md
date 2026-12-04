@@ -237,3 +237,11 @@
 - Tests : `test_ia_locale.py` à la demande (`RUDDER_IA_LOCALE=1`) : saisie écrite et dictée vocale (voix de synthèse piper, 19 Ko) jusqu'au devis « À valider », invariants RG_01 et RG_02, prestations retrouvées ; 2 passent, deux fois de suite (environ 1 min). Test unitaire du rapprochement par désignation ; garde-fou compose resserré (whisper sur 127.0.0.1 seulement). 663 pytest. Régressions volontaires : ancienne consigne (2 essais réels en échec), rapprochement retiré (test unitaire et essai réel en échec), port publié sur toutes les interfaces (garde-fou en échec).
 - Mesures sur processeur : transcription 2,5 s pour 8 s d'audio, extraction 30 à 90 s.
 - Décision : DEC-048.
+
+## 2026-12-04 — feat/m2-ia-locale (client et adresse cités, mots déformés)
+- Retour de l'essai du porteur de projet : transcription « Pause de 20 mètres carrés de Carlogges pour M. … » ; il demande que l'IA distingue les champs (noms…) et corrige d'elle-même les termes mal transcrits. Arbitrages : nom du client, adresse du chantier et type de client ; rattachement seulement si sûr ; stockage sur la demande, purgé.
+- Fait : migration `0011` (colonnes sur `demande_source`, `effacer_dictee()` étendue) ; schéma et consigne de l'IA ; `m4.client_au_nom` (nom exact, fiche unique) ; m5 accepte le client au brouillon ; amorce whisper.cpp (essai : « Pause » → « Pose ») ; E10 bis 1 et 2 d'après la maquette (37-2, 81-2), formulaires client et chantier préremplis.
+- Essai Ollama sur des phrases déformées : « Carlogges », « plainte », « gras-vas » rapportés au catalogue, SCI reconnue comme PRO.
+- Tests : 674 pytest, 341 Vitest, 3 essais réels passent (2 min 40). Régressions volontaires détectées : nom ambigu rattaché, civilité comptée, éléments cités écrits après la purge, amorce non transmise, fiche non préremplie, recherche non amorcée.
+- Incident : `ruff format` sur `alembic/` avait reformaté 0010 (déjà fusionnée), restaurée telle quelle ; seule 0011 est formatée.
+- Décision : DEC-049.
