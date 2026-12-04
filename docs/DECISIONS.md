@@ -265,3 +265,9 @@
 - **Choix** (porteur de projet) : 10 caractères minimum, 128 au plus, sans règle de complexité ; la jauge zxcvbn reste indicative (DEC-015). Code inchangé : `constants.py`, `openapi.json` (inscription et réinitialisation), `MOT_DE_PASSE_MIN`, jauge et E26 affichent déjà 10.
 - **Alternatives écartées** : 12 caractères, comme la maquette E02.
 - **Impact** : la maquette E02 est à corriger (12 → 10) ; aucune migration, aucun compte existant touché.
+
+## DEC-044 — M2 : fournisseurs d'IA modulaires, localisation déclarée, hors UE refusé (2026-12-04)
+- **Contexte** : brancher n'importe quelle IA (locale, API UE, API hors UE) sans toucher au pipeline (DEC-039), transcription et extraction réglées séparément, sans jamais affaiblir RG_02 ni le RGPD (doc 06).
+- **Choix** (porteur de projet : 3 adaptateurs, profil `ia-local`, Scaleway pour la recette ; hors UE non tranché, règle la plus stricte) : `m2_ia/fournisseurs/` (registre par capacité, `AI_STT_*` / `AI_LLM_*`, `AI_PROVIDER=simulateur` gardé) ; `simulateur`, `compatible_openai` (schéma JSON strict, mode JSON ou appel d'outil), `whisper_cpp`. Chaque adaptateur déclare sa localisation ; « local » vérifié (hôte privé ou service Docker), https et clé exigés sinon, `hors_ue` refusé hors `development`, configuration invalide = worker arrêté. httpx : tentative bornée par `asyncio.timeout`, relance seulement sur réseau / 429 / 5xx, total plus court que le bail ; tout échec en `FournisseurIndisponible` générique, logs sans contenu.
+- **Alternatives écartées** : faster-whisper dans le worker (image de plusieurs Go) ; SDK propres à chaque fournisseur ; option d'autorisation hors UE ; relance des 4xx.
+- **Impact** : httpx passe en dépendance d'exécution (image à reconstruire). La localisation « ue » reste déclarative (DPA à tenir à jour). Réponse inexploitable non relancée automatiquement : « Réessayer ». Logs de whisper.cpp et Ollama hors de notre contrôle (pas d'impression du texte).

@@ -2,7 +2,7 @@
 
 ## Étape en cours
 Étape 3 : M5 (devis) et M6 (documents) : 3a (PR #12), 3b (PR #13), 3c (PR #14) et 3d-1 (PR #15) fusionnées. 3d-2 (PR #16) fusionnée : étape 3 terminée.
-Étape 4 (M2), 4b (PR #19) et 4c (PR #20) fusionnées, 4d faite (`feat/m8-purge`), 4e faite (`feat/m2-hors-ligne`) : étape 4 terminée ; ordre arrêté par le porteur de projet le 2026-12-03 : 4a prérequis (retrait du consentement à la dictée, recherche insensible aux accents), 4b M2 backend, 4c M2 frontend (E08, hors-ligne), 4d purge M8 avant toute dictée réelle. Fournisseur IA : interface et simulateur local, vrai fournisseur branché dans une PR à part (clés et DPA à obtenir).
+Étape 4 (M2), 4b (PR #19) et 4c (PR #20) fusionnées, 4d faite (`feat/m8-purge`), 4e faite (`feat/m2-hors-ligne`) : étape 4 terminée ; ordre arrêté par le porteur de projet le 2026-12-03 : 4a prérequis (retrait du consentement à la dictée, recherche insensible aux accents), 4b M2 backend, 4c M2 frontend (E08, hors-ligne), 4d purge M8 avant toute dictée réelle. Fournisseurs IA modulaires faits (`feat/m2-fournisseurs`, DEC-044) : vrai fournisseur à activer en recette une fois le DPA Scaleway signé (configuration seulement).
 
 ## Fait
 - [x] Étape 0 backend (PR #1 fusionnée) : docker-compose (PostgreSQL 16, MinIO + bucket `minio-init`, Mailpit, service `api` cloisonné), `init-roles.sh`, Alembic 0001 (MPD figé), un engine par rôle + `set_config(..., true)` fail-closed, `/health`, sondes S3/SMTP, ruff + mypy strict + pytest. Décisions DEC-001 à 003 et DEC-008 à 011.
@@ -33,16 +33,18 @@
 - [x] Étape 4e, ouverture sans réseau (`feat/m2-hors-ligne`) : marqueur de session non secret (identifiants, prénom, dictée autorisée) ; état de session « hors ligne » quand le serveur est injoignable : accueil, dictée et liste des dictées, autres écrans « Indisponible hors ligne », reconnexion au retour du réseau et toutes les 30 s ; dictées attribuées à leur auteur, jamais envoyées sous un autre compte, avertissement sur E01. Correctif : le précache du service worker échouait depuis le socle (entrées en double), contrôle ajouté au build. 286 tests Vitest (16 nouveaux), 17 régressions volontaires détectées ; ouverture en mode avion vérifiée dans Chromium sur le build. DEC-042.
 - [x] Documentation (`docs/specs-v1`) : docs 01, 03, 04 et 06 versionnés ; `docs/01` complété depuis le document source (DEC-025) : US-03, US-22, US-34 ajoutées, énoncés de US-21 et US-33 recopiés (US-33 : « Liste de mes devis »).
 - [x] Mot de passe de 10 caractères minimum (`docs/m1-mot-de-passe-10`, décision du porteur de projet) : backend, OpenAPI, schéma Zod, jauge et textes d'aide déjà à 10, aucun « 12 » à l'écran ; maquette E02 à corriger. DEC-043.
+- [x] Fournisseurs d'IA modulaires (`feat/m2-fournisseurs`) : transcription et extraction configurées séparément (`AI_STT_*`, `AI_LLM_*`), contrôlées au démarrage du worker (arrêt, code 2, liste des variables en cause). Adaptateurs : `simulateur`, `compatible_openai` (Scaleway, Mistral, Ollama, vLLM, llama.cpp, speaches ; sortie en schéma JSON strict, mode JSON ou appel d'outil) et `whisper_cpp` (local). Localisation déclarée (local / ue / hors_ue), hors UE refusé hors développement ; délais et tentatives bornés, toute panne en `FournisseurIndisponible` au message générique, aucun contenu dans les logs. Profil compose `ia-local` (Ollama, whisper.cpp) sans port publié. 582 tests pytest (178 nouveaux), 31 régressions volontaires détectées sur 32 (la 32e est sans effet observable). DEC-044.
 - [x] US-44 : E12, E13 et D05 complétés (mention « Données personnelles » dans le PDF, encart « Information RGPD incluse » à l'envoi). Toutes les US V1 Must ont un écran, sauf US-45 (traitement automatique).
 
 ## Prochaine tâche
-1. PR de 4d puis de 4e après relecture ; `alembic upgrade head` (0009), image à reconstruire, conteneur `purge` à lancer en recette.
-2. Fournisseur IA réel (clés, DPA) dans une PR à part.
+1. 4e à fusionner dans `main` (la PR #22 a été fusionnée dans `feat/m8-purge`), puis DEC-043 et les fournisseurs IA (`feat/m2-fournisseurs`) ; `alembic upgrade head` (0009), image à reconstruire (httpx devient une dépendance d'exécution), conteneur `purge` à lancer en recette.
+2. Recette avec Scaleway Generative APIs (décision du porteur de projet) : DPA et engagement de non-réentraînement à vérifier, clés dans le `.env` de recette, puis essai réel de bout en bout (transcription Whisper, extraction en schéma JSON strict).
 3. Conditions propres à un devis (DEC-033) avant les pilotes : le PDF reprend aujourd'hui les valeurs du profil.
 
 ## Prérequis notés (décision du porteur de projet)
 - **Reportés de 4b** (DEC-039, décision du porteur de projet) : notifications « Prêt » / « Erreur » (US-11) et signalement d'erreur IA (US-12, table `signalement_ia` prête) ; client détecté par l'IA (le brouillon arrive sans client).
 - **Hors ligne** (DEC-040, DEC-042) : l'application s'ouvre sans réseau pour dicter seulement ; devis, clients et catalogue ne sont pas consultables hors ligne. D03 (dictée sur PC) non fait.
+- **Worker IA et `.env`** : `AI_PROVIDER_BASE_URL` et `AI_API_KEY` ne sont plus lues ; `AI_STT_MODEL` est ignorée par `whisper_cpp` et le simulateur. Une configuration invalide empêche le worker de démarrer (DEC-044).
 - **Worker et purge Docker, et tests** : les services `worker` (profil `ia`) et `purge` (profil `jobs`) travaillent sur la même base que `pytest` ; les arrêter avant les tests (`docker compose --profile ia --profile jobs stop worker purge`).
 - **Logos remplacés ou retirés** (DEC-034) : les objets S3 restent (devis validés) ; leur suppression doit accompagner la clôture du compte (`medias/{entreprise_id}/`), aujourd'hui sans purge S3.
 
@@ -61,6 +63,8 @@
   - état survol du primaire non dessiné ;
   - teintes ponctuelles à confirmer (doc 05 §2).
   - E02 annonce « 12 caractères minimum » : à corriger en 10 (DEC-043).
+- **Fournisseurs d'IA hors UE (DEC-044)** : non tranché par le porteur de projet ; règle la plus stricte appliquée d'ici là (`hors_ue` refusé dès que `APP_ENV` n'est pas `development`, aucune option pour l'autoriser). L'autoriser exigerait clauses types, analyse de transfert et mise à jour de la politique de confidentialité et de E27.
+- **Essai réel de l'IA locale non fait** : images Ollama (3,5 Go) et whisper.cpp non téléchargées (disque presque plein lors des essais) ; adaptateurs vérifiés sur serveurs simulés seulement. À faire avant de proposer `ia-local` en recette.
 - **Purge des dictées (m8, DEC-041)** : faite ; le conteneur `purge` doit tourner en recette et en production avant la première dictée réelle (E27 et E29 annoncent « effacés sous 7 jours »).
 - **Mentions légales du PDF provisoires (RG_07, DEC-035)** : rétractation, médiation, pénalités et indemnité de 40 €, art. 293 B, déchets : textes codés en dur à faire valider par un juriste avant les pilotes.
 - **Texte RGPD provisoire (RG_07)** : la mention « Données personnelles » et l'encart « Information RGPD incluse » (E12, E13, D05), ainsi que les textes d'information de E27 et E29, sont provisoires. Ils doivent être validés par un professionnel (juriste ou DPO) avant la mise en production.

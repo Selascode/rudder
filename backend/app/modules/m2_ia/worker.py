@@ -28,7 +28,12 @@ from app.core.storage import StorageError, lire_objet
 from app.modules.m1_auth import contrat as m1
 from app.modules.m2_ia import audio
 from app.modules.m2_ia import repository as repo
-from app.modules.m2_ia.fournisseurs import FournisseurIndisponible, Fournisseurs, fournisseurs
+from app.modules.m2_ia.fournisseurs import (
+    ConfigurationIAInvalide,
+    FournisseurIndisponible,
+    Fournisseurs,
+    fournisseurs,
+)
 from app.modules.m2_ia.schemas import Extraction, LigneExtraite
 from app.modules.m3_catalogue import contrat as m3
 from app.modules.m5_devis import contrat as m5
@@ -213,6 +218,17 @@ async def boucle() -> None:
         await dispose_engines()
 
 
-if __name__ == "__main__":
+def main() -> int:
+    """Point d'entrée du conteneur. Configuration de l'IA invalide : arrêt immédiat (code 2)
+    avec la liste des variables en cause, avant toute demande réclamée (DEC-044)."""
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
-    asyncio.run(boucle())
+    try:
+        asyncio.run(boucle())
+    except ConfigurationIAInvalide as exc:
+        logger.error("Worker IA non démarré. %s", exc)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
