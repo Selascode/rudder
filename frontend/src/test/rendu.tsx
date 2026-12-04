@@ -37,3 +37,12 @@ export const getParChemin = (reponses: Record<string, unknown>) => (chemin: stri
 /** Jeton d'accès de test : seuls les claims `sub` et `eid` sont lus côté client (DEC-042). */
 export const jetonDeTest = (utilisateur = 'utilisateur-1', entreprise = 'entreprise-1') =>
   `entete.${btoa(JSON.stringify({ sub: utilisateur, eid: entreprise })).replace(/=+$/, '')}.signature`
+
+/** CGU et politique acceptées (US-42) : sans elles, tout écran protégé renvoie vers /conditions. */
+export const conditionsSignees = ['CGU', 'POLITIQUE_CONFIDENTIALITE'].map((type) => ({
+  id: `${type}-signe`,
+  type_consentement: type,
+  version_document: '2026-11',
+  accepte_le: '2026-11-26T09:00:00Z',
+  revoque_le: null,
+}))

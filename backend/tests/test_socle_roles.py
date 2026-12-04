@@ -235,3 +235,55 @@ def test_config_api_refuse_owner_et_backoffice(monkeypatch: pytest.MonkeyPatch) 
     monkeypatch.setattr(database, "_engines", {})
     with pytest.raises(MissingSettingError, match="DATABASE_URL_BACKOFFICE"):
         database.get_engine(DbRole.BACKOFFICE)
+
+
+# ---------------------------------------------------------------------------
+# Back-office M7 (DEC-046) : conteneur séparé, backoffice_user seul
+# ---------------------------------------------------------------------------
+
+_VARIABLES_BACKOFFICE = {
+    "APP_ENV",
+    "APP_NAME",
+    "FRONTEND_URL",
+    "BACKOFFICE_CORS_ORIGINS",
+    "DATABASE_URL_BACKOFFICE",
+    "BACKOFFICE_JWT_SECRET",
+    "BACKOFFICE_JWT_EXPIRE_MINUTES",
+    "PILOTE_ACTIVATION_HEURES",
+    "SMTP_HOST",
+    "SMTP_PORT",
+    "SMTP_USER",
+    "SMTP_PASSWORD",
+    "MAIL_FROM_EMAIL",
+    "MAIL_FROM_NAME",
+    "S3_ENDPOINT_URL",
+    "S3_REGION",
+    "S3_ACCESS_KEY",
+    "S3_SECRET_KEY",
+    "S3_BUCKET_NAME",
+}
+
+
+def test_compose_backoffice_isole() -> None:
+    """Application distincte (`m7_backoffice.app`), profil dédié, backoffice_user seul, port
+    local ; ni le secret des jetons d'artisan ni les URL des autres rôles."""
+    service: dict[str, Any] = _compose()["services"]["backoffice"]
+    assert "env_file" not in service
+    assert service["profiles"] == ["backoffice"]
+    assert "app.modules.m7_backoffice.app:app" in service["command"]
+    assert all(str(p).startswith("127.0.0.1:") for p in service["ports"])
+    environnement: dict[str, Any] = service["environment"]
+    assert set(environnement) == _VARIABLES_BACKOFFICE
+    assert environnement["DATABASE_URL_BACKOFFICE"].startswith(
+        "postgresql+asyncpg://backoffice_user:"
+    )
+    contenu = " ".join(f"{cle}={valeur}" for cle, valeur in environnement.items())
+    for interdit in ("app_user", "auth_user", "rudder_owner", "JWT_SECRET_KEY", "PEPPER"):
+        assert interdit not in contenu
+
+
+def test_compose_secret_back_office_reserve_au_back_office() -> None:
+    for nom, service in _compose()["services"].items():
+        if nom != "backoffice":
+            environnement = service.get("environment", {})
+            assert not any(cle.startswith("BACKOFFICE_") for cle in environnement), nom

@@ -17,10 +17,13 @@ type Echec = { statut: number; message: string }
 /**
  * E26 — Nouveau mot de passe (US-02), cible du lien `/reinitialisation-mot-de-passe?token=…`
  * (chemin fixé par le backend). Le changement révoque toutes les sessions (DEC-004).
+ * `&invitation=1` : premier mot de passe d'un compte préparé par l'équipe (US-47), même
+ * formulaire, textes d'accueil ; les conditions s'acceptent ensuite à la première connexion.
  */
 export function NouveauMotDePasse() {
   const [params] = useSearchParams()
   const token = params.get('token')
+  const invitation = params.get('invitation') === '1'
   const { register, handleSubmit, watch, setError, formState } = useForm<Valeurs>({
     resolver: zodResolver(schemaNouveauMotDePasse),
     defaultValues: { nouveau: '', confirmation: '' },
@@ -38,7 +41,10 @@ export function NouveauMotDePasse() {
 
   if (changement.isSuccess) {
     return (
-      <EcranAccueil titre={'Mot de passe\nmodifié.'} sousTitre="Vos autres sessions ont été déconnectées.">
+      <EcranAccueil
+        titre={invitation ? 'Compte\nactivé.' : 'Mot de passe\nmodifié.'}
+        sousTitre={invitation ? 'Connectez-vous pour commencer.' : 'Vos autres sessions ont été déconnectées.'}
+      >
         <Link
           to="/connexion"
           className="flex h-14 items-center justify-center rounded-cta bg-primary text-[17px] font-bold text-text shadow-[0_8px_20px_rgb(67_191_162/0.4)]"
@@ -52,7 +58,10 @@ export function NouveauMotDePasse() {
   const lienInvalide = !token || (changement.isError && changement.error.statut === 400)
 
   return (
-    <EcranAccueil titre={'Choisissez un\nnouveau mot de passe.'} sousTitre="10 caractères minimum.">
+    <EcranAccueil
+      titre={invitation ? 'Choisissez votre\nmot de passe.' : 'Choisissez un\nnouveau mot de passe.'}
+      sousTitre={invitation ? 'Votre compte Rudder est prêt. 10 caractères minimum.' : '10 caractères minimum.'}
+    >
       {lienInvalide ? (
         <Alerte ton="erreur">
           Ce lien a expiré ou a déjà servi.{' '}
@@ -77,12 +86,12 @@ export function NouveauMotDePasse() {
             erreur={formState.errors.confirmation?.message}
             {...register('confirmation')}
           />
-          <p className="text-corps font-medium text-secondary">Par sécurité, toutes vos autres sessions seront déconnectées.</p>
+          {!invitation && <p className="text-corps font-medium text-secondary">Par sécurité, toutes vos autres sessions seront déconnectées.</p>}
           {changement.isError && changement.error.statut !== 400 && changement.error.statut !== 422 && (
             <Alerte ton="erreur">{changement.error.message}</Alerte>
           )}
           <Bouton type="submit" pleineLargeur enCours={changement.isPending}>
-            Enregistrer le mot de passe
+            {invitation ? 'Activer mon compte' : 'Enregistrer le mot de passe'}
           </Bouton>
         </form>
       )}

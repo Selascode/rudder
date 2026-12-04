@@ -1,7 +1,8 @@
 """Contrat public de m3_catalogue : SEULE interface que les autres modules (m2, m5) utilisent.
 
-Aucun autre module n'écrit dans `prestation_catalogue` : la seule écriture offerte,
-`ajouter_prestation` (US-17), passe par le service de m3 et ses règles (doublon, RG_02).
+Aucun autre module n'écrit dans `prestation_catalogue` : les écritures offertes,
+`ajouter_prestation` (US-17) et `importer_catalogue` (back-office, US-47), passent par le
+service de m3 et ses règles (doublon, prix en texte, RG_02).
 Les objets rendus sont des dataclasses immuables, jamais des lignes SQL ni des modèles de
 l'API.
 """
@@ -11,11 +12,12 @@ from dataclasses import dataclass
 from decimal import Decimal
 from uuid import UUID
 
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.m3_catalogue import repository as repo
 from app.modules.m3_catalogue import service
-from app.modules.m3_catalogue.schemas import PrestationCreate, TypeLigne, Unite
+from app.modules.m3_catalogue.schemas import PrestationCreate, ResultatImport, TypeLigne, Unite
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,3 +110,20 @@ async def rapprocher(s: AsyncSession, references: Sequence[str]) -> dict[str, UU
     dont la désignation ou un alias lui est identique (casse, accents et espaces ignorés).
     Une référence inconnue ou ambiguë (plusieurs prestations) est absente du résultat."""
     return await repo.rapprocher(s, sorted(set(references)))
+
+
+async def importer_catalogue(s: AsyncSession, contenu: bytes) -> ResultatImport:
+    """Catalogue de départ d'un pilote, importé par l'équipe (US-47) : même lecture et mêmes
+    règles que `POST /catalogue/import-csv` (US-23). L'entreprise visée est celle du
+    contexte de la transaction (`backoffice_transaction(entreprise_id)`)."""
+    return await service.importer_csv(s, contenu)
+
+
+async def nombre_prestations(s: AsyncSession, entreprise_id: UUID) -> int:
+    """Prestations actives d'un pilote (fiche du back-office, US-47) : un nombre, jamais le
+    contenu. Filtre explicite : la politique ``backoffice_access`` ne cloisonne pas."""
+    nombre = await s.scalar(
+        text("SELECT count(*) FROM prestation_catalogue WHERE entreprise_id = :e AND actif"),
+        {"e": entreprise_id},
+    )
+    return int(nombre or 0)

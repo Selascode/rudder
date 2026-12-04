@@ -7,7 +7,7 @@ import { api } from '../api/client'
 import { CLE_CONSENTEMENTS } from '../m1/requetes'
 import { ajouterCapture, compterCaptures, synchroniser, viderCaptures } from '../m2/file'
 import { routes } from '../routes'
-import { getParChemin, jetonDeTest, reponseApi } from '../test/rendu'
+import { conditionsSignees, getParChemin, jetonDeTest, reponseApi } from '../test/rendu'
 import { FournisseurSession, RELANCE_HORS_LIGNE_MS } from './FournisseurSession'
 import { definirJeton } from './jeton'
 import { completerSessionConnue, identiteDuJeton, lireSessionConnue, retenirIdentite } from './sessionConnue'
@@ -188,14 +188,14 @@ describe('session connectée', () => {
     GET.mockImplementation(
       getParChemin({
         '/me': { utilisateur: { prenom: 'Camille' }, entreprise: { nom_commercial: 'Atelier', profil_complet: true } },
-        '/consentements': [consentement('TRAITEMENT_VOCAL_IA')],
+        '/consentements': [consentement('TRAITEMENT_VOCAL_IA'), ...conditionsSignees],
       }) as never,
     )
     const { queryClient, routeur } = ouvrir('/devis/nouveau')
     await screen.findByRole('heading', { name: 'Capture vocale' })
     await vi.waitFor(() => expect(lireSessionConnue()).toMatchObject({ utilisateur_id: 'u-camille', dictee: true }))
 
-    act(() => queryClient.setQueryData(CLE_CONSENTEMENTS, [consentement('TRAITEMENT_VOCAL_IA', '2026-12-03T10:00:00Z')]))
+    act(() => queryClient.setQueryData(CLE_CONSENTEMENTS, [consentement('TRAITEMENT_VOCAL_IA', '2026-12-03T10:00:00Z'), ...conditionsSignees]))
     await vi.waitFor(() => expect(lireSessionConnue()?.dictee).toBe(false))
 
     await act(() => routeur.navigate('/accueil')) // l'accueil lit GET /me

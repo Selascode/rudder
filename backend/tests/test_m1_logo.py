@@ -22,7 +22,7 @@ from app.modules.m1_auth import contrat
 from app.modules.m1_auth.logo import TAILLE_MAX_OCTETS, normaliser_logo
 from app.modules.m1_auth.service import prefixe_logo
 from tests.conftest import OutboxEmailSender, RegistreComptes
-from tests.test_m1_auth import Compte, _compte_verifie, _login, _sql_backoffice
+from tests.test_m1_auth import Compte, _compte_verifie, _login, _sql_proprietaire
 
 SECRET = b"SECRET-CACHE"
 
@@ -244,7 +244,7 @@ async def test_logo_reserve_au_proprietaire_mais_lisible_par_l_equipe(
     client: AsyncClient, compte: Compte
 ) -> None:
     assert (await _deposer(client, compte, _png())).status_code == 200
-    await _sql_backoffice(
+    await _sql_proprietaire(
         "UPDATE utilisateur SET role = 'COLLABORATEUR' WHERE id = :u", u=compte.utilisateur_id
     )
     jeton = (await _login(client, compte.email)).json()["access_token"]

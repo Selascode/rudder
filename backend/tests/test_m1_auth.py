@@ -19,7 +19,6 @@ from sqlalchemy.exc import DBAPIError
 from app.core.config import get_settings
 from app.core.database import (
     DbRole,
-    backoffice_transaction,
     get_sessionmaker,
     tenant_transaction,
 )
@@ -30,7 +29,7 @@ from app.modules.m1_auth.constants import (
     POLITIQUE_CONFIDENTIALITE_VERSION,
     REFRESH_COOKIE_NAME,
 )
-from tests.conftest import OutboxEmailSender, RegistreComptes
+from tests.conftest import OutboxEmailSender, RegistreComptes, owner_transaction
 
 MOT_DE_PASSE = "Maçon-Solide-2026!"
 NOUVEAU_MOT_DE_PASSE = "Plombier-Costaud-2027!"
@@ -137,8 +136,10 @@ async def _compte_verifie(
     )
 
 
-async def _sql_backoffice(sql: str, **params: object) -> None:
-    async with backoffice_transaction() as s:
+async def _sql_proprietaire(sql: str, **params: object) -> None:
+    """Préparation de test sous le rôle propriétaire (backoffice_user ne lit plus les
+    empreintes de jetons : migration 0010, DEC-046)."""
+    async with owner_transaction() as s:
         await s.execute(text(sql), params)
 
 
@@ -160,7 +161,7 @@ async def test_parcours_complet(
     assert "token=" in outbox.sent[-1].html
 
     # Seul le hash SHA-256 du jeton est stocké, jamais la valeur brute.
-    async with backoffice_transaction() as s:
+    async with owner_transaction() as s:
         hashes = (
             await s.execute(
                 text(
@@ -244,7 +245,7 @@ async def test_parcours_complet(
     assert len((await client.get("/consentements", headers=auth)).json()) == 3
 
     # ip_hash (HMAC-SHA256 hex 64) et user_agent sont conservés, l'IP brute jamais.
-    async with backoffice_transaction() as s:
+    async with owner_transaction() as s:
         lignes = (
             await s.execute(
                 text(
@@ -349,7 +350,7 @@ async def test_login_compte_cloture_refuse_403(
     client: AsyncClient, outbox: OutboxEmailSender, registre: RegistreComptes
 ) -> None:
     compte = await _compte_verifie(client, outbox, registre)
-    await _sql_backoffice(
+    await _sql_proprietaire(
         "UPDATE entreprise SET statut_abonnement = 'CLOTURE', cloture_le = now() WHERE id = :e",
         e=compte.entreprise_id,
     )
@@ -363,7 +364,7 @@ async def test_compte_anonymise_ne_peut_plus_se_connecter(
     client: AsyncClient, outbox: OutboxEmailSender, registre: RegistreComptes
 ) -> None:
     compte = await _compte_verifie(client, outbox, registre)
-    async with backoffice_transaction() as s:
+    async with owner_transaction() as s:
         await s.execute(
             text("SELECT cloturer_et_anonymiser_compte(:e, NULL)"), {"e": compte.entreprise_id}
         )
@@ -381,7 +382,7 @@ async def test_verify_email_jeton_expire(
     client: AsyncClient, outbox: OutboxEmailSender, registre: RegistreComptes
 ) -> None:
     email, token = await _inscrire(client, outbox, registre)
-    await _sql_backoffice(
+    await _sql_proprietaire(
         "UPDATE jeton_authentification SET created_at = now() - interval '2 hours', "
         "expire_le = now() - interval '1 hour' "
         "WHERE utilisateur_id IN (SELECT id FROM utilisateur WHERE lower(email) = :e)",
@@ -430,7 +431,7 @@ async def test_reset_password_jeton_expire_ou_deja_consomme(
 
     await client.post("/auth/forgot-password", json={"email": compte.email})
     token2 = outbox.dernier_jeton(compte.email)
-    await _sql_backoffice(
+    await _sql_proprietaire(
         "UPDATE jeton_authentification SET created_at = now() - interval '3 hours', "
         "expire_le = now() - interval '2 hours' WHERE token_hash = :h",
         h=sha256_hex(token2),
@@ -478,7 +479,7 @@ async def test_forgot_password_reponse_neutre(
 
 async def _vieillir_jetons(email: str) -> None:
     """Recule la création des jetons du compte au-delà du délai minimal de renvoi (60 s)."""
-    await _sql_backoffice(
+    await _sql_proprietaire(
         "UPDATE jeton_authentification SET created_at = created_at - interval '2 minutes' "
         "WHERE utilisateur_id IN (SELECT id FROM utilisateur WHERE lower(email) = :e)",
         e=email.lower(),
@@ -531,7 +532,7 @@ async def test_renvoi_verification_reponse_identique_dans_tous_les_cas(
     verifie = (await _compte_verifie(client, outbox, registre)).email
     cloture, _ = await _inscrire(client, outbox, registre)
     await _vieillir_jetons(cloture)
-    await _sql_backoffice(
+    await _sql_proprietaire(
         "UPDATE entreprise SET statut_abonnement = 'CLOTURE', cloture_le = now() "
         "WHERE id IN (SELECT entreprise_id FROM utilisateur WHERE lower(email) = :e)",
         e=cloture.lower(),
@@ -729,7 +730,7 @@ async def test_patch_entreprise_reserve_au_proprietaire(
     client: AsyncClient, outbox: OutboxEmailSender, registre: RegistreComptes
 ) -> None:
     compte = await _compte_verifie(client, outbox, registre)
-    await _sql_backoffice(
+    await _sql_proprietaire(
         "UPDATE utilisateur SET role = 'COLLABORATEUR' WHERE id = :u", u=compte.utilisateur_id
     )
     resp = await _login(client, compte.email)

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
 import { RouteProtegee } from './auth/RouteProtegee'
+import { AccepterConditions } from './m1/pages/AccepterConditions'
 import { Confidentialite } from './m1/pages/Confidentialite'
 import { Connexion } from './m1/pages/Connexion'
 import { ConsentementDictee } from './m1/pages/ConsentementDictee'
@@ -57,7 +58,8 @@ export const routesPubliques: RouteObject[] = [
  * internes). Une seule liste pour que les deux arbres ne divergent jamais. `horsLigne` :
  * ouvert aussi sans réseau (DEC-042), sans rien lire du serveur.
  */
-const ecransProteges: Array<{ path: string; element: ReactNode; horsLigne?: boolean }> = [
+const ecransProteges: Array<{ path: string; element: ReactNode; horsLigne?: boolean; sansPorte?: boolean }> = [
+  { path: 'conditions', element: <AccepterConditions />, sansPorte: true },
   { path: 'accueil', element: <Accueil />, horsLigne: true },
   { path: 'devis', element: <ListeDevis /> },
   { path: 'devis/nouveau', element: <NouveauDevis />, horsLigne: true },
@@ -94,7 +96,14 @@ const ecransProteges: Array<{ path: string; element: ReactNode; horsLigne?: bool
 ]
 
 const proteger = (prefixe: string) =>
-  ecransProteges.map(({ path, element, horsLigne }) => ({ path: `${prefixe}${path}`, element: <RouteProtegee horsLigne={horsLigne}>{element}</RouteProtegee> }))
+  ecransProteges.map(({ path, element, horsLigne, sansPorte }) => ({
+    path: `${prefixe}${path}`,
+    element: (
+      <RouteProtegee horsLigne={horsLigne} sansPorte={sansPorte}>
+        {element}
+      </RouteProtegee>
+    ),
+  }))
 
 /** Écrans internes de l'application PWA (montés sous `/app/*`). */
 const ecransPwa: RouteObject[] = [

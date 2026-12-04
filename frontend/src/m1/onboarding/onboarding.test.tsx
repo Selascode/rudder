@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../../api/client'
 import type { components } from '../../api/schema'
-import { getParChemin, rendreApplication, reponseApi } from '../../test/rendu'
+import { conditionsSignees, getParChemin, rendreApplication, reponseApi } from '../../test/rendu'
 import { LOGO_TAILLE_MAX, refusLogo } from '../requetes'
 
 vi.mock('../../api/client', () => ({ api: { POST: vi.fn(), GET: vi.fn(), PATCH: vi.fn(), PUT: vi.fn(), DELETE: vi.fn() } }))
@@ -26,7 +26,7 @@ const entrepriseVide = (surcharges: Partial<Entreprise> = {}): Entreprise =>
   }) as Entreprise
 
 const avecMoi = (e: Entreprise) =>
-  GET.mockImplementation(getParChemin({ '/me': { utilisateur: { prenom: 'Camille' }, entreprise: e }, '/consentements': [] }) as never)
+  GET.mockImplementation(getParChemin({ '/me': { utilisateur: { prenom: 'Camille' }, entreprise: e }, '/consentements': conditionsSignees }) as never)
 const connecte = { statut: 'connecte' as const }
 
 beforeEach(() => {
@@ -146,7 +146,7 @@ describe('E03 — Logo (US-04)', () => {
     GET.mockImplementation(
       getParChemin({
         '/me': { utilisateur: { prenom: 'Camille' }, entreprise: entrepriseVide({ logo_url: CLE }) },
-        '/consentements': [],
+        '/consentements': conditionsSignees,
         ...(logo ? { '/entreprise/logo': logo } : {}),
       }) as never,
     )
