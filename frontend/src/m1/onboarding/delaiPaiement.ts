@@ -1,25 +1,33 @@
 /**
  * Délai de paiement (E05) ↔ `conditions_paiement_defaut` (texte libre côté API).
- * Les textes écrits par l'application sont reconnus au chargement ; tout autre texte
- * est conservé tel quel (choix « autre » sans nombre de jours).
+ * Seuls les textes écrits par l'application sont reconnus au chargement, à l'identique ; tout
+ * autre texte (ex. « Paiement à 30 jours à réception de facture ») reste dans « Autre », tel
+ * quel : enregistrer E05 ne le réécrit jamais.
  */
 export type ChoixDelai = 'reception' | '30' | '60' | 'autre'
 
 export interface Delai {
   choix: ChoixDelai
-  jours: string
+  /** « Autre » : un nombre de jours (« 45 ») ou les conditions en texte libre. */
+  autre: string
 }
 
-export function delaiVersTexte({ choix, jours }: Delai): string {
-  if (choix === 'reception') return 'Paiement à réception'
+const RECEPTION = 'Paiement à réception'
+const EN_JOURS = /^Paiement à ([0-9]{1,3}) jours$/
+const NOMBRE_DE_JOURS = /^[0-9]{1,3}$/
+
+export function delaiVersTexte({ choix, autre }: Delai): string {
+  if (choix === 'reception') return RECEPTION
   if (choix === '30' || choix === '60') return `Paiement à ${choix} jours`
-  return `Paiement à ${jours} jours`
+  const texte = autre.trim()
+  return NOMBRE_DE_JOURS.test(texte) ? `Paiement à ${texte} jours` : texte
 }
 
 export function texteVersDelai(texte: string | null | undefined): Delai {
-  if (!texte) return { choix: '30', jours: '' }
-  if (/réception/i.test(texte)) return { choix: 'reception', jours: '' }
-  const m = /^Paiement à ([0-9]{1,3}) jours$/.exec(texte.trim())
-  if (m?.[1] === '30' || m?.[1] === '60') return { choix: m[1], jours: '' }
-  return { choix: 'autre', jours: m?.[1] ?? '' }
+  const t = texte ?? '' // déjà sans espaces autour (API)
+  if (t === '') return { choix: '30', autre: '' }
+  if (t === RECEPTION) return { choix: 'reception', autre: '' }
+  const jours = EN_JOURS.exec(t)?.[1]
+  if (jours === '30' || jours === '60') return { choix: jours, autre: '' }
+  return { choix: 'autre', autre: jours ?? t }
 }
