@@ -97,9 +97,13 @@ async def _transcrire(
 
 def _ligne_brouillon(ligne: LigneExtraite, rapprochees: dict[str, UUID]) -> m5.LigneBrouillon:
     """Prestation rapprochée : tout vient du catalogue (prix compris). Sinon ligne libre
-    « À renseigner » ; type ou unité devinés => faible confiance (US-13)."""
+    « À renseigner » ; type ou unité devinés => faible confiance (US-13). Sans référence
+    reconnue, la désignation est essayée telle quelle (un modèle local recopie souvent la
+    désignation du catalogue sans remplir la référence) : rapprochement exact par m3."""
     reference = ligne.reference_catalogue
-    prestation_id = rapprochees.get(reference) if reference else None
+    prestation_id = (rapprochees.get(reference) if reference else None) or rapprochees.get(
+        ligne.designation
+    )
     if prestation_id is not None:
         return m5.LigneBrouillon(
             quantite=ligne.quantite,
@@ -135,7 +139,12 @@ async def _extraire(
         # PRET posé en premier (verrou de la demande) ; annulé avec le brouillon en cas d'échec.
         if not await repo.changer_statut(s, demande_id, de=("EXTRACTION",), vers="PRET"):
             return None
-        references = [lg.reference_catalogue for lg in extraction.lignes if lg.reference_catalogue]
+        references = [
+            terme
+            for lg in extraction.lignes
+            for terme in (lg.reference_catalogue, lg.designation)
+            if terme
+        ]
         rapprochees = await m3.rapprocher(s, references)
         try:
             return await m5.creer_brouillon_ia(

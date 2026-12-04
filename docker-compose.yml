@@ -254,6 +254,10 @@ services:
     restart: unless-stopped
     environment:
       WHISPER_MODELE: ${WHISPER_MODELE:-small}
+    # Boucle locale seulement : le worker lancé hors Docker (scripts/worker_ia_locale.sh) le
+    # joint par 127.0.0.1 ; jamais exposé au réseau.
+    ports:
+      - "127.0.0.1:${WHISPER_PORT:-8090}:8080"
     command:
       - >-
         { test -f "/modeles/ggml-$${WHISPER_MODELE}.bin"

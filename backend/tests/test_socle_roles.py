@@ -199,14 +199,18 @@ def test_compose_seul_le_worker_recoit_les_cles_ia() -> None:
 
 
 def test_compose_ia_locale_optionnelle_et_fermee() -> None:
-    """Profil « ia-local » (DEC-044) : jamais lancé par défaut, aucun port publié, images figées."""
+    """Profil « ia-local » (DEC-044) : jamais lancé par défaut, images figées. Ports : aucun pour
+    Ollama ; whisper.cpp sur la boucle locale SEULEMENT, pour le worker hors Docker (DEC-048)."""
     services = _compose()["services"]
     for nom in ("ollama", "whisper"):
         service: dict[str, Any] = services[nom]
         assert service["profiles"] == ["ia-local"], nom
-        assert "ports" not in service and "env_file" not in service, nom
+        assert "env_file" not in service, nom
         image: str = service["image"]
         assert "@sha256:" in image or image.rsplit(":", 1)[-1][0].isdigit(), image
+    assert "ports" not in services["ollama"]
+    ports: list[str] = services["whisper"]["ports"]
+    assert ports and all(p.startswith("127.0.0.1:") and p.endswith(":8080") for p in ports), ports
 
 
 def test_config_worker_sans_auth_user(monkeypatch: pytest.MonkeyPatch) -> None:

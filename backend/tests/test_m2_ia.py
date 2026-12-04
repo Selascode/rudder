@@ -359,6 +359,47 @@ async def test_aucun_prix_venu_de_l_ia(
     assert Decimal(devis["total_ht"]) == Decimal("400.00")
 
 
+async def test_designation_identique_au_catalogue_sans_reference(
+    client: AsyncClient, compte: Compte
+) -> None:
+    """Modèle local qui recopie la désignation du catalogue sans remplir la référence : le
+    code la rapproche (identité exacte, casse et accents ignorés), jamais un terme voisin."""
+    gravats = await _prestation(
+        client,
+        compte,
+        designation="Évacuation des gravats",
+        type_ligne="FORFAIT",
+        unite="FORFAIT",
+        prix_unitaire_ht="180.00",
+    )
+    await _prestation(client, compte, designation="Peinture", prix_unitaire_ht="12.00")
+    extracteur = ExtracteurFixe(
+        {
+            "objet": None,
+            "lignes": [
+                {"designation": "EVACUATION DES GRAVATS", "reference_catalogue": None,
+                 "quantite": "1", "unite": "FORFAIT", "type_ligne": "FORFAIT"},
+                # Désignation voisine : jamais rapprochée.
+                {"designation": "Peinture murale", "reference_catalogue": None,
+                 "quantite": "20", "unite": "M2", "type_ligne": "MAIN_OEUVRE"},
+                # Référence inconnue : la désignation exacte prend le relais.
+                {"designation": "Peinture", "reference_catalogue": "Peinture glycéro",
+                 "quantite": "5", "unite": "M2", "type_ligne": "MAIN_OEUVRE"},
+            ],
+        }
+    )  # fmt: skip
+    demande = (await _ecrit(client, compte, "dicté")).json()
+    await _traiter(compte, Fournisseurs(SimulateurTranscription(), extracteur))
+
+    suivi = await _demande(client, compte, demande["id"])
+    devis = await _ok(await client.get(f"/devis/{suivi['devis_id']}", headers=compte.auth))
+    lignes = devis["lignes"]
+    assert lignes[0]["prestation_catalogue_id"] == gravats["id"]
+    assert Decimal(lignes[0]["prix_unitaire_ht"]) == Decimal("180.00")
+    assert lignes[1]["prestation_catalogue_id"] is None and lignes[1]["prix_unitaire_ht"] is None
+    assert Decimal(lignes[2]["prix_unitaire_ht"]) == Decimal("12.00")
+
+
 def test_consigne_du_modele_interdit_les_prix() -> None:
     assert "N'invente JAMAIS de prix" in PROMPT_EXTRACTION
 
