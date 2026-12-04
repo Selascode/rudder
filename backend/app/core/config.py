@@ -57,6 +57,15 @@ class Settings(BaseSettings):
     # Secret dédié au hachage des IP (consentements RGPD), distinct des autres peppers.
     IP_HASH_PEPPER: SecretStr | None = None
 
+    # --- Back-office M7 (conteneur isolé, DEC-046) ---
+    # Secret propre aux jetons de l'équipe : jamais celui de l'API publique (JWT_SECRET_KEY).
+    BACKOFFICE_JWT_SECRET: SecretStr | None = None
+    BACKOFFICE_JWT_EXPIRE_MINUTES: int = 30
+    # Origines de l'interface du back-office (tranche 7b), séparées par des virgules.
+    BACKOFFICE_CORS_ORIGINS: str = ""
+    # Lien d'invitation d'un pilote (création du mot de passe), doc 04 flux 8.
+    PILOTE_ACTIVATION_HEURES: int = 72
+
     # --- PostgreSQL : une URL par rôle (RG_06) ---
     # Owner (Alembic) et back-office : absents du conteneur API public en production ;
     # auth_user : absent du conteneur du worker IA (seul app_user y est défini) ;

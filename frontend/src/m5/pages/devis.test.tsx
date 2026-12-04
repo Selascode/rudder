@@ -5,7 +5,7 @@ import { api } from '../../api/client'
 import type { components } from '../../api/schema'
 import type { Prestation } from '../../m3/catalogue'
 import type { Client, FicheClient } from '../../m4/clients'
-import { reponseApi, rendreApplication } from '../../test/rendu'
+import { conditionsSignees, reponseApi, rendreApplication } from '../../test/rendu'
 import type { Devis, Ligne, ResumeDevis } from '../devis'
 
 vi.mock('../../api/client', () => ({ api: { POST: vi.fn(), GET: vi.fn(), PATCH: vi.fn(), DELETE: vi.fn() } }))
@@ -75,7 +75,7 @@ function simulerApi({ devis = devisDe(), ent = entreprise(), prestations = [] as
   GET.mockImplementation(((chemin: string) => {
     const reponses: Record<string, unknown> = {
       '/me': { utilisateur: { prenom: 'Camille' }, entreprise: ent },
-      '/consentements': [],
+      '/consentements': conditionsSignees,
       '/devis': [resume(etat.devis)],
       '/devis/{devis_id}': etat.devis,
       '/prestations': prestations,

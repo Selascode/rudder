@@ -155,3 +155,22 @@ def reinitialisation_mdp_email(to: str, token: str) -> OutgoingEmail:
             validite,
         ),
     )
+
+
+def invitation_pilote_email(to: str, token: str, nom_entreprise: str | None) -> OutgoingEmail:
+    """Compte pilote créé par l'équipe (US-47) : l'artisan choisit son mot de passe, puis
+    accepte les CGU et la politique de confidentialité à sa première connexion (US-42)."""
+    heures = get_settings().PILOTE_ACTIVATION_HEURES
+    lien = f"{_frontend_link('/reinitialisation-mot-de-passe', token)}&invitation=1"
+    pour = f" pour {nom_entreprise}" if nom_entreprise else ""
+    intro = (
+        f"L'équipe Rudder a préparé votre compte{pour}. "
+        "Choisissez votre mot de passe pour commencer."
+    )
+    validite = f"Ce lien est valable {heures} heures et ne peut être utilisé qu'une seule fois."
+    return OutgoingEmail(
+        to=to,
+        subject="Votre compte Rudder est prêt",
+        text=f"{intro}\n\n{lien}\n\n{validite}\n",
+        html=_html("Bienvenue sur Rudder", intro, "Choisir mon mot de passe", lien, validite),
+    )

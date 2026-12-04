@@ -147,10 +147,30 @@ async def auth_transaction() -> AsyncIterator[AsyncSession]:
 
 
 @asynccontextmanager
-async def backoffice_transaction() -> AsyncIterator[AsyncSession]:
-    """Transaction ``backoffice_user`` (M7/M8 uniquement, conteneur isolé)."""
+async def backoffice_transaction(entreprise_id: UUID | None = None) -> AsyncIterator[AsyncSession]:
+    """Transaction ``backoffice_user`` (M7/M8 uniquement, conteneur isolé).
+
+    ``entreprise_id`` : l'équipe agit pour CE pilote (US-47) ; ``app.entreprise_id`` est posé
+    localement pour que les services qui écrivent avec ``app_entreprise_id()`` (import du
+    catalogue m3) visent cette entreprise. La politique ``backoffice_access`` ne filtre pas :
+    ce contexte désigne la cible, il n'isole rien.
+    """
+    if entreprise_id is not None and not isinstance(entreprise_id, UUID):
+        raise TypeError("entreprise_id doit être un UUID ou None")
     async with get_sessionmaker(DbRole.BACKOFFICE)() as session, session.begin():
+        if entreprise_id is not None:
+            await cibler_entreprise(session, entreprise_id)
         yield session
+
+
+async def cibler_entreprise(session: AsyncSession, entreprise_id: UUID) -> None:
+    """Pose ``app.entreprise_id`` pour le reste de la transaction ``backoffice_user`` en
+    cours (``is_local = true``) : l'action et son entrée de journal restent atomiques."""
+    if not isinstance(entreprise_id, UUID):
+        raise TypeError("entreprise_id doit être un UUID")
+    await session.execute(
+        _SET_TENANT_CONTEXT, {"entreprise_id": str(entreprise_id), "utilisateur_id": ""}
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -208,9 +228,4 @@ async def get_tenant_db(
 
 async def get_auth_db() -> AsyncIterator[AsyncSession]:
     async with auth_transaction() as session:
-        yield session
-
-
-async def get_backoffice_db() -> AsyncIterator[AsyncSession]:
-    async with backoffice_transaction() as session:
         yield session

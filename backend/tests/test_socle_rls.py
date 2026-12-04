@@ -24,7 +24,7 @@ from app.core.database import (
     tenant_transaction,
 )
 from app.main import app
-from tests.conftest import DeuxEntreprises
+from tests.conftest import DeuxEntreprises, owner_transaction
 
 INSUFFICIENT_PRIVILEGE = "42501"
 
@@ -145,7 +145,9 @@ async def test_contexte_a_ne_peut_pas_modifier_b(deux_entreprises: DeuxEntrepris
     assert maj_client.rowcount == 0
     assert maj_entreprise.rowcount == 0
 
-    async with backoffice_transaction() as s:
+    # Vérification sous le rôle propriétaire : backoffice_user ne lit plus le nom d'un
+    # client (migration 0010, DEC-046).
+    async with owner_transaction() as s:
         nom_client_b = (
             await s.execute(
                 text("SELECT nom_ou_raison_sociale FROM client WHERE id = :b"),

@@ -187,6 +187,50 @@ services:
       minio:
         condition: service_healthy
 
+  # Back-office M7 (US-47, US-48, US-49, DEC-046) : application distincte de l'API publique,
+  # sous backoffice_user SEUL (ni app_user, ni auth_user, ni owner), jetons de l'équipe signés
+  # par un secret propre (exigé au démarrage par l'application). Profil « backoffice » :
+  # `docker compose --profile backoffice up -d backoffice` ; comptes de l'équipe :
+  # `docker compose exec backoffice python -m app.modules.m7_backoffice.membres creer
+  # --email ... --nom ...`. Port publié sur 127.0.0.1 uniquement.
+  backoffice:
+    build: ./backend
+    image: rudder-api:local
+    profiles: ["backoffice"]
+    restart: unless-stopped
+    command: ["uvicorn", "app.modules.m7_backoffice.app:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      APP_NAME: ${APP_NAME:-Rudder}
+      # Liens d'invitation : ils ouvrent la PWA des artisans.
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+      BACKOFFICE_CORS_ORIGINS: ${BACKOFFICE_CORS_ORIGINS:-}
+      DATABASE_URL_BACKOFFICE: postgresql+asyncpg://backoffice_user:${POSTGRES_BACKOFFICE_PASSWORD:?définir POSTGRES_BACKOFFICE_PASSWORD dans .env}@db:5432/${POSTGRES_DB:-rudder}
+      BACKOFFICE_JWT_SECRET: ${BACKOFFICE_JWT_SECRET:-}
+      BACKOFFICE_JWT_EXPIRE_MINUTES: ${BACKOFFICE_JWT_EXPIRE_MINUTES:-30}
+      PILOTE_ACTIVATION_HEURES: ${PILOTE_ACTIVATION_HEURES:-72}
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_USER: ${SMTP_USER?définir SMTP_USER dans .env (vide = sans authentification)}
+      SMTP_PASSWORD: ${SMTP_PASSWORD?définir SMTP_PASSWORD dans .env (vide = sans authentification)}
+      MAIL_FROM_EMAIL: ${MAIL_FROM_EMAIL:-no-reply@rudder.local}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Rudder}
+      # Logo du pilote (m1) : même stockage que l'API.
+      S3_ENDPOINT_URL: http://minio:9000
+      S3_REGION: ${S3_REGION:-fr-par}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?définir S3_ACCESS_KEY dans .env}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?définir S3_SECRET_KEY dans .env}
+      S3_BUCKET_NAME: ${S3_BUCKET_NAME:?définir S3_BUCKET_NAME dans .env}
+    ports:
+      - "127.0.0.1:${BACKOFFICE_PORT:-8001}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+
   # IA locale (DEC-044), profil « ia-local » : jamais lancée par défaut
   # (`docker compose --profile ia --profile ia-local up -d`). Aucun port publié : le worker les
   # joint par le réseau Docker, l'audio et le texte ne quittent pas la machine. Modèles gardés

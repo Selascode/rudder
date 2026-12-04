@@ -17,7 +17,6 @@ from sqlalchemy.exc import IntegrityError
 
 from app.core import storage
 from app.core.config import MissingSettingError, Settings, get_settings
-from app.core.database import backoffice_transaction
 from app.modules.m2_ia import contrat as m2
 from app.modules.m2_ia.contrat import ContenuConserve
 from app.modules.m2_ia.fournisseurs import (
@@ -28,7 +27,7 @@ from app.modules.m2_ia.fournisseurs import (
     SimulateurTranscription,
 )
 from app.modules.m8_jobs import purge
-from tests.conftest import OutboxEmailSender, RegistreComptes
+from tests.conftest import OutboxEmailSender, RegistreComptes, owner_transaction
 from tests.outils_migrations import alembic, dsn_asyncpg
 from tests.test_m1_auth import Compte
 from tests.test_m2_ia import WEBM, ExtracteurFixe, _compte_ia, _demande, _ecrit, _traiter, _vocal
@@ -51,7 +50,7 @@ async def _passe(compte: Compte, maintenant: datetime | None = None) -> purge.Bi
 
 async def _reculer_echeance(demande_id: str) -> None:
     """La dictée a 7 jours : son échéance de conservation est passée."""
-    async with backoffice_transaction() as s:
+    async with owner_transaction() as s:
         for table in ("enregistrement_vocal", "saisie_ecrite"):
             await s.execute(
                 text(
@@ -63,7 +62,7 @@ async def _reculer_echeance(demande_id: str) -> None:
 
 
 async def _vocal_en_base(demande_id: str) -> Any:
-    async with backoffice_transaction() as s:
+    async with owner_transaction() as s:
         return (
             await s.execute(
                 text(
@@ -76,7 +75,7 @@ async def _vocal_en_base(demande_id: str) -> Any:
 
 
 async def _ecrit_en_base(demande_id: str) -> Any:
-    async with backoffice_transaction() as s:
+    async with owner_transaction() as s:
         return (
             await s.execute(
                 text("SELECT texte_saisi, texte_supprime_le FROM saisie_ecrite WHERE id = :id"),
@@ -171,7 +170,7 @@ async def test_audio_garde_pendant_la_relecture_puis_efface_a_la_validation(
     assert devis["statut"] == "VALIDE" and len(devis["lignes"]) == 1  # le devis, lui, reste
 
     # Journal d'administration : des compteurs, jamais de contenu.
-    async with backoffice_transaction() as s:
+    async with owner_transaction() as s:
         journal = (
             await s.execute(
                 text(
@@ -220,7 +219,7 @@ async def test_saisies_ecrites_effacees_comme_les_transcriptions(
 
     # Un texte ne disparaît jamais sans la date de son effacement (cohérence en base).
     with pytest.raises(IntegrityError, match="ck_ecrite_texte_present"):
-        async with backoffice_transaction() as s:
+        async with owner_transaction() as s:
             await s.execute(
                 text("UPDATE saisie_ecrite SET texte_saisi = NULL WHERE id = :id"),
                 {"id": a_relire["id"]},
@@ -335,7 +334,7 @@ async def test_purge_concurrente_rien_compte_deux_fois(
         m.setattr(m2, "effacer_contenu", deja_efface)  # module lu par la purge
         bilan = await _passe(compte)
     assert not bilan.par_entreprise and bilan.echecs == 0
-    async with backoffice_transaction() as s:
+    async with owner_transaction() as s:
         nb = await s.scalar(
             text("SELECT count(*) FROM journal_administration WHERE entreprise_id = :e"),
             {"e": compte.entreprise_id},

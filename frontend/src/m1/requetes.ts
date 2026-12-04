@@ -62,6 +62,44 @@ export function useConsentements() {
 export const consentementActif = (liste: Consentement[] | undefined, type: Consentement['type_consentement']) =>
   liste?.find((c) => c.type_consentement === type && c.revoque_le === null)
 
+/**
+ * Versions des CGU et de la politique de confidentialité (backend, m1_auth/constants.py,
+ * CGU_VERSION et POLITIQUE_CONFIDENTIALITE_VERSION), à tenir alignées (DEC-016).
+ */
+export const VERSION_CGU = '2026-11'
+export const VERSION_POLITIQUE = '2026-11'
+
+/**
+ * CGU et politique de confidentialité acceptées (US-42). Faux pour un compte pilote créé par
+ * l'équipe (US-47) tant que l'artisan ne les a pas acceptées à sa première connexion.
+ */
+export const conditionsAcceptees = (liste: Consentement[] | undefined) =>
+  consentementActif(liste, 'CGU') !== undefined && consentementActif(liste, 'POLITIQUE_CONFIDENTIALITE') !== undefined
+
+/**
+ * Acceptation des CGU puis de la politique de confidentialité (première connexion, US-42).
+ * Seuls les consentements manquants sont envoyés, et chacun entre au cache dès sa création :
+ * après un échec partiel, un nouvel essai n'enregistre pas deux fois le même.
+ */
+export function useAccepterConditions() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async () => {
+      const documents: Array<[components['schemas']['ConsentementCreate']['type_consentement'], string]> = [
+        ['CGU', VERSION_CGU],
+        ['POLITIQUE_CONFIDENTIALITE', VERSION_POLITIQUE],
+      ]
+      for (const [type, version] of documents) {
+        if (consentementActif(queryClient.getQueryData<Consentement[]>(CLE_CONSENTEMENTS), type)) continue
+        const { data, error } = await api.POST('/consentements', { body: { type_consentement: type, version_document: version } })
+        if (!data) throw new Error(messageErreur(error, 'L’enregistrement n’a pas abouti. Réessayez.'))
+        queryClient.setQueryData<Consentement[]>(CLE_CONSENTEMENTS, (liste) => [data, ...(liste ?? [])])
+      }
+    },
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: CLE_CONSENTEMENTS }),
+  })
+}
+
 /** POST /consentements pour le traitement de la voix par l'IA (US-42). */
 export function useAccepterDictee() {
   const queryClient = useQueryClient()

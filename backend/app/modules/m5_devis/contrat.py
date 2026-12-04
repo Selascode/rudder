@@ -1,5 +1,6 @@
 """Contrat public de m5_devis pour m6_documents (PDF et envoi, US-29 et US-32), m2_ia
-(brouillon issu de l'IA, US-08 à US-10) et m8_jobs (état des devis pour la purge, US-45).
+(brouillon issu de l'IA, US-08 à US-10), m8_jobs (état des devis pour la purge, US-45) et
+m7_backoffice (comptages sans contenu, US-48).
 
 m2, m6 et m8 ne lisent ni n'écrivent jamais les tables de m5 : ils passent par ces fonctions.
 Les objets rendus sont des dataclasses immuables. Écritures, toutes encadrées par les
@@ -10,7 +11,7 @@ brouillon A_VALIDER créé par le worker IA (jamais validé ni envoyé par lui, 
 import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Literal
 from uuid import UUID
@@ -261,3 +262,77 @@ async def devis_clos_des_demandes(s: AsyncSession, demande_ids: Sequence[UUID]) 
         {"ids": list(demande_ids)},
     )
     return {ligne.demande_source_id: ligne.clos for ligne in lignes}
+
+
+# ---------------------------------------------------------------------------
+# Back-office M7 (US-48, DEC-046) : nombres et dates seulement, jamais de contenu
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class StatistiquesDevis:
+    """Activité d'une entreprise depuis une date. Corrections (RG_05) : un devis envoyé se
+    corrige par une nouvelle version du même dossier ; `versions_correctives` compte les
+    versions envoyées au-delà de la première, `dossiers_envoyes` les dossiers envoyés."""
+
+    crees: int
+    valides: int
+    envoyes: int
+    acceptes: int
+    refuses: int
+    dossiers_envoyes: int
+    versions_correctives: int
+    dernier_devis_le: datetime | None
+
+
+@dataclass(frozen=True, slots=True)
+class EnvoiDicte:
+    """Devis envoyé issu d'une dictée : date d'envoi, pour le délai dictée -> envoi."""
+
+    entreprise_id: UUID
+    demande_id: UUID
+    envoye_le: datetime
+
+
+async def statistiques_devis(s: AsyncSession, depuis: datetime) -> dict[UUID, StatistiquesDevis]:
+    lignes = await s.execute(
+        text(
+            "SELECT entreprise_id, "
+            "count(*) FILTER (WHERE created_at >= :d) AS crees, "
+            "count(*) FILTER (WHERE valide_le >= :d) AS valides, "
+            "count(*) FILTER (WHERE envoye_le >= :d) AS envoyes, "
+            "count(*) FILTER (WHERE statut = 'ACCEPTE' AND reponse_client_le >= :d) AS acceptes, "
+            "count(*) FILTER (WHERE statut = 'REFUSE' AND reponse_client_le >= :d) AS refuses, "
+            "count(DISTINCT dossier_id) FILTER (WHERE envoye_le >= :d) AS dossiers, "
+            "count(*) FILTER (WHERE envoye_le >= :d AND numero_version > 1) AS correctives, "
+            "max(created_at) AS dernier "
+            "FROM devis GROUP BY entreprise_id"
+        ),
+        {"d": depuis},
+    )
+    return {
+        lg.entreprise_id: StatistiquesDevis(
+            crees=lg.crees,
+            valides=lg.valides,
+            envoyes=lg.envoyes,
+            acceptes=lg.acceptes,
+            refuses=lg.refuses,
+            dossiers_envoyes=lg.dossiers,
+            versions_correctives=lg.correctives,
+            dernier_devis_le=lg.dernier,
+        )
+        for lg in lignes
+    }
+
+
+async def envois_dictes(s: AsyncSession, depuis: datetime) -> list[EnvoiDicte]:
+    """Devis issus d'une dictée et envoyés depuis `depuis` (premier envoi de la dictée)."""
+    lignes = await s.execute(
+        text(
+            "SELECT entreprise_id, demande_source_id, min(envoye_le) AS envoye_le FROM devis "
+            "WHERE demande_source_id IS NOT NULL AND envoye_le >= :d "
+            "GROUP BY entreprise_id, demande_source_id"
+        ),
+        {"d": depuis},
+    )
+    return [EnvoiDicte(lg.entreprise_id, lg.demande_source_id, lg.envoye_le) for lg in lignes]

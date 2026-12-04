@@ -359,6 +359,14 @@ async def deposer_logo(s: AsyncSession, ctx: TenantContext, contenu: bytes) -> E
     objet reste en place : un devis validé fige la clé de son logo (RG_05, DEC-034)."""
     if ctx.role != ROLE_PROPRIETAIRE:
         raise _http(status.HTTP_403_FORBIDDEN, "Réservé au propriétaire de l'entreprise")
+    return await deposer_logo_entreprise(s, ctx.entreprise_id, contenu)
+
+
+async def deposer_logo_entreprise(
+    s: AsyncSession, entreprise_id: UUID, contenu: bytes
+) -> EntrepriseOut:
+    """Dépôt du logo de `entreprise_id` (artisan propriétaire, ou équipe pour un pilote :
+    contrat du back-office). Mêmes contrôles et même clé neuve dans les deux cas."""
     try:
         logo = await asyncio.to_thread(normaliser_logo, contenu)
     except LogoTropLourd as exc:
@@ -367,13 +375,13 @@ async def deposer_logo(s: AsyncSession, ctx: TenantContext, contenu: bytes) -> E
         raise _http(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, str(exc)) from None
     except LogoIllisible as exc:
         raise _http(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from None
-    cle = f"{prefixe_logo(ctx.entreprise_id)}{uuid4()}.{logo.extension}"
+    cle = f"{prefixe_logo(entreprise_id)}{uuid4()}.{logo.extension}"
     try:
         await deposer_objet(cle, logo.contenu, logo.type_mime)
     except (StorageError, MissingSettingError):
         logger.exception("Dépôt du logo impossible")
         raise _http(status.HTTP_503_SERVICE_UNAVAILABLE, _STOCKAGE_INDISPONIBLE) from None
-    row = await repo.definir_logo(s, ctx.entreprise_id, cle)
+    row = await repo.definir_logo(s, entreprise_id, cle)
     if row is None:
         raise _http(status.HTTP_404_NOT_FOUND, "Entreprise introuvable")
     return EntrepriseOut.model_validate(row)

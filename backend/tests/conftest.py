@@ -6,8 +6,13 @@ os.environ.setdefault("IP_HASH_PEPPER", "pepper-de-test-ne-jamais-utiliser-en-pr
 # Liens publics des devis (m6) : empreinte HMAC et adresse de l'API, valeurs de test fixes.
 os.environ.setdefault("PUBLIC_LINK_TOKEN_PEPPER", "pepper-liens-de-test-ne-jamais-utiliser")
 os.environ.setdefault("API_BASE_URL", "http://api.rudder.test")
+# Back-office M7 (DEC-046) : secret des jetons de l'équipe, distinct de JWT_SECRET_KEY.
+os.environ.setdefault(
+    "BACKOFFICE_JWT_SECRET", "secret-back-office-de-test-ne-jamais-utiliser-en-prod"
+)
 
 from collections.abc import AsyncIterator, Iterable, Iterator  # noqa: E402
+from contextlib import asynccontextmanager  # noqa: E402
 from dataclasses import dataclass, field  # noqa: E402
 from uuid import UUID, uuid4  # noqa: E402
 
@@ -16,12 +21,12 @@ import pytest  # noqa: E402
 from httpx import ASGITransport, AsyncClient  # noqa: E402
 from sqlalchemy import text  # noqa: E402
 from sqlalchemy.engine import make_url  # noqa: E402
-from sqlalchemy.ext.asyncio import create_async_engine  # noqa: E402
+from sqlalchemy.ext.asyncio import AsyncConnection, create_async_engine  # noqa: E402
 from sqlalchemy.pool import NullPool  # noqa: E402
 
 from app.core import storage  # noqa: E402
 from app.core.config import MissingSettingError, get_settings  # noqa: E402
-from app.core.database import backoffice_transaction, dispose_engines  # noqa: E402
+from app.core.database import dispose_engines  # noqa: E402
 from app.core.mail import OutgoingEmail, get_email_sender  # noqa: E402
 from app.main import app  # noqa: E402
 from tests.outils_migrations import dsn_asyncpg  # noqa: E402
@@ -56,6 +61,21 @@ async def base_jetable() -> AsyncIterator[str]:
         await admin.close()
 
 
+@asynccontextmanager
+async def owner_transaction() -> AsyncIterator[AsyncConnection]:
+    """Transaction du rôle propriétaire (superuser en local, DEC-003), réservée aux tests :
+    préparer ou inspecter des données que `backoffice_user` ne lit ni n'écrit plus
+    (contenu métier, empreintes de secrets : migration 0010, DEC-046)."""
+    engine = create_async_engine(
+        get_settings().database_url("DATABASE_URL_OWNER"), poolclass=NullPool
+    )
+    try:
+        async with engine.begin() as conn:
+            yield conn
+    finally:
+        await engine.dispose()
+
+
 @dataclass(frozen=True)
 class DeuxEntreprises:
     entreprise_a: UUID
@@ -65,13 +85,13 @@ class DeuxEntreprises:
 
 
 async def _supprimer_entreprises(*entreprise_ids: UUID) -> None:
-    """Nettoyage idempotent (backoffice_user : politique backoffice_access USING (true)).
+    """Nettoyage idempotent (rôle propriétaire : `backoffice_user` n'écrit plus dans m4).
 
     Supprime d'abord les lignes m4 et m3 que les tests créent dans A ou B
     (chantier avant client : clé étrangère).
     """
     ids = [str(e) for e in entreprise_ids]
-    async with backoffice_transaction() as s:
+    async with owner_transaction() as s:
         for table in ("chantier", "client", "prestation_catalogue"):
             await s.execute(
                 text(f"DELETE FROM {table} WHERE entreprise_id = ANY(CAST(:ids AS uuid[]))"),
@@ -84,7 +104,7 @@ async def _supprimer_entreprises(*entreprise_ids: UUID) -> None:
 
 @pytest.fixture
 async def deux_entreprises() -> AsyncIterator[DeuxEntreprises]:
-    """Entreprises A et B avec un client chacune, créées sous backoffice_user.
+    """Entreprises A et B avec un client chacune, créées sous le rôle propriétaire.
 
     Les UUID sont générés côté Python AVANT tout INSERT, et l'insertion comme le test
     sont dans un try/finally : le nettoyage s'exécute systématiquement, que l'échec
@@ -94,7 +114,7 @@ async def deux_entreprises() -> AsyncIterator[DeuxEntreprises]:
         entreprise_a=uuid4(), client_a=uuid4(), entreprise_b=uuid4(), client_b=uuid4()
     )
     try:
-        async with backoffice_transaction() as s:
+        async with owner_transaction() as s:
             for ent, cli, nom in (
                 (data.entreprise_a, data.client_a, "A"),
                 (data.entreprise_b, data.client_b, "B"),
@@ -138,7 +158,8 @@ class OutboxEmailSender:
             if email.to.lower() == to.lower():
                 marqueur = "token="
                 debut = email.text.index(marqueur) + len(marqueur)
-                return email.text[debut:].split()[0]
+                # Jeton urlsafe : s'arrête au paramètre suivant (« &invitation=1 », US-47).
+                return email.text[debut:].split()[0].split("&")[0]
         raise AssertionError(f"Aucun email envoyé à {to}")
 
     def nombre(self, to: str) -> int:

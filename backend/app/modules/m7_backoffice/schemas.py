@@ -1,0 +1,171 @@
+"""Schémas de l'API du back-office (DEC-046). Aucun ne porte de contenu métier : ni texte de
+devis, ni montant, ni client, ni dictée ; des statuts, des nombres et des dates."""
+
+from datetime import datetime
+from decimal import Decimal
+from typing import Annotated, Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+from app.modules.m1_auth.schemas import Email, EntrepriseUpdate
+
+_Texte = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+CodeTotp = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^[0-9 ]{6,7}$")]
+
+
+class _Requete(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+# --- Connexion de l'équipe ----------------------------------------------------
+
+
+class ConnexionEquipe(_Requete):
+    email: Email
+    mot_de_passe: Annotated[str, StringConstraints(min_length=1, max_length=128)]
+    code_totp: CodeTotp
+
+
+class JetonEquipe(BaseModel):
+    access_token: str
+    token_type: Literal["bearer"] = "bearer"
+    expires_in: int
+
+
+class MembreOut(BaseModel):
+    id: UUID
+    nom_affiche: str
+
+
+# --- Pilotes (US-47) ----------------------------------------------------------
+
+
+class PiloteCreate(_Requete):
+    """Compte d'un pilote créé par l'équipe : titulaire et, si connu, profil de l'entreprise
+    (mêmes champs et contrôles que `PATCH /entreprise`)."""
+
+    email: Email
+    prenom: Annotated[_Texte, StringConstraints(max_length=100)] | None = None
+    nom: Annotated[_Texte, StringConstraints(max_length=100)] | None = None
+    entreprise: EntrepriseUpdate = Field(default_factory=EntrepriseUpdate)
+
+
+class PiloteOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    entreprise_id: UUID
+    nom_commercial: str | None
+    siret: str | None
+    statut_abonnement: str
+    profil_complet: bool
+    cree_le: datetime
+    cloture_le: datetime | None
+    contact_prenom: str | None
+    contact_nom: str | None
+    contact_email: str | None
+    en_attente_activation: bool
+
+
+class PiloteResume(PiloteOut):
+    """Ligne de la liste B01 : la fiche et l'activité des 30 derniers jours."""
+
+    devis_30j: int
+    derniere_activite: datetime | None
+
+
+class ChangementAbonnement(BaseModel):
+    ancien_statut: str
+    nouveau_statut: str
+    motif: str | None
+    par: str | None
+    le: datetime
+
+
+class PiloteDetail(PiloteOut):
+    """Fiche B02/B03 : profil, état du compte, taille du catalogue, dernier changement
+    d'abonnement (motif saisi par l'équipe)."""
+
+    nb_prestations: int
+    dernier_changement_abonnement: ChangementAbonnement | None
+
+
+class PiloteCree(BaseModel):
+    pilote: PiloteOut
+    invitation_envoyee_a: str
+
+
+class InvitationOut(BaseModel):
+    invitation_envoyee_a: str
+
+
+class ErreurImportOut(BaseModel):
+    numero_ligne: int
+    motif_rejet: str
+
+
+class ImportCatalogueOut(BaseModel):
+    nb_importees: int
+    nb_mises_a_jour: int
+    erreurs: list[ErreurImportOut]
+
+
+# --- Abonnement (US-49) -------------------------------------------------------
+
+
+class AbonnementUpdate(_Requete):
+    statut: Literal["ACTIF", "SUSPENDU"]
+    # Motif interne (facturation, relance...) : ni donnée bancaire ni contenu métier.
+    motif: Annotated[_Texte, StringConstraints(max_length=500)] | None = None
+
+
+class AbonnementOut(BaseModel):
+    entreprise_id: UUID
+    ancien_statut: str
+    statut_abonnement: str
+
+
+# --- Journal d'administration -------------------------------------------------
+
+
+class EntreeJournal(BaseModel):
+    id: UUID
+    entreprise_id: UUID
+    nom_commercial: str | None
+    acteur_type: str
+    acteur: str | None  # nom affiché du membre ; None pour SYSTEME / UTILISATEUR
+    action: str
+    details: dict[str, object] | None
+    horodatage: datetime
+
+
+# --- Métriques (US-48) --------------------------------------------------------
+
+
+class MetriquesPilote(BaseModel):
+    """Indicateurs d'un pilote sur la période. Taux et moyennes : Decimal arrondi au
+    centième (texte JSON), None quand le dénominateur est nul."""
+
+    entreprise_id: UUID
+    nom_commercial: str | None
+    statut_abonnement: str
+    dictees_vocales: int
+    dictees_ecrites: int
+    dictees_en_erreur: int
+    taux_erreur_ia: Decimal | None
+    devis_crees: int
+    devis_valides: int
+    devis_envoyes: int
+    devis_acceptes: int
+    devis_refuses: int
+    corrections_par_devis_envoye: Decimal | None
+    delai_median_dictee_envoi_minutes: Decimal | None
+    derniere_activite: datetime | None
+
+
+class Metriques(BaseModel):
+    periode_jours: int
+    depuis: datetime
+    entreprises_par_statut: dict[str, int]
+    utilisateurs: int
+    pilotes: list[MetriquesPilote]
