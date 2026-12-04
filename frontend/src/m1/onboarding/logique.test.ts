@@ -30,13 +30,18 @@ describe('validation locale', () => {
 
 describe('délai de paiement', () => {
   it('fait l’aller-retour texte ↔ choix', () => {
-    for (const d of [{ choix: 'reception', jours: '' }, { choix: '30', jours: '' }, { choix: 'autre', jours: '75' }] as const) {
+    for (const d of [{ choix: 'reception', autre: '' }, { choix: '30', autre: '' }, { choix: '60', autre: '' }, { choix: 'autre', autre: '75' }] as const) {
       expect(texteVersDelai(delaiVersTexte(d))).toEqual(d)
     }
+    expect(delaiVersTexte({ choix: 'autre', autre: ' 45 ' })).toBe('Paiement à 45 jours')
   })
 
-  it('conserve un texte libre inconnu comme « autre »', () => {
-    expect(texteVersDelai('Selon devis')).toEqual({ choix: 'autre', jours: '' })
+  it('conserve tout autre texte à l’identique, sans le rapprocher d’un choix', () => {
+    for (const libre of ['Selon devis', 'Paiement à 30 jours à réception de facture', 'Paiement à réception de facture', '30 % à la commande, solde à réception']) {
+      expect(texteVersDelai(libre)).toEqual({ choix: 'autre', autre: libre })
+      expect(delaiVersTexte(texteVersDelai(libre))).toBe(libre)
+    }
+    expect(texteVersDelai(null)).toEqual({ choix: '30', autre: '' })
   })
 })
 

@@ -15,6 +15,7 @@ import { Icone } from '../../ui/Icone'
 import { type Devis, dateCourte, estModifiable, type Ligne, libelleRemise, libelleTaux, quantiteAffichee } from '../devis'
 import { type ActionDevis, useActionDevis, useSupprimerDevis } from '../requetes'
 import { ActionSuite, BadgeStatut, Confirmation, EnTeteDevis, type EntreeMenu, GabaritDevis, MenuActions, Totaux } from './commun'
+import { CarteConditions } from './ConditionsDevis'
 
 function Valeur({ libelle, children, droite = false }: { libelle: string; children: ReactNode; droite?: boolean }) {
   return (
@@ -225,6 +226,7 @@ function Contenu({ devis }: { devis: Devis }) {
         {!modifiable && (
           <>
             <Totaux devis={devis} franchise={franchise} />
+            <CarteConditions devis={devis} modifiable={false} />
             {!archive && derniere && devis.statut !== 'ACCEPTE' && (
               <ActionSuite
                 icone="crayon"

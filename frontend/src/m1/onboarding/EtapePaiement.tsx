@@ -11,6 +11,7 @@ import { Bouton } from '../../ui/Bouton'
 import { Carte } from '../../ui/Carte'
 import { ChampTexte } from '../../ui/ChampTexte'
 import { Pastilles } from '../../ui/Pastilles'
+import { ZoneTexte } from '../../ui/ZoneTexte'
 import { type Entreprise, useModifierEntreprise } from '../requetes'
 import { type ChoixDelai, delaiVersTexte, texteVersDelai } from './delaiPaiement'
 import { appliquerErreurs } from './erreurs'
@@ -28,7 +29,7 @@ const schema = z
     tauxPersonnalise: z.string(),
     numero_tva_intracom: z.string(),
     choixDelai: z.enum(['reception', '30', '60', 'autre']),
-    joursPersonnalises: z.string(),
+    delaiAutre: z.string(),
     iban_rib: z.string().refine(ibanValide, { error: 'IBAN invalide : vérifiez sa saisie.' }),
     mediateur: z.string(),
     penalites: z.string(),
@@ -42,8 +43,8 @@ const schema = z
       }
       if (!tvaIntracomValide(v.numero_tva_intracom)) ctx.addIssue({ code: 'custom', path: ['numero_tva_intracom'], message: 'Numéro invalide (ex. FR12345678901).' })
     }
-    if (v.choixDelai === 'autre' && !/^[0-9]{1,3}$/.test(v.joursPersonnalises.trim())) {
-      ctx.addIssue({ code: 'custom', path: ['joursPersonnalises'], message: 'Nombre de jours entre 0 et 999.' })
+    if (v.choixDelai === 'autre' && v.delaiAutre.trim() === '') {
+      ctx.addIssue({ code: 'custom', path: ['delaiAutre'], message: 'Indiquez un nombre de jours ou vos conditions de paiement.' })
     }
   })
 type Valeurs = z.infer<typeof schema>
@@ -78,7 +79,7 @@ function Formulaire({ entreprise, idFormulaire }: { entreprise: Entreprise; idFo
       ...tauxInitial(entreprise.taux_tva_defaut),
       numero_tva_intracom: entreprise.numero_tva_intracom ?? '',
       choixDelai: delai.choix,
-      joursPersonnalises: delai.jours,
+      delaiAutre: delai.autre,
       iban_rib: entreprise.iban_rib ?? '',
       mediateur: entreprise.mediateur_consommation ?? '',
       penalites: entreprise.penalites_retard_defaut ?? '',
@@ -97,7 +98,7 @@ function Formulaire({ entreprise, idFormulaire }: { entreprise: Entreprise; idFo
         // Franchise en base : ni taux ni n° de TVA (contrainte ck_entreprise_franchise).
         taux_tva_defaut: assujetti ? (val.choixTaux === 'autre' ? decimalTexte(val.tauxPersonnalise) : val.choixTaux) : null,
         numero_tva_intracom: assujetti ? sansEspaces(val.numero_tva_intracom).toUpperCase() : null,
-        conditions_paiement_defaut: delaiVersTexte({ choix: val.choixDelai, jours: val.joursPersonnalises.trim() }),
+        conditions_paiement_defaut: delaiVersTexte({ choix: val.choixDelai, autre: val.delaiAutre }),
         iban_rib: sansEspaces(val.iban_rib).toUpperCase(),
         mediateur_consommation: texteOuNull(val.mediateur),
         penalites_retard_defaut: texteOuNull(val.penalites),
@@ -160,13 +161,18 @@ function Formulaire({ entreprise, idFormulaire }: { entreprise: Entreprise; idFo
           onChange={([d]) => d && setValue('choixDelai', d)}
         />
         {v.choixDelai === 'autre' && (
-          <ChampTexte
-            libelle="Délai personnalisé (jours)"
-            inputMode="numeric"
-            erreur={e.joursPersonnalises?.message}
-            aide="Entre professionnels, la loi plafonne à 60 jours ou 45 jours fin de mois."
-            {...register('joursPersonnalises')}
-          />
+          <>
+            <ZoneTexte
+              libelle="Autre délai ou conditions de paiement"
+              rows={2}
+              placeholder="Ex. 45, ou 30 % à la commande, solde à réception"
+              erreur={e.delaiAutre?.message}
+              {...register('delaiAutre')}
+            />
+            <p className="-mt-2 text-meta text-label">
+              Un nombre seul devient « Paiement à N jours » ; un texte est imprimé tel quel. Entre professionnels, la loi plafonne à 60 jours ou 45 jours fin de mois.
+            </p>
+          </>
         )}
         <Bientot id="e05.acompte" sousTitre="Pourcentage demandé à la signature" />
       </Carte>

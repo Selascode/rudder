@@ -27,6 +27,9 @@ from app.modules.m5_devis.calcul import TypeRemise
 
 Statut = Literal["BROUILLON", "A_VALIDER", "VALIDE", "ENVOYE", "ACCEPTE", "REFUSE"]
 Texte255 = Annotated[TexteNonVide, StringConstraints(max_length=255)]
+# Conditions propres à un devis (DEC-045) : imprimées telles quelles dans le PDF.
+CONDITION_MAX_CARACTERES = 1000
+TexteCondition = Annotated[TexteNonVide, StringConstraints(max_length=CONDITION_MAX_CARACTERES)]
 
 _MOTIF_DECIMAL = re.compile(r"[0-9]{1,8}(\.[0-9]{1,2})?")
 
@@ -195,10 +198,11 @@ class DevisUpdate(BaseModel):
     chantier_id: UUID | None = None
     objet: Texte255 | None = None
     duree_validite_jours: Annotated[int, Field(gt=0, le=365)] | None = None
-    delai_intervention: TexteNonVide | None = None
-    conditions_paiement: TexteNonVide | None = None
-    penalites_retard: TexteNonVide | None = None
-    mention_dechets: TexteNonVide | None = None
+    # Conditions propres au devis (DEC-045) : `null` reprend la valeur du profil à la validation.
+    delai_intervention: TexteCondition | None = None
+    conditions_paiement: TexteCondition | None = None
+    penalites_retard: TexteCondition | None = None
+    mention_dechets: TexteCondition | None = None
     remise_globale: RemiseIn | None = None
 
     _champs_non_nuls = field_validator("duree_validite_jours")(_non_nul)

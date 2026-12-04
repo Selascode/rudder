@@ -144,6 +144,121 @@ export function corpsLigne(v: ValeursLigne): CorpsLigne {
 }
 
 // ---------------------------------------------------------------------------
+// Conditions propres au devis (DEC-045) : valeur du devis, sinon celle du profil
+// ---------------------------------------------------------------------------
+
+/** Longueur maximale d'une condition (`CONDITION_MAX_CARACTERES` de l'API). */
+export const CONDITION_MAX = 1000
+export const DUREE_VALIDITE_MAX = 365
+
+/** Conditions qui reprennent la valeur du profil (E05) quand le devis n'en fixe pas. */
+export const CONDITIONS_PROFIL = {
+  conditions_paiement: 'conditions_paiement_defaut',
+  penalites_retard: 'penalites_retard_defaut',
+  mention_dechets: 'mention_dechets_defaut',
+} as const
+export type ConditionProfil = keyof typeof CONDITIONS_PROFIL
+export const CODES_CONDITION_PROFIL = Object.keys(CONDITIONS_PROFIL).filter((c): c is ConditionProfil => c in CONDITIONS_PROFIL)
+type ValeursProfil = Record<(typeof CONDITIONS_PROFIL)[ConditionProfil], string | null>
+
+const texteCondition = z.string().max(CONDITION_MAX, { error: `${CONDITION_MAX} caractères maximum.` })
+const conditionProfil = z.object({ propre: z.boolean(), texte: texteCondition })
+
+export const schemaConditions = z
+  .object({
+    duree: z
+      .string()
+      .trim()
+      .refine((v) => /^\d{1,3}$/.test(v) && Number(v) >= 1 && Number(v) <= DUREE_VALIDITE_MAX, { error: `Nombre de jours entre 1 et ${DUREE_VALIDITE_MAX}.` }),
+    delai: texteCondition,
+    conditions_paiement: conditionProfil,
+    penalites_retard: conditionProfil,
+    mention_dechets: conditionProfil,
+  })
+  .superRefine((v, ctx) => {
+    for (const code of CODES_CONDITION_PROFIL) {
+      if (v[code].propre && v[code].texte.trim() === '') {
+        ctx.addIssue({ code: 'custom', path: [code, 'texte'], message: 'Saisissez le texte, ou reprenez la valeur du profil.' })
+      }
+    }
+  })
+export type ValeursConditions = z.infer<typeof schemaConditions>
+
+/** Valeurs initiales : texte du devis s'il en a un, sinon celui du profil, prêt à être adapté. */
+export function valeursConditions(devis: Devis, profil: ValeursProfil): ValeursConditions {
+  const condition = (code: ConditionProfil) => {
+    const propre = devis[code]
+    return { propre: propre !== null, texte: propre ?? profil[CONDITIONS_PROFIL[code]] ?? '' }
+  }
+  return {
+    duree: String(devis.duree_validite_jours),
+    delai: devis.delai_intervention ?? '',
+    conditions_paiement: condition('conditions_paiement'),
+    penalites_retard: condition('penalites_retard'),
+    mention_dechets: condition('mention_dechets'),
+  }
+}
+
+const texteOuNull = (v: string): string | null => (v.trim() === '' ? null : v.trim())
+
+/** Corps du PATCH : `null` = reprendre la valeur du profil à la validation (délai : rien d'imprimé). */
+export function corpsConditions(v: ValeursConditions): Pick<
+  components['schemas']['DevisUpdate'],
+  'duree_validite_jours' | 'delai_intervention' | ConditionProfil
+> {
+  const condition = (code: ConditionProfil) => (v[code].propre ? texteOuNull(v[code].texte) : null)
+  return {
+    duree_validite_jours: Number(v.duree.trim()),
+    delai_intervention: texteOuNull(v.delai),
+    conditions_paiement: condition('conditions_paiement'),
+    penalites_retard: condition('penalites_retard'),
+    mention_dechets: condition('mention_dechets'),
+  }
+}
+
+export interface LigneCondition {
+  libelle: string
+  valeur: string
+  /** « devis » : propre au devis ; « profil » : reprise du profil ; « aucune » : rien d'imprimé. */
+  source: 'devis' | 'profil' | 'aucune'
+}
+
+export const LIBELLES_CONDITION: Record<ConditionProfil, string> = {
+  conditions_paiement: 'Conditions de paiement',
+  penalites_retard: 'Pénalités de retard',
+  mention_dechets: 'Gestion des déchets',
+}
+
+/**
+ * Résumé des conditions (E11, E10). Brouillon : une condition vide reprend le profil (lu à la
+ * validation). Devis validé : les valeurs sont figées dans le devis (RG_05), le profil n'a
+ * plus d'effet, `profil` est alors ignoré. Profil pas encore chargé : « Reprise du profil »,
+ * jamais « Aucune » à tort.
+ */
+export function resumeConditions(devis: Devis, profil: ValeursProfil | undefined): LigneCondition[] {
+  const brouillon = estModifiable(devis)
+  const jours = `${devis.duree_validite_jours} jour${devis.duree_validite_jours > 1 ? 's' : ''}`
+  const lignes: LigneCondition[] = [
+    { libelle: 'Validité', valeur: devis.date_validite ? `${jours}, jusqu’au ${dateCourte(devis.date_validite)}` : jours, source: 'devis' },
+    devis.delai_intervention
+      ? { libelle: 'Délai d’intervention', valeur: devis.delai_intervention, source: 'devis' }
+      : { libelle: 'Délai d’intervention', valeur: 'Non précisé', source: 'aucune' },
+  ]
+  for (const code of CODES_CONDITION_PROFIL) {
+    const propre = devis[code]
+    const repris = brouillon ? (profil === undefined ? 'Reprise du profil' : profil[CONDITIONS_PROFIL[code]]) : null
+    lignes.push(
+      propre !== null
+        ? { libelle: LIBELLES_CONDITION[code], valeur: propre, source: 'devis' }
+        : repris !== null && repris.trim() !== ''
+          ? { libelle: LIBELLES_CONDITION[code], valeur: repris, source: 'profil' }
+          : { libelle: LIBELLES_CONDITION[code], valeur: 'Aucune', source: 'aucune' },
+    )
+  }
+  return lignes
+}
+
+// ---------------------------------------------------------------------------
 // « Avant de valider » (E11) : chaque blocage de l'API mène à l'écran qui le lève
 // ---------------------------------------------------------------------------
 

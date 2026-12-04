@@ -328,6 +328,111 @@ describe('E11 — récapitulatif et validation (US-14, RG_01)', () => {
   })
 })
 
+describe('conditions du devis (DEC-045)', () => {
+  const PENALITES = 'Taux BCE + 10 points ; indemnité forfaitaire de 40 €'
+  const carte = async () => {
+    const section = (await screen.findByRole('heading', { name: 'Conditions du devis' })).closest('section')
+    if (!section) throw new Error('Carte « Conditions du devis » introuvable')
+    return within(section)
+  }
+
+  it('E11 : résume les conditions, reprises du profil faute de valeur propre, puis ouvre la page', async () => {
+    simulerApi({ devis: devisDe({ mention_dechets: 'Gravats repris par l’entreprise' }) })
+    const { routeur } = rendreApplication('/devis/d1/recapitulatif', connecte)
+    const c = await carte()
+    expect(c.getByText('30 jours')).toBeInTheDocument()
+    expect(c.getByText('Non précisé')).toBeInTheDocument()
+    expect(await c.findByText('À réception')).toBeInTheDocument() // profil, une fois chargé
+    expect(c.getAllByText('Profil')).toHaveLength(1)
+    expect(c.getByText('Aucune')).toBeInTheDocument() // pénalités : ni devis ni profil
+    expect(c.getByText('Gravats repris par l’entreprise')).toBeInTheDocument()
+    await userEvent.click(c.getByRole('link', { name: /Modifier les conditions/ }))
+    expect(routeur.state.location.pathname).toBe('/devis/d1/conditions')
+    expect(routeur.state.location.state).toEqual({ retour: '/devis/d1/recapitulatif' })
+  })
+
+  it('enregistre en un PATCH : texte propre, `null` pour reprendre le profil, puis revient au récapitulatif', async () => {
+    simulerApi({ devis: devisDe({ mention_dechets: 'Gravats repris' }), ent: entreprise({ penalites_retard_defaut: PENALITES }) })
+    PATCH.mockResolvedValue(reponseApi(200, devisDe()) as never)
+    const { routeur } = rendreApplication('/devis/d1/recapitulatif', connecte)
+    await userEvent.click((await carte()).getByRole('link', { name: /Modifier les conditions/ }))
+
+    const duree = await screen.findByLabelText('Durée de validité (jours)')
+    expect(duree).toHaveValue('30')
+    expect(screen.getByText('À réception')).toBeInTheDocument() // valeur du profil affichée
+    expect(screen.getByLabelText('Gestion des déchets de ce devis')).toHaveValue('Gravats repris')
+    await userEvent.clear(duree)
+    await userEvent.type(duree, '45')
+    await userEvent.type(screen.getByLabelText('Délai d’intervention'), '  Sous 3 semaines ')
+    // Pénalités : « Propre à ce devis » part du texte du profil.
+    await userEvent.click(within(screen.getByRole('radiogroup', { name: 'Pénalités de retard' })).getByRole('radio', { name: 'Propre à ce devis' }))
+    const penalites = screen.getByLabelText('Pénalités de retard de ce devis')
+    expect(penalites).toHaveValue(PENALITES)
+    await userEvent.type(penalites, ' majoré')
+    // Déchets : retour au profil.
+    await userEvent.click(within(screen.getByRole('radiogroup', { name: 'Gestion des déchets' })).getByRole('radio', { name: 'Valeur du profil' }))
+    expect(screen.getByText('Aucune dans le profil : rien ne sera imprimé.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /Enregistrer/ }))
+
+    await waitFor(() => expect(routeur.state.location.pathname).toBe('/devis/d1/recapitulatif'))
+    expect(PATCH).toHaveBeenCalledWith('/devis/{devis_id}', {
+      ...chemin('d1'),
+      body: {
+        duree_validite_jours: 45,
+        delai_intervention: 'Sous 3 semaines',
+        conditions_paiement: null,
+        penalites_retard: `${PENALITES} majoré`,
+        mention_dechets: null,
+      },
+    })
+  })
+
+  it('refuse une durée hors bornes et un texte propre vide, sans appel à l’API', async () => {
+    simulerApi({ devis: devisDe({ conditions_paiement: 'Paiement à 15 jours' }) })
+    rendreApplication('/devis/d1/recapitulatif', connecte)
+    await userEvent.click((await carte()).getByRole('link', { name: /Modifier les conditions/ }))
+    const duree = await screen.findByLabelText('Durée de validité (jours)')
+    await userEvent.clear(duree)
+    await userEvent.type(duree, '366')
+    await userEvent.clear(screen.getByLabelText('Conditions de paiement de ce devis'))
+    await userEvent.click(screen.getByRole('button', { name: /Enregistrer/ }))
+    expect(await screen.findByText('Nombre de jours entre 1 et 365.')).toBeInTheDocument()
+    expect(screen.getByText('Saisissez le texte, ou reprenez la valeur du profil.')).toBeInTheDocument()
+    await userEvent.clear(duree)
+    await userEvent.type(duree, '0')
+    await userEvent.click(screen.getByRole('button', { name: /Enregistrer/ }))
+    expect(await screen.findByText('Nombre de jours entre 1 et 365.')).toBeInTheDocument()
+    expect(PATCH).not.toHaveBeenCalled()
+  })
+
+  it('place une erreur 422 de l’API sous le champ concerné', async () => {
+    simulerApi()
+    PATCH.mockResolvedValue(reponseApi(422, { detail: [{ loc: ['body', 'delai_intervention'], msg: 'Texte trop long', type: 'string_too_long' }] }) as never)
+    const { routeur } = rendreApplication('/devis/d1/recapitulatif', connecte)
+    await userEvent.click((await carte()).getByRole('link', { name: /Modifier les conditions/ }))
+    await userEvent.type(await screen.findByLabelText('Délai d’intervention'), 'Sous 8 jours')
+    await userEvent.click(screen.getByRole('button', { name: /Enregistrer/ }))
+    expect(await screen.findByText('Texte trop long')).toBeInTheDocument()
+    expect(routeur.state.location.pathname).toBe('/devis/d1/conditions')
+  })
+
+  it('devis validé : conditions figées en lecture seule, page de modification inaccessible (RG_05)', async () => {
+    simulerApi({
+      devis: devisDe({ ...valide, duree_validite_jours: 45, date_emission: '2026-11-21', date_validite: '2027-01-05', conditions_paiement: 'Paiement à 15 jours', mention_dechets: null }),
+      ent: entreprise({ mention_dechets_defaut: 'Changé après la validation' }),
+    })
+    const { routeur } = rendreApplication('/devis/d1', connecte)
+    const c = await carte()
+    expect(c.getByText('45 jours, jusqu’au 05/01/2027')).toBeInTheDocument()
+    expect(c.getByText('Paiement à 15 jours')).toBeInTheDocument()
+    expect(c.queryByText('Changé après la validation')).not.toBeInTheDocument()
+    expect(c.queryByText('Profil')).not.toBeInTheDocument()
+    expect(c.queryByRole('link', { name: /Modifier les conditions/ })).not.toBeInTheDocument()
+    await routeur.navigate('/devis/d1/conditions')
+    await waitFor(() => expect(routeur.state.location.pathname).toBe('/devis/d1'))
+  })
+})
+
 describe('E10 bis 1 et 2 — client et chantier (US-15)', () => {
   const pro = client({ id: 'c2', nom_ou_raison_sociale: 'Bâti-Rhône SARL', type_client: 'PRO' })
   const chantier = { id: 'ch1', client_id: 'c2', libelle: 'Bureaux', adresse_chantier: '3 quai Perrache, Lyon', notes_acces: null, actif: true, created_at: '2026-11-15T10:00:00Z' }

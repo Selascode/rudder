@@ -322,6 +322,29 @@ describe('E05 — Paiement et TVA', () => {
     })
   })
 
+  it('garde à l’identique des conditions de paiement en texte libre ; un nombre seul devient « Paiement à N jours »', async () => {
+    const LIBRE = 'Paiement à 30 jours à réception de facture'
+    avecMoi(entrepriseVide({ regime_tva: 'FRANCHISE_BASE', iban_rib: 'FR7630006000011234567890189', conditions_paiement_defaut: LIBRE }))
+    PATCH.mockResolvedValue(reponseApi(200, entrepriseVide({ profil_complet: false })) as never)
+    rendreApplication('/onboarding/paiement', connecte)
+    const groupe = await screen.findByRole('radiogroup', { name: 'Délai de paiement' })
+    expect(within(groupe).getByRole('radio', { name: 'Autre' })).toHaveAttribute('aria-checked', 'true')
+    const autre = screen.getByLabelText('Autre délai ou conditions de paiement')
+    expect(autre).toHaveValue(LIBRE)
+    await userEvent.click(screen.getByRole('button', { name: 'Terminer' }))
+    await waitFor(() => expect(PATCH).toHaveBeenCalledTimes(1))
+    expect(PATCH.mock.calls[0]![1]).toEqual({ body: expect.objectContaining({ conditions_paiement_defaut: LIBRE }) })
+
+    await userEvent.clear(autre)
+    await userEvent.click(screen.getByRole('button', { name: 'Terminer' }))
+    expect(await screen.findByText('Indiquez un nombre de jours ou vos conditions de paiement.')).toBeInTheDocument()
+    expect(PATCH).toHaveBeenCalledTimes(1)
+    await userEvent.type(autre, '45')
+    await userEvent.click(screen.getByRole('button', { name: 'Terminer' }))
+    await waitFor(() => expect(PATCH).toHaveBeenCalledTimes(2))
+    expect(PATCH.mock.calls[1]![1]).toEqual({ body: expect.objectContaining({ conditions_paiement_defaut: 'Paiement à 45 jours' }) })
+  })
+
   it('indique l’étape à reprendre si le profil reste incomplet', async () => {
     avecMoi(entrepriseVide())
     PATCH.mockResolvedValue(reponseApi(200, entrepriseVide({ regime_tva: 'FRANCHISE_BASE', iban_rib: 'FR76', conditions_paiement_defaut: 'x', soumis_decennale: false })) as never)
