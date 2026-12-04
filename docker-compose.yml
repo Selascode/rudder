@@ -133,8 +133,22 @@ services:
     environment:
       APP_ENV: ${APP_ENV:-development}
       DATABASE_URL_APP: postgresql+asyncpg://app_user:${POSTGRES_APP_PASSWORD}@db:5432/${POSTGRES_DB:-rudder}
-      # « simulateur » tant que le fournisseur UE n'est pas branché (clés + DPA).
-      AI_PROVIDER: ${AI_PROVIDER:-simulateur}
+      # Fournisseurs d'IA (DEC-044) : transcription et extraction réglées séparément, contrôlées
+      # au démarrage ; tout vide = simulateur. Clés lues depuis .env, jamais commitées.
+      AI_PROVIDER: ${AI_PROVIDER:-}
+      AI_STT_PROVIDER: ${AI_STT_PROVIDER:-}
+      AI_STT_MODEL: ${AI_STT_MODEL:-}
+      AI_STT_BASE_URL: ${AI_STT_BASE_URL:-}
+      AI_STT_API_KEY: ${AI_STT_API_KEY:-}
+      AI_STT_LOCALISATION: ${AI_STT_LOCALISATION:-}
+      AI_LLM_PROVIDER: ${AI_LLM_PROVIDER:-}
+      AI_LLM_MODEL: ${AI_LLM_MODEL:-}
+      AI_LLM_BASE_URL: ${AI_LLM_BASE_URL:-}
+      AI_LLM_API_KEY: ${AI_LLM_API_KEY:-}
+      AI_LLM_LOCALISATION: ${AI_LLM_LOCALISATION:-}
+      AI_LLM_SORTIE: ${AI_LLM_SORTIE:-json_schema}
+      AI_TIMEOUT_SECONDS: ${AI_TIMEOUT_SECONDS:-60}
+      AI_MAX_TENTATIVES: ${AI_MAX_TENTATIVES:-3}
       WORKER_POLL_INTERVAL_SECONDS: ${WORKER_POLL_INTERVAL_SECONDS:-5}
       S3_ENDPOINT_URL: http://minio:9000
       S3_REGION: ${S3_REGION:-fr-par}
@@ -173,6 +187,40 @@ services:
       minio:
         condition: service_healthy
 
+  # IA locale (DEC-044), profil « ia-local » : jamais lancée par défaut
+  # (`docker compose --profile ia --profile ia-local up -d`). Aucun port publié : le worker les
+  # joint par le réseau Docker, l'audio et le texte ne quittent pas la machine. Modèles gardés
+  # dans des volumes ; LLM à télécharger une fois :
+  # `docker compose --profile ia-local exec ollama ollama pull <modèle>`.
+  ollama:
+    image: ollama/ollama:0.40.21
+    profiles: ["ia-local"]
+    restart: unless-stopped
+    environment:
+      OLLAMA_KEEP_ALIVE: 30m
+    volumes:
+      - ollama_modeles:/root/.ollama
+
+  # whisper.cpp v1.9.6 (image `main` épinglée par empreinte : aucune étiquette de version
+  # publiée). `--convert` : ffmpeg convertit le WebM / Ogg / MP4 des navigateurs. Modèle
+  # téléchargé au premier lancement (WHISPER_MODELE : base, small, medium, large-v3...).
+  whisper:
+    image: ghcr.io/ggml-org/whisper.cpp:main@sha256:e8efa05d90ac439158992c7c73e625f54ba45c850cadfad1993b34891fcef641
+    profiles: ["ia-local"]
+    restart: unless-stopped
+    environment:
+      WHISPER_MODELE: ${WHISPER_MODELE:-small}
+    command:
+      - >-
+        { test -f "/modeles/ggml-$${WHISPER_MODELE}.bin"
+        || ./models/download-ggml-model.sh "$${WHISPER_MODELE}" /modeles; }
+        && exec whisper-server --host 0.0.0.0 --port 8080
+        -m "/modeles/ggml-$${WHISPER_MODELE}.bin" -l fr --convert
+    volumes:
+      - whisper_modeles:/modeles
+
 volumes:
   postgres_data:
   minio_data:
+  ollama_modeles:
+  whisper_modeles:

@@ -87,13 +87,25 @@ class Settings(BaseSettings):
     SCW_TEM_API_KEY: SecretStr | None = None
     SCW_PROJECT_ID: str | None = None
 
-    # --- Pipeline IA UE (M2) ---
-    # « simulateur » : déterministe, sans réseau (refusé en production, DEC-039).
-    AI_PROVIDER: str = "simulateur"
-    AI_PROVIDER_BASE_URL: str | None = None
-    AI_API_KEY: SecretStr | None = None
+    # --- Pipeline IA (M2, DEC-039, DEC-044) ---
+    # Transcription (STT) et extraction (LLM) configurées séparément, contrôlées au démarrage
+    # du worker (`m2_ia/fournisseurs/registre.py`). Sans réglage : simulateur (refusé en
+    # production) ; `AI_PROVIDER=simulateur` le choisit pour les deux capacités.
+    AI_PROVIDER: str | None = None
+    AI_STT_PROVIDER: str | None = None  # simulateur | compatible_openai | whisper_cpp
     AI_STT_MODEL: str | None = None
+    AI_STT_BASE_URL: str | None = None
+    AI_STT_API_KEY: SecretStr | None = None
+    AI_STT_LOCALISATION: str | None = None  # local | ue | hors_ue (compatible_openai)
+    AI_LLM_PROVIDER: str | None = None  # simulateur | compatible_openai
     AI_LLM_MODEL: str | None = None
+    AI_LLM_BASE_URL: str | None = None
+    AI_LLM_API_KEY: SecretStr | None = None
+    AI_LLM_LOCALISATION: str | None = None
+    AI_LLM_SORTIE: str = "json_schema"  # json_schema | json_object | outil
+    # Par appel au fournisseur : durée maximale d'une tentative et nombre de tentatives.
+    AI_TIMEOUT_SECONDS: float = 60
+    AI_MAX_TENTATIVES: int = 3
 
     # --- Jobs & conformité RGPD (M8) ---
     RGPD_AUDIO_RETENTION_DAYS: int = 7

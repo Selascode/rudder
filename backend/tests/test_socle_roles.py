@@ -150,16 +150,63 @@ def test_compose_api_ne_recoit_que_app_et_auth() -> None:
         assert interdit not in contenu
 
 
+# Variables du worker IA (DEC-039, DEC-044) : app_user, S3 et fournisseurs d'IA, rien d'autre.
+_VARIABLES_WORKER = {
+    "APP_ENV",
+    "DATABASE_URL_APP",
+    "WORKER_POLL_INTERVAL_SECONDS",
+    "S3_ENDPOINT_URL",
+    "S3_REGION",
+    "S3_ACCESS_KEY",
+    "S3_SECRET_KEY",
+    "S3_BUCKET_NAME",
+    "AI_PROVIDER",
+    "AI_LLM_SORTIE",
+    "AI_TIMEOUT_SECONDS",
+    "AI_MAX_TENTATIVES",
+    *(
+        f"AI_{capacite}_{nom}"
+        for capacite in ("STT", "LLM")
+        for nom in ("PROVIDER", "MODEL", "BASE_URL", "API_KEY", "LOCALISATION")
+    ),
+}
+
+
+def _compose() -> dict[str, Any]:
+    compose: dict[str, Any] = yaml.safe_load(COMPOSE_FILE.read_text(encoding="utf-8"))
+    return compose
+
+
 def test_compose_worker_ne_recoit_que_app_user() -> None:
-    """Worker IA (m2, DEC-039) : app_user seul, ni auth_user ni rôle privilégié."""
-    compose = yaml.safe_load(COMPOSE_FILE.read_text(encoding="utf-8"))
-    service: dict[str, Any] = compose["services"]["worker"]
+    """Worker IA (m2, DEC-039) : app_user seul, ni auth_user ni rôle privilégié ; variables
+    des fournisseurs d'IA seulement en plus (DEC-044)."""
+    service: dict[str, Any] = _compose()["services"]["worker"]
     assert "env_file" not in service and "ports" not in service
     environnement: dict[str, Any] = service.get("environment", {})
-    assert {cle for cle in environnement if cle.startswith("DATABASE_URL")} == {"DATABASE_URL_APP"}
+    assert set(environnement) == _VARIABLES_WORKER
     contenu = " ".join(f"{cle}={valeur}" for cle, valeur in environnement.items())
     for interdit in ("auth_user", "backoffice_user", "rudder_owner", "JWT", "PEPPER"):
         assert interdit not in contenu
+    # Clés des fournisseurs : lues depuis .env (jamais écrites dans le compose).
+    for cle in ("AI_STT_API_KEY", "AI_LLM_API_KEY"):
+        assert environnement[cle] == f"${{{cle}:-}}"
+
+
+def test_compose_seul_le_worker_recoit_les_cles_ia() -> None:
+    for nom, service in _compose()["services"].items():
+        if nom != "worker":
+            assert not any(cle.startswith("AI_") for cle in service.get("environment", {})), nom
+
+
+def test_compose_ia_locale_optionnelle_et_fermee() -> None:
+    """Profil « ia-local » (DEC-044) : jamais lancé par défaut, aucun port publié, images figées."""
+    services = _compose()["services"]
+    for nom in ("ollama", "whisper"):
+        service: dict[str, Any] = services[nom]
+        assert service["profiles"] == ["ia-local"], nom
+        assert "ports" not in service and "env_file" not in service, nom
+        image: str = service["image"]
+        assert "@sha256:" in image or image.rsplit(":", 1)[-1][0].isdigit(), image
 
 
 def test_config_worker_sans_auth_user(monkeypatch: pytest.MonkeyPatch) -> None:

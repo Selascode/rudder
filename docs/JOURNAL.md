@@ -196,3 +196,12 @@
 - Vérifié : `PASSWORD_MIN_LENGTH = 10`, `openapi.json` (`minLength: 10` à l'inscription et à la réinitialisation), schéma Zod, jauge et sous-titre de E26 à 10 ; aucun « 12 caractères » dans le dépôt hors de la question ouverte, retirée d'AVANCEMENT. Aucun code modifié.
 - Reste : maquette Figma E02 à corriger (12 → 10), non modifiée ici.
 - Décision : DEC-043.
+
+## 2026-12-04 — feat/m2-fournisseurs (fournisseurs d'IA modulaires)
+- Arbitrages du porteur de projet : 3 adaptateurs (simulateur, compatible OpenAI, whisper.cpp), modèles locaux en profil compose `ia-local`, Scaleway Generative APIs par défaut en recette ; hors UE « non précisé » : refusé hors développement, point laissé ouvert.
+- Fait : `fournisseurs.py` devenu le paquet `fournisseurs/` (mêmes noms exportés ; worker, rapprochement m3 et brouillon m5 inchangés) ; registre et contrôle de configuration ; client httpx commun ; schéma de sortie sans prix calqué sur `LigneExtraite` ; catalogue transmis champ par champ ; worker arrêté (code 2) sur configuration invalide. Compose : variables IA au seul worker, services `ollama` et `whisper` (images figées, sans port).
+- Tests : 178 nouveaux (582 au total), sans aucun appel réseau (`httpx.MockTransport`) : contrat commun à tous les adaptateurs, pannes passagères bornées, refus non relancés, délai par tentative, réponses inexploitables, RG_02, journal sans contenu ni clé, 24 configurations refusées, bout en bout du worker. 31 régressions volontaires détectées sur 32 (JSON invalide changé en `{}` : rejeté ensuite à l'identique). Une régression a révélé que le contrôle des logs lisait la phase de nettoyage : corrigé.
+- Vérifié hors Docker : worker refusé avec message clair (code 2), démarrage annoncé sans secret. Pendant ce démarrage, une demande ECRIT de la base de développement a été réclamée puis abandonnée (hôte `ollama` injoignable, rien envoyé) : reprise automatique après le bail.
+- Image `rudder-api:local` reconstruite : dans le conteneur `worker`, configuration hors UE en production refusée (code 2, clé non affichée), httpx présent. Non fait : IA locale non essayée (Ollama et whisper.cpp non téléchargés, disque presque plein au moment des essais).
+- Ajouté à la demande du porteur de projet : prérequis avant toute vraie clé en recette (DPA du fournisseur vérifié, Whisper testé sur 10 vocaux de test sans données clients) ; règle CLAUDE.md : aucun démarrage du worker en local contre la base de développement, base jetable pour ces essais.
+- Décision : DEC-044.
