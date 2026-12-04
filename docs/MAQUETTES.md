@@ -73,9 +73,9 @@ Le tableau est trié par étape, puis par module. Les mentions *(V2)* désignent
 | E08 — Capture vocale | mobile | [30-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=30-2) | US-08, US-09, US-10 (état « En attente d'envoi ») | m2 | 4 |
 | E09 — Saisie de texte | mobile | [30-133](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=30-133) | US-08.1, US-09 | m2 | 4 |
 | D03 — Nouveau devis (dictée) | PC | [58-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=58-2) | US-08, US-09, US-10 | m2 | 4 |
-| B01 — Pilotes et abonnements *[ajouté]* | PC (back-office) | [88-3](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=88-3) | US-49 (statut ACTIF / SUSPENDU / CLOTURE), US-47 | m7 | 7b (API en 7a) |
-| B02 — Nouveau pilote (onboarding) *[ajouté]* | PC (back-office) | [89-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=89-2) | US-47 (création, pré-remplissage entreprise et catalogue) | m7 | 7b (API en 7a) |
-| B03 — Journal d’administration *[ajouté]* | PC (back-office) | [89-126](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=89-126) | US-47 (accès journalisé) | m7 | 7b (API en 7a) |
+| B01 — Pilotes et abonnements *[ajouté]* | PC (back-office) | [88-3](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=88-3) | US-49 (statut ACTIF / SUSPENDU / CLOTURE), US-47 | m7 | 7b, fait (API en 7a) |
+| B02 — Nouveau pilote (onboarding) *[ajouté]* | PC (back-office) | [89-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=89-2) | US-47 (création, pré-remplissage entreprise et catalogue) | m7 | 7b, fait (API en 7a) |
+| B03 — Journal d’administration *[ajouté]* | PC (back-office) | [89-126](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=89-126) | US-47 (accès journalisé) | m7 | 7b, fait (API en 7a) |
 | E06 — Gestion des accès | mobile | [19-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=19-2) | à rattacher | à rattacher | à rattacher |
 | E07 — Accueil et tableau de bord | mobile | [23-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=23-2) | à rattacher | à rattacher | à rattacher |
 | D02 — Accueil | PC | [57-97](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=57-97) | à rattacher | à rattacher | à rattacher |
@@ -87,6 +87,8 @@ Le tableau est trié par étape, puis par module. Les mentions *(V2)* désignent
 **Étapes du plan de tranches.** `docs/03_Architecture_et_Stack.md` ne place pas M7 (back-office) dans les tranches 0 à 4. Tranche 7 décidée par le porteur de projet (DEC-046) : 7a, API du back-office dans son conteneur ; 7b, écrans B01 à B03 (seconde entrée Vite). Éléments de B01 à B03 sans API en 7a (remplissage par SIRET, brouillon, notifications, « Contacter le pilote », clôture, paramètres) : « Bientôt » en 7b.
 
 **Première connexion d'un pilote (sans maquette).** Acceptation des CGU et de la politique de confidentialité (`/conditions`) : gabarit et case de E02 ; textes d'invitation sur E26 (`invitation=1`).
+
+**Back-office B01 à B03 (DEC-047).** Connexion de l'équipe sans maquette : gabarit de B02 (panneau sombre), email, mot de passe, code TOTP. B01 : bloc « Usage (30 j) » ajouté à la fiche, carte « Suspendre l'abonnement » pour un pilote actif, « Renvoyer l'invitation » pour un compte en attente ; la cloche n'affiche pas de pastille rouge (aucune notification en V1). B02 : logo « PNG ou JPG » (la maquette indique « PNG ou SVG », refusé par l'API, DEC-034) ; étape 3 = import d'un fichier de prestations. « Bientôt » : paramètres, notifications, contacter le pilote, clôturer et anonymiser, SIRET vérifié et remplissage automatique, brouillon, catalogue type par métier, recherche du journal.
 
 ## Écarts de l'implémentation, étape 2 (M3 et M4)
 

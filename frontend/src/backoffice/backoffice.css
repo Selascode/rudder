@@ -1,0 +1,6 @@
+/*
+ * Back-office (DEC-047) : mêmes tokens que l'application artisan. La racine Vite est
+ * `backoffice/` : `@source` fait analyser les classes de `src/` (écrans et composants ui).
+ */
+@import '../index.css';
+@source '../';

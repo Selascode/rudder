@@ -14,7 +14,7 @@ describe('registre « Bientôt » (DEC-026)', () => {
     for (const id of ids) {
       const { libelle, ecran, activation } = BIENTOT[id]
       expect(libelle.trim(), id).not.toBe('')
-      expect(ecran, id).toMatch(/^[ED][0-9]{2}/) // écran mobile (E) ou PC (D) de la maquette
+      expect(ecran, id).toMatch(/^[EDB][0-9]{2}/) // écran mobile (E), PC (D) ou back-office (B) de la maquette
       expect(activation.trim(), id).not.toBe('')
     }
   })

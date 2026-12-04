@@ -9,7 +9,7 @@
 export interface EntreeBientot {
   /** Nom de la fonctionnalité, lu par les lecteurs d'écran avec « Bientôt disponible ». */
   libelle: string
-  /** Écran de la maquette Figma (docs/MAQUETTES.md). */
+  /** Écran de la maquette Figma (docs/MAQUETTES.md) : E mobile, D PC, B back-office. */
   ecran: string
   /** US ou version qui l'activera. */
   activation: string
@@ -44,6 +44,15 @@ export const BIENTOT = {
   'e15.copie-signee': { libelle: 'Envoyer la copie signée', ecran: 'E15', activation: 'US-38 (V2, signature électronique)' },
   'e15bis.motif': { libelle: 'Motif indiqué par le client', ecran: 'E15 bis', activation: 'US-32 (M6, réponse depuis le lien public)' },
   'd06.indicateurs': { libelle: 'Devis en cours et taux d’acceptation', ecran: 'D06', activation: 'Non planifié (aucune US)' },
+  // M7 — back-office de l'équipe (application séparée, DEC-047)
+  'b01.parametres': { libelle: 'Paramètres du back-office', ecran: 'B01 et B03', activation: 'Non planifié (aucune US)' },
+  'b01.notifications': { libelle: 'Notifications', ecran: 'B01 et B03', activation: 'Non planifié (aucune US)' },
+  'b01.contacter': { libelle: 'Contacter le pilote', ecran: 'B01', activation: 'Non planifié (aucune US)' },
+  'b01.cloturer': { libelle: 'Clôturer et anonymiser', ecran: 'B01', activation: 'US-46 (clôture et anonymisation RGPD)' },
+  'b02.sirene': { libelle: 'Remplissage et vérification depuis le SIRET', ecran: 'B02', activation: 'Hors V1 (API Sirene de l’Insee, service externe)' },
+  'b02.brouillon': { libelle: 'Enregistrer le brouillon', ecran: 'B02', activation: 'Non planifié (aucune US)' },
+  'b02.catalogue-type': { libelle: 'Catalogue type par métier', ecran: 'B02', activation: 'US-26' },
+  'b03.recherche': { libelle: 'Recherche dans le journal', ecran: 'B03', activation: 'Non planifié (aucune US)' },
 } as const satisfies Record<string, EntreeBientot>
 
 export type IdBientot = keyof typeof BIENTOT

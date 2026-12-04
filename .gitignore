@@ -25,6 +25,7 @@ build/
 # --- Frontend (React / Vite / Node) ---
 node_modules/
 frontend/dist/
+frontend/dist-backoffice/
 frontend/dev-dist/
 frontend/.vite/
 *.local
