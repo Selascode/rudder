@@ -127,3 +127,26 @@ async def modifier_chantier(
         f"RETURNING {_COLONNES_CHANTIER}"
     )
     return (await s.execute(sql, {**champs, "_id": chantier_id})).mappings().first()
+
+
+# ---------------------------------------------------------------------------
+# Notes internes d'un devis (`piece_jointe_note`, type NOTE : jamais imprimées)
+# ---------------------------------------------------------------------------
+
+
+async def ajouter_note_devis(s: AsyncSession, devis_id: UUID, texte: str) -> None:
+    await s.execute(
+        text(
+            "INSERT INTO piece_jointe_note (entreprise_id, devis_id, type_element, texte_note) "
+            "VALUES (app_entreprise_id(), :devis, 'NOTE', :texte)"
+        ),
+        {"devis": devis_id, "texte": texte},
+    )
+
+
+async def notes_devis(s: AsyncSession, devis_id: UUID) -> list[RowMapping]:
+    sql = text(
+        "SELECT id, texte_note, created_at FROM piece_jointe_note "
+        "WHERE devis_id = :devis AND type_element = 'NOTE' ORDER BY created_at, id"
+    )
+    return list((await s.execute(sql, {"devis": devis_id})).mappings().all())

@@ -236,18 +236,19 @@ describe('Suivi de la dictée (US-09)', () => {
     expect(screen.getByText('3 prises électriques')).toBeInTheDocument()
   })
 
-  it('prête : « Relire le devis » ouvre le brouillon', async () => {
+  it('prête : « Vérifier le devis » ouvre la révision guidée à l’étape 1 (DEC-051)', async () => {
     GET.mockImplementation(getParChemin({ '/demandes/{demande_id}': detail('PRET', { devis_id: 'devis-9' }) }) as never)
     const { routeur } = rendreApplication('/devis/dictees/dem-1', connecte)
-    await userEvent.click(await screen.findByRole('button', { name: 'Relire le devis' }))
-    expect(routeur.state.location.pathname).toBe('/devis/devis-9')
+    expect(await screen.findByRole('link', { name: 'Voir tout le devis' })).toHaveAttribute('href', '/devis/devis-9')
+    await userEvent.click(screen.getByRole('button', { name: 'Vérifier le devis' }))
+    expect(routeur.state.location.pathname).toBe('/devis/devis-9/revision/1')
   })
 
   it('prête mais brouillon supprimé : le dit, sans bouton', async () => {
     GET.mockImplementation(getParChemin({ '/demandes/{demande_id}': detail('PRET') }) as never)
     rendreApplication('/devis/dictees/dem-1', connecte)
     expect(await screen.findByText('Le brouillon issu de cette dictée a été supprimé.')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Relire le devis' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Vérifier le devis' })).not.toBeInTheDocument()
   })
 
   it('en erreur : message, « Réessayer » relance le traitement, création manuelle proposée', async () => {

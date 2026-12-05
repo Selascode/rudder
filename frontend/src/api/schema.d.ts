@@ -1206,6 +1206,8 @@ export interface components {
             mention_dechets: string | null;
             /** Mode Creation */
             mode_creation: string;
+            /** Notes */
+            notes: components["schemas"]["NoteOut"][];
             /** Numero */
             numero: string | null;
             /** Numero Dossier */
@@ -1590,7 +1592,8 @@ export interface components {
         /**
          * LigneUpdate
          * @description Mise à jour partielle. `prix_unitaire_ht: null` repasse la ligne « À renseigner » ;
-         *     `remise: null` retire la remise.
+         *     `remise: null` retire la remise. `verifiee: true` : l'artisan a vérifié la ligne dans la
+         *     révision guidée (E10 bis, DEC-051), le signalement de l'IA est retiré ; jamais remis.
          */
         LigneUpdate: {
             /** Designation */
@@ -1606,6 +1609,8 @@ export interface components {
             type_ligne?: ("MAIN_OEUVRE" | "FOURNITURE" | "FORFAIT") | null;
             /** Unite */
             unite?: ("HEURE" | "JOUR" | "UNITE" | "FORFAIT" | "LOT" | "M" | "ML" | "M2" | "M3" | "KG") | null;
+            /** Verifiee */
+            verifiee?: true | null;
         };
         /** LoginRequest */
         LoginRequest: {
@@ -1626,6 +1631,24 @@ export interface components {
         MessageResponse: {
             /** Message */
             message: string;
+        };
+        /**
+         * NoteOut
+         * @description Note interne (remarques de la dictée, DEC-050) : jamais imprimée sur le devis.
+         */
+        NoteOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Texte */
+            texte: string;
         };
         /** PrestationCreate */
         PrestationCreate: {

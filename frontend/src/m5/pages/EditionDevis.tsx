@@ -14,6 +14,7 @@ import { cx } from '../../ui/classes'
 import { Icone } from '../../ui/Icone'
 import { type Devis, dateCourte, estModifiable, type Ligne, libelleRemise, libelleTaux, quantiteAffichee } from '../devis'
 import { type ActionDevis, useActionDevis, useSupprimerDevis } from '../requetes'
+import { revisionAReprendre, urlRevision } from '../revision'
 import { ActionSuite, BadgeStatut, Confirmation, EnTeteDevis, type EntreeMenu, GabaritDevis, MenuActions, Totaux } from './commun'
 import { CarteConditions } from './ConditionsDevis'
 
@@ -103,6 +104,22 @@ function CarteClient({ devis, modifiable }: { devis: Devis; modifiable: boolean 
   )
 }
 
+/** Remarques de la dictée (DEC-050) : note interne, jamais imprimée sur le devis. */
+function CarteRemarques({ devis }: { devis: Devis }) {
+  if (devis.notes.length === 0) return null
+  return (
+    <Carte titre="Remarques">
+      {devis.notes.map((n) => (
+        <p key={n.id} className="flex gap-2 text-corps">
+          <Icone nom="bulle" className="mt-0.5 size-4 shrink-0 text-accent" />
+          <span className="min-w-0 break-words">{n.texte}</span>
+        </p>
+      ))}
+      <p className="text-meta text-secondary">Note interne, n’apparaît pas sur le devis envoyé au client.</p>
+    </Carte>
+  )
+}
+
 /** Versions du dossier (RG_05) : chacune reste consultable, la plus récente est signalée. */
 function Versions({ devis }: { devis: Devis }) {
   if (devis.versions.length < 2) return null
@@ -161,6 +178,16 @@ function Contenu({ devis }: { devis: Devis }) {
       <EnTeteDevis devis={devis} retour="/devis" action={<MenuActions entrees={menu} />} />
       <main className="flex flex-col gap-4 px-6 pt-5 pb-36">
         {etat.avertissement && <Alerte ton="alerte">{etat.avertissement}</Alerte>}
+        {revisionAReprendre(devis) && (
+          <Link to={urlRevision(devis.id)} className="flex min-h-16 items-center gap-3 rounded-cta border-[1.5px] border-primary bg-primary-soft px-4 py-3">
+            <Icone nom="liste" className="size-5 shrink-0 text-accent" />
+            <span className="flex-1">
+              <span className="block text-corps font-bold">Reprendre la révision guidée</span>
+              <span className="block text-meta text-secondary">{devis.client_id ? 'Des lignes signalées par l’IA restent à vérifier' : 'Client à confirmer, puis chaque ligne'}</span>
+            </span>
+            <Icone nom="chevron" className="size-5 shrink-0 text-label" />
+          </Link>
+        )}
         {etat.valide && devis.numero && <Alerte ton="succes">Devis validé : n° {devis.numero}. Il ne se modifie plus (RG_05).</Alerte>}
         {!modifiable && !etat.valide && (
           <Alerte ton="info">
@@ -198,6 +225,7 @@ function Contenu({ devis }: { devis: Devis }) {
         {erreur && <Alerte ton="erreur">{messageErreur(erreur.erreur)}</Alerte>}
 
         <CarteClient devis={devis} modifiable={modifiable} />
+        <CarteRemarques devis={devis} />
 
         <div className="flex items-baseline justify-between">
           <h2 className="text-[19px] font-extrabold">Lignes de prestations</h2>

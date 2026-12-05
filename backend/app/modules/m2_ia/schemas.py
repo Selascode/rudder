@@ -113,6 +113,7 @@ def _type_client_ou_rien(valeur: object) -> str | None:
 TypeClientCite = Literal["PARTICULIER", "PRO"]
 ClientCite = Annotated[str | None, _cite_ou_rien(255)]
 AdresseCitee = Annotated[str | None, _cite_ou_rien(500)]
+Remarques = Annotated[str | None, _cite_ou_rien(1000)]
 
 
 class Extraction(BaseModel):
@@ -126,4 +127,6 @@ class Extraction(BaseModel):
     client: ClientCite = None
     type_client: Annotated[TypeClientCite | None, BeforeValidator(_type_client_ou_rien)] = None
     adresse_chantier: AdresseCitee = None
+    # Accès, contraintes, délais… : note interne du devis, jamais imprimée (DEC-050).
+    remarques: Remarques = None
     lignes: Annotated[list[LigneExtraite], Field(max_length=200)]

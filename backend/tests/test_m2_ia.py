@@ -359,6 +359,45 @@ async def test_aucun_prix_venu_de_l_ia(
     assert Decimal(devis["total_ht"]) == Decimal("400.00")
 
 
+async def test_ligne_verifiee_retire_le_signalement_de_l_ia(
+    client: AsyncClient, outbox: OutboxEmailSender, registre: RegistreComptes
+) -> None:
+    """Révision guidée (E10 bis, DEC-051) : `verifiee: true` retire le signalement de l'IA,
+    seulement par l'artisan de l'entreprise ; une autre modification ne le retire pas."""
+    a = await _compte_ia(client, outbox, registre)
+    b = await _compte_ia(client, outbox, registre)
+    extracteur = ExtracteurFixe(
+        {"objet": "Cour", "lignes": [
+            {"designation": "Évacuation gravats", "reference_catalogue": None, "quantite": "1",
+             "unite": "FORFAIT", "type_ligne": "FORFAIT", "faible_confiance": True}]}
+    )  # fmt: skip
+    demande = (await _ecrit(client, a, "dicté")).json()
+    await _traiter(a, Fournisseurs(SimulateurTranscription(), extracteur))
+    devis_id = (await _demande(client, a, demande["id"]))["devis_id"]
+    url = f"/devis/{devis_id}"
+    ligne = (await _ok(await client.get(url, headers=a.auth)))["lignes"][0]
+    adresse = f"{url}/lignes/{ligne['id']}"
+    assert ligne["faible_confiance_ia"] is True
+
+    # Corriger la quantité ne vaut pas vérification.
+    apres = await _ok(await client.patch(adresse, json={"quantite": "2"}, headers=a.auth))
+    assert apres["lignes"][0]["faible_confiance_ia"] is True
+    # Le signalement ne se remet jamais, ni par null.
+    for invalide in (False, None, "oui"):
+        r = await client.patch(adresse, json={"verifiee": invalide}, headers=a.auth)
+        assert r.status_code == 422, invalide
+    # Autre entreprise : ligne introuvable (RLS), signalement intact.
+    r = await client.patch(adresse, json={"verifiee": True}, headers=b.auth)
+    assert r.status_code == 404
+    assert (await _ok(await client.get(url, headers=a.auth)))["lignes"][0]["faible_confiance_ia"]
+
+    apres = await _ok(
+        await client.patch(adresse, json={"verifiee": True, "quantite": "3"}, headers=a.auth)
+    )
+    assert apres["lignes"][0]["faible_confiance_ia"] is False
+    assert Decimal(apres["lignes"][0]["quantite"]) == Decimal("3")
+
+
 async def test_designation_identique_au_catalogue_sans_reference(
     client: AsyncClient, compte: Compte
 ) -> None:
@@ -482,6 +521,24 @@ async def test_elements_cites_gardes_sur_la_demande_sans_creer_de_client(
             None,
         )
         assert devis["client_id"] is None
+
+
+async def test_remarques_dictees_en_note_interne_du_devis(
+    client: AsyncClient, compte: Compte
+) -> None:
+    """DEC-050 : accès, contraintes, délais… deviennent une note interne du devis, jamais
+    imprimée ; rien n'est créé sans remarque."""
+    _, devis = await _dictee_traitee(
+        client,
+        compte,
+        _reponse_citant(None, remarques="  Accès par la cour,\n prévoir une bâche.  "),
+    )
+    [note] = devis["notes"]
+    assert note["texte"] == "Accès par la cour, prévoir une bâche."
+    _, devis = await _dictee_traitee(client, compte, _reponse_citant(None, remarques="  "))
+    assert devis["notes"] == []
+    _, devis = await _dictee_traitee(client, compte, _reponse_citant(None, remarques="x" * 1001))
+    assert devis["notes"] == []  # trop long : ignoré, la dictée aboutit quand même
 
 
 async def test_client_d_une_autre_entreprise_jamais_rattache(

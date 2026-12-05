@@ -80,6 +80,7 @@ _LIGNE_MODIFIABLES = frozenset(
         "taux_tva",
         "remise_ligne_type",
         "remise_ligne_valeur",
+        "faible_confiance_ia",  # seulement retiré (révision guidée, DEC-051)
     }
 )
 

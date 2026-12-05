@@ -1133,6 +1133,13 @@
             "title": "Mode Creation",
             "type": "string"
           },
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/NoteOut"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
           "numero": {
             "anyOf": [
               {
@@ -1310,6 +1317,7 @@
           "totaux_tva",
           "versions",
           "blocages_validation",
+          "notes",
           "snapshot_legal"
         ],
         "title": "DevisDetail",
@@ -2691,7 +2699,7 @@
       },
       "LigneUpdate": {
         "additionalProperties": false,
-        "description": "Mise à jour partielle. `prix_unitaire_ht: null` repasse la ligne « À renseigner » ;\n`remise: null` retire la remise.",
+        "description": "Mise à jour partielle. `prix_unitaire_ht: null` repasse la ligne « À renseigner » ;\n`remise: null` retire la remise. `verifiee: true` : l'artisan a vérifié la ligne dans la\nrévision guidée (E10 bis, DEC-051), le signalement de l'IA est retiré ; jamais remis.",
         "properties": {
           "designation": {
             "anyOf": [
@@ -2827,6 +2835,18 @@
               }
             ],
             "title": "Unite"
+          },
+          "verifiee": {
+            "anyOf": [
+              {
+                "const": true,
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verifiee"
           }
         },
         "title": "LigneUpdate",
@@ -2882,6 +2902,32 @@
           "message"
         ],
         "title": "MessageResponse",
+        "type": "object"
+      },
+      "NoteOut": {
+        "description": "Note interne (remarques de la dictée, DEC-050) : jamais imprimée sur le devis.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "texte": {
+            "title": "Texte",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "texte",
+          "created_at"
+        ],
+        "title": "NoteOut",
         "type": "object"
       },
       "PrestationCreate": {

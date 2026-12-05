@@ -468,7 +468,7 @@ def test_vocabulaire_de_transcription_sans_doublon_et_borne() -> None:
 
 
 def test_schema_et_consigne_demandent_client_et_adresse() -> None:
-    for champ in ("client", "type_client", "adresse_chantier"):
+    for champ in ("client", "type_client", "adresse_chantier", "remarques"):
         assert champ in SCHEMA_EXTRACTION["required"] and f'"{champ}"' in PROMPT_EXTRACTION
     assert "N'invente jamais de nom" in PROMPT_EXTRACTION
     assert "faible_confiance" in PROMPT_EXTRACTION and "déformés" in PROMPT_EXTRACTION

@@ -25,6 +25,7 @@ import { FicheClient } from './m4/pages/FicheClient'
 import { ModifierClient, NouveauClient } from './m4/pages/FormulaireClient'
 import { ChoixPrestations } from './m5/pages/ChoixPrestations'
 import { ClientDevis } from './m5/pages/ClientDevis'
+import { Revision } from './m5/pages/Revision'
 import { ConditionsDevis } from './m5/pages/ConditionsDevis'
 import { EditionDevis } from './m5/pages/EditionDevis'
 import { LigneDevis } from './m5/pages/LigneDevis'
@@ -68,6 +69,8 @@ const ecransProteges: Array<{ path: string; element: ReactNode; horsLigne?: bool
   { path: 'devis/dictees/:id', element: <SuiviDictee /> },
   { path: 'devis/:id', element: <EditionDevis /> },
   { path: 'devis/:id/client', element: <ClientDevis /> },
+  { path: 'devis/:id/revision', element: <Revision /> },
+  { path: 'devis/:id/revision/:etape', element: <Revision /> },
   { path: 'devis/:id/catalogue', element: <ChoixPrestations /> },
   { path: 'devis/:id/lignes/nouvelle', element: <LigneDevis /> },
   { path: 'devis/:id/lignes/:ligneId', element: <LigneDevis /> },

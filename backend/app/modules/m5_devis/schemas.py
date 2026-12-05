@@ -127,7 +127,8 @@ class LigneCreate(BaseModel):
 
 class LigneUpdate(BaseModel):
     """Mise à jour partielle. `prix_unitaire_ht: null` repasse la ligne « À renseigner » ;
-    `remise: null` retire la remise."""
+    `remise: null` retire la remise. `verifiee: true` : l'artisan a vérifié la ligne dans la
+    révision guidée (E10 bis, DEC-051), le signalement de l'IA est retiré ; jamais remis."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -138,9 +139,10 @@ class LigneUpdate(BaseModel):
     prix_unitaire_ht: PrixHT | None = None
     taux_tva: TauxTva | None = None
     remise: RemiseIn | None = None
+    verifiee: Literal[True] | None = None
 
     _champs_non_nuls = field_validator(
-        "designation", "type_ligne", "unite", "quantite", "taux_tva"
+        "designation", "type_ligne", "unite", "quantite", "taux_tva", "verifiee"
     )(_non_nul)
 
 
@@ -254,6 +256,14 @@ class VersionOut(BaseModel):
     archive_le: datetime | None
 
 
+class NoteOut(BaseModel):
+    """Note interne (remarques de la dictée, DEC-050) : jamais imprimée sur le devis."""
+
+    id: UUID
+    texte: str
+    created_at: datetime
+
+
 class DevisDetail(DevisResume):
     # Dictée d'origine (m2, GET /demandes/{id}) : client et adresse cités (DEC-049). None :
     # devis manuel, ou version suivante d'un devis dicté.
@@ -278,4 +288,5 @@ class DevisDetail(DevisResume):
     ]  # toutes les versions du dossier, de la plus ancienne à la plus récente
     # Raisons qui empêchent la validation (vide : validable). Toujours vide après validation.
     blocages_validation: list[str]
+    notes: list[NoteOut]
     snapshot_legal: dict[str, Any] | None  # figé à la validation (mentions RG_07)

@@ -32,6 +32,7 @@ from app.modules.m5_devis.schemas import (
     LigneCreate,
     LigneOut,
     LigneUpdate,
+    NoteOut,
     RemiseIn,
     RemiseOut,
     Statut,
@@ -172,6 +173,10 @@ async def _detail(s: AsyncSession, devis: RowMapping) -> DevisDetail:
                 VersionOut.model_validate(v) for v in await repo.versions(s, devis["dossier_id"])
             ],
             "blocages_validation": await _blocages(s, devis, lignes),
+            "notes": [
+                NoteOut(id=n.id, texte=n.texte, created_at=n.created_at)
+                for n in await m4.notes_du_devis(s, devis["id"])
+            ],
         }
     )
 
@@ -331,7 +336,9 @@ async def modifier_ligne(
     s: AsyncSession, devis_id: UUID, ligne_id: UUID, data: LigneUpdate
 ) -> DevisDetail:
     await _modifiable(s, devis_id)
-    demandes = data.model_dump(exclude_unset=True, exclude={"remise", "taux_tva"})
+    demandes = data.model_dump(exclude_unset=True, exclude={"remise", "taux_tva", "verifiee"})
+    if data.verifiee:  # E10 bis : l'artisan a vérifié la ligne signalée par l'IA (DEC-051)
+        demandes["faible_confiance_ia"] = False
     if "prix_unitaire_ht" in demandes:  # US-17 : saisir le prix, ou le retirer (RG_02)
         demandes["prix_a_renseigner"] = demandes["prix_unitaire_ht"] is None
     if "remise" in data.model_fields_set:

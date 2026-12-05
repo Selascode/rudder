@@ -245,3 +245,12 @@
 - Tests : 674 pytest, 341 Vitest, 3 essais réels passent (2 min 40). Régressions volontaires détectées : nom ambigu rattaché, civilité comptée, éléments cités écrits après la purge, amorce non transmise, fiche non préremplie, recherche non amorcée.
 - Incident : `ruff format` sur `alembic/` avait reformaté 0010 (déjà fusionnée), restaurée telle quelle ; seule 0011 est formatée.
 - Décision : DEC-049.
+
+## 2026-12-05 — feat/parcours-telephone (remarques, antisèche, téléphone, révision guidée)
+- Demande du porteur de projet : accueil complet, IA éprouvée sur des dictées d'artisans, antisèche pendant le vocal, essai ce soir sur téléphone jusqu'au PDF. Arbitrages : remarques = note interne jamais imprimée ; téléphone en HTTPS sur le Wi-Fi local ; ordre : téléphone et antisèche d'abord, corpus et accueil ensuite.
+- Fait (DEC-050) : champ `remarques` de l'IA écrit en note du devis par le contrat m4 ; carte « Remarques » de E10 ; antisèche E08 ; `npm run telephone` (HTTPS, port 5174) et script de certificat ; modèle Ollama gardé en mémoire ; catalogue de démonstration.
+- Répétition sur une pile jetable (projet compose `rudderclean`, ports 55432/58000…, jamais la base de développement) avec une voix de synthèse et un micro simulé dans Chromium : dictée « salle de bain » → 6 lignes sur 6 au prix du catalogue, client et adresse cités, note interne → fiche client préremplie → devis D-2026-001 validé → PDF conforme, sans la note. Oubli de la pile : bucket MinIO absent (service `minio-init` non lancé), corrigé.
+- Puis demande du porteur de projet : valider page par page au lieu de tout sur E10 → révision guidée E10 bis d'après la maquette (DEC-051), pour les devis dictés, reprise à la première ligne signalée. Deuxième dictée de répétition : « le raccordement de la hotte » (hors catalogue) omis par l'IA, à traiter avec le corpus.
+- Tests : 676 pytest, 351 Vitest. Régressions volontaires détectées (9) : vérification sans effet, signalement remis par `false` ou `null`, ligne jamais marquée vérifiée, ligne sûre marquée vérifiée, reprise qui ignore les signalements, client validé sans choix, révision d'un devis validé, bandeau sur un devis manuel.
+- Machine : disque interne à 90 % ; 4 modèles Ollama inutilisés par Rudder copiés (empreintes vérifiées) sur le disque externe puis retirés, caches Docker, pip et npm vidés : 65 %. `qwen2.5:7b` reste sur le disque interne.
+- Décisions : DEC-050, DEC-051.

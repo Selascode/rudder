@@ -10,6 +10,7 @@ import { EnTeteEcran } from '../../ui/EnTeteEcran'
 import { Icone } from '../../ui/Icone'
 import { LigneInfo } from '../../ui/LigneInfo'
 import { ZoneTexte } from '../../ui/ZoneTexte'
+import { Antiseche } from '../Antiseche'
 import { EtapesTraitement, etapesDe } from '../composants'
 import { type Enregistrement, minutage, useEnregistreur } from '../enregistreur'
 import { ajouterCapture, type Capture as CaptureLocale, demandeEnvoyee, remettreEnAttente, supprimerCapture, synchroniser, useCaptures } from '../file'
@@ -149,7 +150,7 @@ function PanneauVocal({ onTerminer, onEcrit }: { onTerminer: (e: Enregistrement)
       {enr.etat === 'repos' || enr.etat === 'demarrage' ? (
         <div className="text-center">
           <p className="text-section font-bold">{enr.etat === 'demarrage' ? 'Ouverture du micro…' : 'Appuyez pour parler'}</p>
-          <p className="text-corps font-medium text-secondary">Décrivez le chantier, les quantités et les matériaux</p>
+          <p className="text-corps font-medium text-secondary">Client, travaux, quantités et remarques</p>
         </div>
       ) : (
         <>
@@ -170,6 +171,7 @@ function PanneauVocal({ onTerminer, onEcrit }: { onTerminer: (e: Enregistrement)
               ))}
             </div>
           )}
+          <Antiseche etat={enr.etat} />
           <div className="grid w-full grid-cols-3 gap-2">
             <ActionCapture icone={enr.etat === 'pause' ? 'micro' : 'pause'} libelle={enr.etat === 'pause' ? 'Reprendre' : 'Pause'} onClick={enr.basculerPause} disabled={!actif} />
             <ActionCapture icone="lecture" libelle={lecture.enLecture ? 'Arrêter' : 'Réécouter'} onClick={lecture.basculer} disabled={enr.etat !== 'termine'} />

@@ -38,6 +38,7 @@ export const BIENTOT = {
   'e10bis1a.photos': { libelle: 'Photos du chantier', ecran: 'E10 bis 1a', activation: 'US-35' },
   // M5 — devis
   'e10.oublis': { libelle: 'Oublis possibles', ecran: 'E10', activation: 'US-21 (V2, suggestions de l’IA)' },
+  'e10bis.oublis': { libelle: 'Suggestions de lignes souvent oubliées', ecran: 'E10 bis 6 (révision guidée)', activation: 'US-21 (V2, suggestions de l’IA)' },
   'e10bis.extrait-audio': { libelle: 'Extrait audio de la dictée', ecran: 'E10 bis 1 et 2', activation: 'US-13 (audio et transcription à côté des champs extraits)' },
   'e11.acompte': { libelle: 'Acompte demandé', ecran: 'E11', activation: 'US-38 (V2, facture d’acompte)' },
   'e15.acompte': { libelle: 'Acompte exigible', ecran: 'E15', activation: 'US-38 (V2, facture d’acompte)' },

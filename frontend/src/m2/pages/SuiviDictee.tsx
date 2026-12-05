@@ -6,6 +6,7 @@ import { Carte } from '../../ui/Carte'
 import { EnTeteEcran } from '../../ui/EnTeteEcran'
 import { Chargement, EchecChargement } from '../../ui/Etats'
 import { Icone } from '../../ui/Icone'
+import { ETAPE_CLIENT, urlRevision } from '../../m5/revision'
 import { EtapesTraitement, etapesDe } from '../composants'
 import { type DemandeDetail, useDemande, useReessayer } from '../requetes'
 
@@ -20,12 +21,16 @@ function Resultat({ demande }: { demande: DemandeDetail }) {
   const reessayer = useReessayer(demande.id)
 
   if (demande.statut === 'PRET') {
-    return demande.devis_id ? (
+    const devisId = demande.devis_id
+    return devisId ? (
       <div className="flex flex-col gap-3">
-        <Alerte ton="succes">Votre devis est prêt : relisez-le, complétez les prix « À renseigner » puis validez-le.</Alerte>
-        <Bouton pleineLargeur onClick={() => navigate(`/devis/${demande.devis_id}`)}>
-          Relire le devis
+        <Alerte ton="succes">Votre devis est prêt : vérifiez-le étape par étape (client, chantier, puis chaque ligne), puis validez-le.</Alerte>
+        <Bouton pleineLargeur onClick={() => navigate(urlRevision(devisId, ETAPE_CLIENT))}>
+          Vérifier le devis
         </Bouton>
+        <Link to={`/devis/${devisId}`} className="flex h-12 items-center justify-center text-corps font-bold text-accent">
+          Voir tout le devis
+        </Link>
       </div>
     ) : (
       <Alerte>Le brouillon issu de cette dictée a été supprimé.</Alerte>

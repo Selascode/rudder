@@ -1,0 +1,43 @@
+designation;type_ligne;unite;prix_unitaire_ht
+Pose de carrelage sol;Main-d'œuvre;m²;45,00
+Pose de faïence murale;Main-d'œuvre;m²;48,00
+Carrelage grès cérame 60x60;Fournitures;m²;32,00
+Faïence murale blanche 30x60;Fournitures;m²;24,00
+Ragréage du sol;Main-d'œuvre;m²;18,00
+Pose de plinthes;Main-d'œuvre;ml;12,00
+Dépose de carrelage existant;Main-d'œuvre;m²;22,00
+Pose de parquet flottant;Main-d'œuvre;m²;28,00
+Parquet flottant chêne;Fournitures;m²;39,00
+Peinture murale deux couches;Main-d'œuvre;m²;24,00
+Peinture plafond;Main-d'œuvre;m²;27,00
+Lessivage des murs;Main-d'œuvre;m²;6,00
+Enduit de rebouchage et ponçage;Main-d'œuvre;m²;9,00
+Pose de papier peint;Main-d'œuvre;m²;19,00
+Pose de cloison placo BA13;Main-d'œuvre;m²;42,00
+Isolation laine de verre combles;Main-d'œuvre;m²;29,00
+Faux plafond placo;Main-d'œuvre;m²;48,00
+Pose de prise électrique;Main-d'œuvre;u;55,00
+Pose d'interrupteur;Main-d'œuvre;u;48,00
+Point lumineux;Main-d'œuvre;u;75,00
+Tableau électrique;Fournitures;u;420,00
+Mise en conformité électrique;Forfait;forfait;1 450,00
+Pose de spot LED encastré;Main-d'œuvre;u;45,00
+Pose de radiateur électrique;Main-d'œuvre;u;160,00
+Remplacement de chauffe-eau;Forfait;forfait;980,00
+Pose de WC suspendu;Main-d'œuvre;u;390,00
+Pose de lavabo;Main-d'œuvre;u;180,00
+Pose de receveur de douche;Main-d'œuvre;u;290,00
+Paroi de douche;Fournitures;u;350,00
+Pose de mitigeur;Main-d'œuvre;u;85,00
+Recherche de fuite;Forfait;forfait;190,00
+Débouchage canalisation;Forfait;forfait;150,00
+Pose de porte intérieure;Main-d'œuvre;u;210,00
+Pose de fenêtre PVC;Main-d'œuvre;u;320,00
+Pose de volet roulant;Main-d'œuvre;u;260,00
+Démolition de cloison;Main-d'œuvre;m²;35,00
+Coulage de dalle béton;Main-d'œuvre;m²;65,00
+Évacuation des gravats;Forfait;forfait;180,00
+Protection et bâchage du chantier;Forfait;forfait;90,00
+Nettoyage de fin de chantier;Forfait;forfait;150,00
+Déplacement;Forfait;forfait;45,00
+Main-d'œuvre;Main-d'œuvre;h;48,00
