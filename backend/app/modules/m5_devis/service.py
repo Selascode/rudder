@@ -24,9 +24,11 @@ from app.modules.m4_clients import contrat as m4
 from app.modules.m5_devis import repository as repo
 from app.modules.m5_devis.calcul import CalculImpossible, LigneACalculer, Remise, calculer
 from app.modules.m5_devis.schemas import (
+    CompteursDevis,
     DevisCreate,
     DevisDetail,
     DevisResume,
+    DevisSansPrix,
     DevisUpdate,
     DupliquerIn,
     LigneCreate,
@@ -216,6 +218,17 @@ async def lister(
         decalage=decalage,
     )
     return [DevisResume.model_validate(lg) for lg in lignes]
+
+
+async def compteurs(s: AsyncSession) -> CompteursDevis:
+    totaux = await repo.compteurs(s)
+    dernier = await repo.dernier_devis_sans_prix(s) if totaux["prix_a_renseigner"] else None
+    return CompteursDevis(
+        a_valider=totaux["a_valider"],
+        prix_a_renseigner=totaux["prix_a_renseigner"],
+        devis_prix_a_renseigner=totaux["devis_prix_a_renseigner"],
+        dernier_sans_prix=DevisSansPrix.model_validate(dernier) if dernier else None,
+    )
 
 
 async def lire(s: AsyncSession, devis_id: UUID) -> DevisDetail:

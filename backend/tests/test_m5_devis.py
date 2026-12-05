@@ -816,6 +816,59 @@ async def test_isolation_base_entre_deux_entreprises(
     assert (await _ok(await client.get(f"/devis/{brouillon['id']}", headers=a.auth)))["lignes"]
 
 
+async def test_compteurs_de_l_accueil(
+    client: AsyncClient, outbox: OutboxEmailSender, registre: RegistreComptes
+) -> None:
+    """Accueil E07 : devis à valider et prix à renseigner, devis en préparation seulement."""
+    a = await _compte_pret(client, outbox, registre)
+    b = await _compte_pret(client, outbox, registre)
+    vide = {
+        "a_valider": 0,
+        "prix_a_renseigner": 0,
+        "devis_prix_a_renseigner": 0,
+        "dernier_sans_prix": None,
+    }
+    assert await _ok(await client.get("/devis/compteurs", headers=a.auth)) == vide
+
+    cli = await _client(client, a)
+    # Brouillon : deux prix à renseigner, pas « à valider ».
+    await _devis(client, a, lignes=[LIBRE, LIBRE])
+    # À valider, tout chiffré.
+    chiffre = await _devis(client, a, lignes=[{**LIBRE, "prix_unitaire_ht": "80.00"}])
+    await _ok(await client.post(f"/devis/{chiffre['id']}/soumettre", headers=a.auth))
+    # À valider, un prix à renseigner : le plus récent des devis sans prix.
+    dernier = await _devis(
+        client,
+        a,
+        client_id=cli["id"],
+        objet="Salle de bain",
+        lignes=[LIBRE, {**LIBRE, "prix_unitaire_ht": "5.00"}],
+    )
+    await _ok(await client.post(f"/devis/{dernier['id']}/soumettre", headers=a.auth))
+    # Validé puis nouvelle version en cours : seule la version en cours (chiffrée) compte.
+    valide = await _devis_valide(client, a, cli["id"])
+    await _ok(await client.post(f"/devis/{valide['id']}/nouvelle-version", headers=a.auth), 201)
+    # Archivé, même à valider avec un prix manquant : ne compte plus.
+    archive = await _devis(client, a, lignes=[LIBRE])
+    await _ok(await client.post(f"/devis/{archive['id']}/soumettre", headers=a.auth))
+    await _ok(await client.post(f"/devis/{archive['id']}/archiver", headers=a.auth))
+
+    assert await _ok(await client.get("/devis/compteurs", headers=a.auth)) == {
+        "a_valider": 2,
+        "prix_a_renseigner": 3,
+        "devis_prix_a_renseigner": 2,
+        "dernier_sans_prix": {
+            "id": dernier["id"],
+            "client_nom": "DUPONT Jean",
+            "objet": "Salle de bain",
+            "sans_prix": 1,
+        },
+    }
+    # RLS : B ne voit rien des devis de A.
+    assert await _ok(await client.get("/devis/compteurs", headers=b.auth)) == vide
+    assert (await client.get("/devis/compteurs")).status_code == 401
+
+
 async def test_routes_exigent_une_session(client: AsyncClient) -> None:
     assert (await client.get("/devis")).status_code == 401
     assert (await client.post("/devis", json={})).status_code == 401

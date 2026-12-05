@@ -144,3 +144,17 @@
     }
   }
 }
+
+/* Fenêtre flottante (menu de l'accueil E07, DEC-053) : le fond flouté apparaît en fondu. */
+@theme {
+  --animate-fondu: fondu 220ms ease-out both;
+
+  @keyframes fondu {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}

@@ -97,6 +97,9 @@ describe('ouverture sans réseau', () => {
     expect(await screen.findByRole('heading', { name: 'Bonjour Camille' })).toBeInTheDocument()
     expect(screen.getByText(/Hors ligne : vos dictées restent sur ce téléphone/)).toBeInTheDocument()
     expect(screen.queryByText('Chargement…')).not.toBeInTheDocument()
+    // E07 hors ligne : aucun compteur demandé au serveur (DEC-042).
+    expect(GET).not.toHaveBeenCalledWith('/devis/compteurs')
+    expect(GET).not.toHaveBeenCalledWith('/clients/compteur')
 
     await userEvent.click(screen.getByRole('button', { name: 'Nouveau devis' }))
     await userEvent.click(await screen.findByRole('radio', { name: 'Écrit (clavier)' }))
@@ -207,7 +210,8 @@ describe('session connectée', () => {
     POST.mockResolvedValue(reponseApi(204, null) as never)
     GET.mockImplementation(getParChemin({ '/me': { utilisateur: { prenom: 'Camille' }, entreprise: { nom_commercial: 'Atelier', profil_complet: true } } }) as never)
     ouvrir('/accueil')
-    await userEvent.click(await screen.findByRole('button', { name: 'Se déconnecter' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Menu' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }))
     await vi.waitFor(() => expect(lireSessionConnue()).toBeNull())
   })
 })

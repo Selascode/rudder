@@ -363,6 +363,25 @@ async def test_client_et_chantier_crees_ensemble_ou_pas_du_tout(
     assert await _clients_nommes(a, nom) == 0
 
 
+async def test_compteur_de_clients_actifs_sans_plafond_et_cloisonne(
+    client: AsyncClient, outbox: OutboxEmailSender, registre: RegistreComptes
+) -> None:
+    """Accueil E07 : « 48 contacts » compte les clients actifs de l'entreprise seulement."""
+    a = await _compte_verifie(client, outbox, registre)
+    b = await _compte_verifie(client, outbox, registre)
+    assert (await client.get("/clients/compteur", headers=a.auth)).json() == {"clients": 0}
+    premier = await _creer(client, a)
+    await _creer(client, a, nom_ou_raison_sociale="MARTIN Paul")
+    await _creer(client, a, nom_ou_raison_sociale="Inactif")
+    await _creer(client, b)
+    resp = await client.patch(f"/clients/{premier['id']}", json={"actif": False}, headers=a.auth)
+    assert resp.status_code == 200, resp.text
+
+    assert (await client.get("/clients/compteur", headers=a.auth)).json() == {"clients": 2}
+    assert (await client.get("/clients/compteur", headers=b.auth)).json() == {"clients": 1}
+    assert (await client.get("/clients/compteur")).status_code == 401
+
+
 async def test_isolation_base_et_rattachement_refuse(deux_entreprises: DeuxEntreprises) -> None:
     a, b = deux_entreprises.entreprise_a, deux_entreprises.entreprise_b
     client_a = deux_entreprises.client_a

@@ -77,7 +77,7 @@ Le tableau est trié par étape, puis par module. Les mentions *(V2)* désignent
 | B02 — Nouveau pilote (onboarding) *[ajouté]* | PC (back-office) | [89-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=89-2) | US-47 (création, pré-remplissage entreprise et catalogue) | m7 | 7b, fait (API en 7a) |
 | B03 — Journal d’administration *[ajouté]* | PC (back-office) | [89-126](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=89-126) | US-47 (accès journalisé) | m7 | 7b, fait (API en 7a) |
 | E06 — Gestion des accès | mobile | [19-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=19-2) | à rattacher | à rattacher | à rattacher |
-| E07 — Accueil et tableau de bord | mobile | [23-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=23-2) | à rattacher | à rattacher | à rattacher |
+| E07 — Accueil et tableau de bord | mobile | [23-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=23-2) | aucune US (tableau de bord) ; chiffres du mois, dossiers en cours, planning et « Mon compte » en « Bientôt » | m5 (`GET /devis/compteurs`), m4 (`GET /clients/compteur`) | fait (DEC-053) |
 | D02 — Accueil | PC | [57-97](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=57-97) | à rattacher | à rattacher | à rattacher |
 | E22 — Planning | mobile | [54-2](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=54-2) | à rattacher | à rattacher | à rattacher |
 | D09 — Planning | PC | [61-340](https://www.figma.com/design/yhXvT4BzlttUzGPy5EVoo4/Rudder---design?node-id=61-340) | à rattacher | à rattacher | à rattacher |

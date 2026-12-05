@@ -249,6 +249,29 @@ class DevisResume(BaseModel):
     archive_le: datetime | None
 
 
+class DevisSansPrix(BaseModel):
+    """Devis désigné par le bandeau « prix à renseigner » de l'accueil (E07)."""
+
+    id: UUID
+    client_nom: str | None
+    objet: str | None
+    sans_prix: int
+
+
+class CompteursDevis(BaseModel):
+    """Chiffres de l'accueil (E07), comptés sans plafond (la liste s'arrête à 200).
+
+    Seuls les devis en préparation comptent : dernière version, non archivée, BROUILLON ou
+    A_VALIDER. `prix_a_renseigner` compte des lignes (RG_02), `devis_prix_a_renseigner` des
+    devis ; `dernier_sans_prix` est le plus récent d'entre eux.
+    """
+
+    a_valider: int
+    prix_a_renseigner: int
+    devis_prix_a_renseigner: int
+    dernier_sans_prix: DevisSansPrix | None
+
+
 class VersionOut(BaseModel):
     id: UUID
     numero_version: int

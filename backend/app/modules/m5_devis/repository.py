@@ -136,6 +136,38 @@ async def lister(
     return list((await s.execute(text(sql), params)).mappings().all())
 
 
+# Devis en cours de préparation : dernière version, non archivée, encore modifiable.
+_EN_PREPARATION = """
+  FROM devis d
+  LEFT JOIN client c ON c.id = d.client_id
+  WHERE d.entreprise_id = app_entreprise_id() AND d.archive_le IS NULL
+    AND d.statut IN ('BROUILLON', 'A_VALIDER')
+    AND NOT EXISTS (SELECT 1 FROM devis v WHERE v.dossier_id = d.dossier_id
+                    AND v.numero_version > d.numero_version)
+"""
+_SANS_PRIX = "(SELECT count(*) FROM ligne_devis l WHERE l.devis_id = d.id AND l.prix_a_renseigner)"
+
+
+async def compteurs(s: AsyncSession) -> RowMapping:
+    """Devis à valider, lignes au prix à renseigner (RG_02) et devis qui en ont (accueil E07)."""
+    sql = (
+        "SELECT count(*) FILTER (WHERE d.statut = 'A_VALIDER') AS a_valider, "
+        f"coalesce(sum({_SANS_PRIX}), 0) AS prix_a_renseigner, "
+        f"count(*) FILTER (WHERE {_SANS_PRIX} > 0) AS devis_prix_a_renseigner "
+        f"{_EN_PREPARATION}"
+    )
+    return (await s.execute(text(sql))).mappings().one()
+
+
+async def dernier_devis_sans_prix(s: AsyncSession) -> RowMapping | None:
+    """Le plus récent des devis en préparation ayant une ligne au prix à renseigner."""
+    sql = (
+        f"SELECT d.id, c.nom_ou_raison_sociale AS client_nom, d.objet, {_SANS_PRIX} AS sans_prix "
+        f"{_EN_PREPARATION} AND {_SANS_PRIX} > 0 ORDER BY d.created_at DESC, d.id DESC LIMIT 1"
+    )
+    return (await s.execute(text(sql))).mappings().one_or_none()
+
+
 async def lire(s: AsyncSession, devis_id: UUID, *, verrouiller: bool = False) -> RowMapping | None:
     """Devis complet. `verrouiller` : FOR UPDATE sur la ligne `devis`, pour sérialiser les
     modifications concurrentes de ses lignes et de ses totaux (RG_03)."""

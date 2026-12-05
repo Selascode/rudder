@@ -20,6 +20,7 @@ from app.modules.m4_clients.schemas import (
     ClientDetail,
     ClientOut,
     ClientUpdate,
+    CompteurClients,
     TypeClient,
 )
 
@@ -39,6 +40,13 @@ async def lister_clients(
     return await service.lister_clients(
         s, q=q, type_client=type_client, inclure_inactifs=inclure_inactifs
     )
+
+
+# Déclarée avant /clients/{client_id} : « compteur » n'est pas un identifiant.
+@router.get("/clients/compteur", response_model=CompteurClients)
+async def compter_clients(s: TenantDb) -> CompteurClients:
+    """Nombre de clients actifs (accueil E07)."""
+    return await service.compter_clients(s)
 
 
 @router.post("/clients", response_model=ClientDetail, status_code=status.HTTP_201_CREATED)

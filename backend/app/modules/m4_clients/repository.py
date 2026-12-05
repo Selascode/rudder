@@ -43,6 +43,12 @@ def _affectations(champs: Mapping[str, Any], autorises: frozenset[str]) -> str:
 # ---------------------------------------------------------------------------
 
 
+async def compter_clients(s: AsyncSession) -> int:
+    """Clients actifs de l'entreprise (sans plafond, contrairement à la liste)."""
+    sql = text("SELECT count(*) FROM client WHERE entreprise_id = app_entreprise_id() AND actif")
+    return int((await s.execute(sql)).scalar_one())
+
+
 async def lister_clients(
     s: AsyncSession, *, q: str | None, type_client: str | None, inclure_inactifs: bool
 ) -> list[RowMapping]:

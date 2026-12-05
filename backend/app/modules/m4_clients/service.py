@@ -21,6 +21,7 @@ from app.modules.m4_clients.schemas import (
     ClientDetail,
     ClientOut,
     ClientUpdate,
+    CompteurClients,
     TypeClient,
 )
 
@@ -48,6 +49,10 @@ async def lister_clients(
         inclure_inactifs=inclure_inactifs,
     )
     return [ClientOut.model_validate(r) for r in lignes]
+
+
+async def compter_clients(s: AsyncSession) -> CompteurClients:
+    return CompteurClients(clients=await repo.compter_clients(s))
 
 
 async def lire_client(s: AsyncSession, client_id: UUID) -> ClientDetail:

@@ -56,7 +56,8 @@ describe('navigation', () => {
   it('mène de l’accueil au catalogue (E16), puis à la liste (E17) et à une fiche', async () => {
     simulerApi()
     const { routeur } = rendreApplication('/accueil', connecte)
-    await userEvent.click(await screen.findByRole('link', { name: /Catalogue de prix/ }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Menu' }))
+    await userEvent.click(screen.getByRole('link', { name: /Catalogue de prix/ }))
     expect(routeur.state.location.pathname).toBe('/catalogue')
     expect(await screen.findByRole('heading', { name: 'Catalogue de prix' })).toBeInTheDocument()
 

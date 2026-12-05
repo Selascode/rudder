@@ -16,6 +16,11 @@ export interface EntreeBientot {
 }
 
 export const BIENTOT = {
+  // Accueil et tableau de bord (E07 : aucune US, MAQUETTES)
+  'e07.chiffre-du-mois': { libelle: 'Devis ce mois-ci', ecran: 'E07', activation: 'Non planifié (aucune US : tableau de bord, MAQUETTES)' },
+  'e07.dossiers-en-cours': { libelle: 'Dossiers en cours', ecran: 'E07', activation: 'Non planifié (aucune US : tableau de bord, MAQUETTES)' },
+  'e07.planning': { libelle: 'Planning', ecran: 'E07', activation: 'Non planifié (aucune US)' },
+  'e07.mon-compte': { libelle: 'Mon compte', ecran: 'E07', activation: 'Non planifié (aucune US : statistiques et tarifs appliqués)' },
   // M1 — onboarding et confidentialité
   'e03.sirene': { libelle: 'Remplissage depuis le registre officiel', ecran: 'E03', activation: 'Hors V1 (API Sirene de l’Insee, service externe)' },
   'e04.scan-attestation': { libelle: 'Scanner mon attestation', ecran: 'E04', activation: 'V2 (lecture de l’attestation par l’IA)' },

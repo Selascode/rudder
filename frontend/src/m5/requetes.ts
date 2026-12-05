@@ -35,6 +35,20 @@ export function usePagesDevis({ q, filtre }: { q: string; filtre: FiltreDevis })
   })
 }
 
+/** GET /devis/compteurs (accueil E07) : devis à valider et prix à renseigner, sans plafond. */
+export function useCompteursDevis(actif: boolean) {
+  return useQuery({
+    enabled: actif,
+    queryKey: [...CLE, 'compteurs'],
+    refetchOnMount: 'always', // relu à chaque retour sur l'accueil : jamais un chiffre périmé
+    queryFn: async () => {
+      const { data, error } = await api.GET('/devis/compteurs')
+      if (!data) throw new Error(messageErreur(error, 'Impossible de compter vos devis.'))
+      return data
+    },
+  })
+}
+
 /** GET /devis/{id} : lignes, totaux calculés par le serveur (RG_03) et blocages de validation. */
 export function useDevis(id: string) {
   return useQuery({

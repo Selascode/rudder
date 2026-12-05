@@ -351,7 +351,8 @@ describe('Déconnexion avec des dictées non envoyées', () => {
     serveur(horsLigne)
     await ajouterCapture({ type_source: 'ECRIT', texte: 'Texte' })
     const { session } = rendreApplication('/accueil', connecte)
-    await userEvent.click(await screen.findByRole('button', { name: 'Se déconnecter' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Menu' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }))
     expect(await screen.findByText('Une dictée n’a pas été envoyée : elle sera effacée de ce téléphone.')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Annuler' }))
     expect(session.deconnecter).not.toHaveBeenCalled()
@@ -363,7 +364,8 @@ describe('Déconnexion avec des dictées non envoyées', () => {
 
   it('sans dictée en attente : déconnexion directe', async () => {
     const { session } = rendreApplication('/accueil', connecte)
-    await userEvent.click(await screen.findByRole('button', { name: 'Se déconnecter' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Menu' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }))
     expect(session.deconnecter).toHaveBeenCalledOnce()
     expect(screen.queryByText(/sera effacée/)).not.toBeInTheDocument()
   })

@@ -26,6 +26,20 @@ export function useClients({ q = '', type }: { q?: string; type?: TypeClient } =
   })
 }
 
+/** GET /clients/compteur (accueil E07) : nombre de clients actifs, sans plafond. */
+export function useNombreClients(actif: boolean) {
+  return useQuery({
+    enabled: actif,
+    queryKey: [...CLE, 'compteur'],
+    refetchOnMount: 'always', // relu à chaque retour sur l'accueil : jamais un chiffre périmé
+    queryFn: async () => {
+      const { data, error } = await api.GET('/clients/compteur')
+      if (!data) throw new Error(messageErreur(error, 'Impossible de compter vos clients.'))
+      return data.clients
+    },
+  })
+}
+
 /** GET /clients/{id} : coordonnées et chantiers actifs (E19). */
 export function useClient(id: string) {
   return useQuery({
