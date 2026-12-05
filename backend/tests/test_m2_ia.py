@@ -30,6 +30,7 @@ from app.modules.m2_ia.fournisseurs import (
     SimulateurExtraction,
     SimulateurTranscription,
 )
+from app.modules.m2_ia.schemas import Extraction
 from app.modules.m3_catalogue.contrat import EntreeCatalogue
 from tests.conftest import OutboxEmailSender, RegistreComptes
 from tests.outils_migrations import alembic, dsn_asyncpg
@@ -359,6 +360,119 @@ async def test_aucun_prix_venu_de_l_ia(
     assert Decimal(devis["total_ht"]) == Decimal("400.00")
 
 
+async def test_travail_oublie_par_le_modele_devient_une_ligne_a_verifier(
+    client: AsyncClient, compte: Compte
+) -> None:
+    """DEC-052 : le modèle liste les travaux dits, puis une ligne par travail. Un travail sans
+    ligne est ajouté « à vérifier », à sa place, sans prix inventé ; une quantité dite
+    « environ » rend sa ligne « à vérifier »."""
+    await _prestation(client, compte, designation="Peinture murale", prix_unitaire_ht="24.00")
+    await _prestation(
+        client,
+        compte,
+        designation="Évacuation des gravats",
+        type_ligne="FORFAIT",
+        unite="FORFAIT",
+        prix_unitaire_ht="180.00",
+    )
+    extracteur = ExtracteurFixe(
+        {
+            "objet": "Cuisine",
+            "travaux": ["peinture murale sur environ trente mètres carrés",
+                        "et le raccordement de la hotte", "l'évacuation des gravats",
+                        "trois prises"],
+            "lignes": [
+                {"travail": 1, "designation": "Peinture murale",
+                 "reference_catalogue": "Peinture murale", "quantite": "30", "unite": "M2",
+                 "type_ligne": "MAIN_OEUVRE"},
+                {"travail": 4, "designation": "Prise électrique", "quantite": "3", "unite": "UNITE",
+                 "type_ligne": "MAIN_OEUVRE"},
+            ],
+        }
+    )  # fmt: skip
+    demande = (await _ecrit(client, compte, "dicté")).json()
+    await _traiter(compte, Fournisseurs(SimulateurTranscription(), extracteur))
+    devis_id = (await _demande(client, compte, demande["id"]))["devis_id"]
+    devis = await _ok(await client.get(f"/devis/{devis_id}", headers=compte.auth))
+
+    vues = [
+        (lg["designation"], lg["quantite"], lg["prix_unitaire_ht"], lg["faible_confiance_ia"])
+        for lg in devis["lignes"]
+    ]
+    assert vues == [
+        ("Peinture murale", "30.00", "24.00", True),  # « environ »
+        ("Raccordement de la hotte", "1.00", None, True),  # oublié : ajouté, sans prix
+        ("Évacuation des gravats", "1.00", "180.00", True),  # oublié, au nom exact du catalogue
+        ("Prise électrique", "3.00", None, False),
+    ]
+
+
+def test_travaux_sans_rattachement_fiable_ne_rajoutent_rien() -> None:
+    """Sans numéro de travail sur chaque ligne (ou travaux mal formés), on ne devine pas
+    quelle ligne correspond à quoi : les lignes du modèle restent telles quelles."""
+    lignes = [{"designation": "Peinture", "quantite": "30"}, {"travail": 2, "designation": "Prise"}]
+    sans_numero = Extraction.model_validate(
+        {"travaux": ["peinture", "prises", "hotte"], "lignes": lignes}
+    )
+    assert [lg.designation for lg in sans_numero.lignes] == ["Peinture", "Prise"]
+    hors_liste = Extraction.model_validate(
+        {"travaux": ["peinture"], "lignes": [{"travail": 3, "designation": "Peinture"}]}
+    )
+    assert [lg.designation for lg in hors_liste.lignes] == ["Peinture"]
+    for invalide in ("peinture", [1, 2], [""], ["x" * 256], ["t"] * 201, None):
+        ex = Extraction.model_validate(
+            {"travaux": invalide, "lignes": [{"travail": 1, "designation": "Peinture"}]}
+        )
+        assert ex.travaux == [] and len(ex.lignes) == 1, invalide
+    # « dans les combles » n'est pas une quantité approximative.
+    combles = Extraction.model_validate(
+        {
+            "travaux": ["isolation dans les combles"],
+            "lignes": [{"travail": 1, "designation": "Isolation"}],
+        }
+    )
+    assert combles.lignes[0].faible_confiance is False
+
+
+async def test_ligne_verifiee_retire_le_signalement_de_l_ia(
+    client: AsyncClient, outbox: OutboxEmailSender, registre: RegistreComptes
+) -> None:
+    """Révision guidée (E10 bis, DEC-051) : `verifiee: true` retire le signalement de l'IA,
+    seulement par l'artisan de l'entreprise ; une autre modification ne le retire pas."""
+    a = await _compte_ia(client, outbox, registre)
+    b = await _compte_ia(client, outbox, registre)
+    extracteur = ExtracteurFixe(
+        {"objet": "Cour", "lignes": [
+            {"designation": "Évacuation gravats", "reference_catalogue": None, "quantite": "1",
+             "unite": "FORFAIT", "type_ligne": "FORFAIT", "faible_confiance": True}]}
+    )  # fmt: skip
+    demande = (await _ecrit(client, a, "dicté")).json()
+    await _traiter(a, Fournisseurs(SimulateurTranscription(), extracteur))
+    devis_id = (await _demande(client, a, demande["id"]))["devis_id"]
+    url = f"/devis/{devis_id}"
+    ligne = (await _ok(await client.get(url, headers=a.auth)))["lignes"][0]
+    adresse = f"{url}/lignes/{ligne['id']}"
+    assert ligne["faible_confiance_ia"] is True
+
+    # Corriger la quantité ne vaut pas vérification.
+    apres = await _ok(await client.patch(adresse, json={"quantite": "2"}, headers=a.auth))
+    assert apres["lignes"][0]["faible_confiance_ia"] is True
+    # Le signalement ne se remet jamais, ni par null.
+    for invalide in (False, None, "oui"):
+        r = await client.patch(adresse, json={"verifiee": invalide}, headers=a.auth)
+        assert r.status_code == 422, invalide
+    # Autre entreprise : ligne introuvable (RLS), signalement intact.
+    r = await client.patch(adresse, json={"verifiee": True}, headers=b.auth)
+    assert r.status_code == 404
+    assert (await _ok(await client.get(url, headers=a.auth)))["lignes"][0]["faible_confiance_ia"]
+
+    apres = await _ok(
+        await client.patch(adresse, json={"verifiee": True, "quantite": "3"}, headers=a.auth)
+    )
+    assert apres["lignes"][0]["faible_confiance_ia"] is False
+    assert Decimal(apres["lignes"][0]["quantite"]) == Decimal("3")
+
+
 async def test_designation_identique_au_catalogue_sans_reference(
     client: AsyncClient, compte: Compte
 ) -> None:
@@ -482,6 +596,24 @@ async def test_elements_cites_gardes_sur_la_demande_sans_creer_de_client(
             None,
         )
         assert devis["client_id"] is None
+
+
+async def test_remarques_dictees_en_note_interne_du_devis(
+    client: AsyncClient, compte: Compte
+) -> None:
+    """DEC-050 : accès, contraintes, délais… deviennent une note interne du devis, jamais
+    imprimée ; rien n'est créé sans remarque."""
+    _, devis = await _dictee_traitee(
+        client,
+        compte,
+        _reponse_citant(None, remarques="  Accès par la cour,\n prévoir une bâche.  "),
+    )
+    [note] = devis["notes"]
+    assert note["texte"] == "Accès par la cour, prévoir une bâche."
+    _, devis = await _dictee_traitee(client, compte, _reponse_citant(None, remarques="  "))
+    assert devis["notes"] == []
+    _, devis = await _dictee_traitee(client, compte, _reponse_citant(None, remarques="x" * 1001))
+    assert devis["notes"] == []  # trop long : ignoré, la dictée aboutit quand même
 
 
 async def test_client_d_une_autre_entreprise_jamais_rattache(

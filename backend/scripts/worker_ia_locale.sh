@@ -48,4 +48,17 @@ echo "IA locale prête : whisper.cpp (${AI_STT_BASE_URL}) + ${AI_LLM_MODEL} (${r
 if [[ "${1:-}" == "--verifier" ]]; then
   exit 0
 fi
-exec .venv/bin/python -m app.modules.m2_ia.worker
+
+# Modèle gardé en mémoire (DEC-050) : sans cela, Ollama le décharge après 5 min d'inactivité
+# et la dictée suivante attend son rechargement (jusqu'à 2 min sur processeur). Préchargé au
+# démarrage, puis rafraîchi toutes les 4 min tant que le worker tourne.
+garder_au_chaud() {
+  curl -sf -o /dev/null --max-time 300 "${racine_ollama}/api/generate" \
+    -d "{\"model\": \"${AI_LLM_MODEL}\", \"keep_alive\": \"10m\"}" || true
+}
+echo "Chargement du modèle ${AI_LLM_MODEL} en mémoire…"
+garder_au_chaud
+( while sleep 240; do garder_au_chaud; done ) &
+maintien=$!
+trap 'kill "${maintien}" 2>/dev/null || true' EXIT
+.venv/bin/python -m app.modules.m2_ia.worker

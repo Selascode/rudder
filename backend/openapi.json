@@ -593,6 +593,55 @@
         "title": "ClientUpdate",
         "type": "object"
       },
+      "CompteurClients": {
+        "description": "Nombre de clients actifs (accueil E07) : la liste, elle, s'arrête à 200.",
+        "properties": {
+          "clients": {
+            "title": "Clients",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "clients"
+        ],
+        "title": "CompteurClients",
+        "type": "object"
+      },
+      "CompteursDevis": {
+        "description": "Chiffres de l'accueil (E07), comptés sans plafond (la liste s'arrête à 200).\n\nSeuls les devis en préparation comptent : dernière version, non archivée, BROUILLON ou\nA_VALIDER. `prix_a_renseigner` compte des lignes (RG_02), `devis_prix_a_renseigner` des\ndevis ; `dernier_sans_prix` est le plus récent d'entre eux.",
+        "properties": {
+          "a_valider": {
+            "title": "A Valider",
+            "type": "integer"
+          },
+          "dernier_sans_prix": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DevisSansPrix"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "devis_prix_a_renseigner": {
+            "title": "Devis Prix A Renseigner",
+            "type": "integer"
+          },
+          "prix_a_renseigner": {
+            "title": "Prix A Renseigner",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "a_valider",
+          "prix_a_renseigner",
+          "devis_prix_a_renseigner",
+          "dernier_sans_prix"
+        ],
+        "title": "CompteursDevis",
+        "type": "object"
+      },
       "ConsentementCreate": {
         "additionalProperties": false,
         "properties": {
@@ -1133,6 +1182,13 @@
             "title": "Mode Creation",
             "type": "string"
           },
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/NoteOut"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
           "numero": {
             "anyOf": [
               {
@@ -1310,6 +1366,7 @@
           "totaux_tva",
           "versions",
           "blocages_validation",
+          "notes",
           "snapshot_legal"
         ],
         "title": "DevisDetail",
@@ -1486,6 +1543,50 @@
           "archive_le"
         ],
         "title": "DevisResume",
+        "type": "object"
+      },
+      "DevisSansPrix": {
+        "description": "Devis désigné par le bandeau « prix à renseigner » de l'accueil (E07).",
+        "properties": {
+          "client_nom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Nom"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "objet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objet"
+          },
+          "sans_prix": {
+            "title": "Sans Prix",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "client_nom",
+          "objet",
+          "sans_prix"
+        ],
+        "title": "DevisSansPrix",
         "type": "object"
       },
       "DevisUpdate": {
@@ -2691,7 +2792,7 @@
       },
       "LigneUpdate": {
         "additionalProperties": false,
-        "description": "Mise à jour partielle. `prix_unitaire_ht: null` repasse la ligne « À renseigner » ;\n`remise: null` retire la remise.",
+        "description": "Mise à jour partielle. `prix_unitaire_ht: null` repasse la ligne « À renseigner » ;\n`remise: null` retire la remise. `verifiee: true` : l'artisan a vérifié la ligne dans la\nrévision guidée (E10 bis, DEC-051), le signalement de l'IA est retiré ; jamais remis.",
         "properties": {
           "designation": {
             "anyOf": [
@@ -2827,6 +2928,18 @@
               }
             ],
             "title": "Unite"
+          },
+          "verifiee": {
+            "anyOf": [
+              {
+                "const": true,
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verifiee"
           }
         },
         "title": "LigneUpdate",
@@ -2882,6 +2995,32 @@
           "message"
         ],
         "title": "MessageResponse",
+        "type": "object"
+      },
+      "NoteOut": {
+        "description": "Note interne (remarques de la dictée, DEC-050) : jamais imprimée sur le devis.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "texte": {
+            "title": "Texte",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "texte",
+          "created_at"
+        ],
+        "title": "NoteOut",
         "type": "object"
       },
       "PrestationCreate": {
@@ -4109,6 +4248,33 @@
         ]
       }
     },
+    "/clients/compteur": {
+      "get": {
+        "description": "Nombre de clients actifs (accueil E07).",
+        "operationId": "compter_clients_clients_compteur_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompteurClients"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Compter Clients",
+        "tags": [
+          "clients"
+        ]
+      }
+    },
     "/clients/{client_id}": {
       "get": {
         "operationId": "lire_client_clients__client_id__get",
@@ -4730,6 +4896,33 @@
           }
         ],
         "summary": "Creer Devis",
+        "tags": [
+          "devis"
+        ]
+      }
+    },
+    "/devis/compteurs": {
+      "get": {
+        "description": "Devis à valider et prix à renseigner (accueil E07).",
+        "operationId": "compteurs_devis_devis_compteurs_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompteursDevis"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Compteurs Devis",
         "tags": [
           "devis"
         ]

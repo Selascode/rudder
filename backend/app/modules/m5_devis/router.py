@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import TenantContext, get_tenant_context, get_tenant_db
 from app.modules.m5_devis import service
 from app.modules.m5_devis.schemas import (
+    CompteursDevis,
     DevisCreate,
     DevisDetail,
     DevisResume,
@@ -51,6 +52,13 @@ async def lister_devis(
     return await service.lister(
         s, q=q, statut=statut, client_id=client_id, archives=archives, decalage=decalage
     )
+
+
+# Déclarée avant /devis/{devis_id} : « compteurs » n'est pas un identifiant.
+@router.get("/compteurs", response_model=CompteursDevis)
+async def compteurs_devis(s: TenantDb) -> CompteursDevis:
+    """Devis à valider et prix à renseigner (accueil E07)."""
+    return await service.compteurs(s)
 
 
 @router.post("", response_model=DevisDetail, status_code=status.HTTP_201_CREATED)

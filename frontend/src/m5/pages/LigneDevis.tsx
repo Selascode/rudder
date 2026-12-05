@@ -72,7 +72,17 @@ function valeursInitiales(ligne: Ligne | undefined, entreprise: Entreprise): Par
   }
 }
 
-function Formulaire({ devis, ligne, entreprise }: { devis: Devis; ligne: Ligne | undefined; entreprise: Entreprise }) {
+/**
+ * Ligne présentée par la révision guidée (E10 bis 3 à 5, DEC-051) : « Retour » vers l'étape
+ * précédente, `apresValidation` enchaîne sur la carte suivante, `classeCarte` l'anime.
+ */
+export interface LigneEnRevision {
+  precedent: string
+  apresValidation: () => void
+  classeCarte: string
+}
+
+export function FormulaireLigne({ devis, ligne, entreprise, revision }: { devis: Devis; ligne: Ligne | undefined; entreprise: Entreprise; revision?: LigneEnRevision }) {
   const navigate = useNavigate()
   const enregistrer = useEnregistrerLigne(devis.id)
   const supprimer = useSupprimerLigne(devis.id)
@@ -105,8 +115,16 @@ function Formulaire({ devis, ligne, entreprise }: { devis: Devis; ligne: Ligne |
   const envoyer = (val: ValeursLigne) => {
     setErreurGlobale(null)
     enregistrer.mutate(
-      { ligneId: ligne?.id ?? null, corps: corpsLigne(val), auCatalogue: val.enregistrerAuCatalogue },
-      { onSuccess: ({ avertissement }) => navigate(retour, { state: avertissement ? { avertissement } : null }), onError: placer },
+      // « Valider la ligne » vaut vérification : le signalement de l'IA est retiré (DEC-051).
+      { ligneId: ligne?.id ?? null, corps: ligne?.faible_confiance_ia ? { ...corpsLigne(val), verifiee: true } : corpsLigne(val), auCatalogue: val.enregistrerAuCatalogue },
+      {
+        onSuccess: ({ avertissement }) => {
+          if (!revision) return navigate(retour, { state: avertissement ? { avertissement } : null })
+          // Ligne enregistrée mais pas ajoutée au catalogue : l'artisan le lit avant de poursuivre.
+          return avertissement ? setErreurGlobale(avertissement) : revision.apresValidation()
+        },
+        onError: placer,
+      },
     )
   }
 
@@ -120,11 +138,14 @@ function Formulaire({ devis, ligne, entreprise }: { devis: Devis; ligne: Ligne |
   return (
     <>
       <main className="px-6 pt-5 pb-36">
-        <form id="ligne-devis" noValidate onSubmit={handleSubmit(envoyer)} aria-busy={enregistrer.isPending} className="flex flex-col gap-4 rounded-card border border-border bg-surface p-5 shadow-[0_2px_8px_rgb(23_36_58/0.04)]">
+        <form id="ligne-devis" noValidate onSubmit={handleSubmit(envoyer)} aria-busy={enregistrer.isPending} className={`flex flex-col gap-4 rounded-card border border-border bg-surface p-5 shadow-[0_2px_8px_rgb(23_36_58/0.04)] ${revision?.classeCarte ?? ''}`}>
           <div className="flex flex-wrap gap-2">
             <Badge>{ligne ? `Ligne ${position} sur ${total}` : 'Nouvelle ligne'}</Badge>
             {ligne?.prestation_catalogue_id && <Badge ton="neutre">Catalogue</Badge>}
           </div>
+          {ligne?.faible_confiance_ia && (
+            <Alerte ton="alerte">L’IA n’est pas sûre de cette ligne : vérifiez la désignation, la quantité et l’unité avant de valider.</Alerte>
+          )}
           <ChampTexte libelle="Désignation" placeholder="Ex. Pose de faïence murale" erreur={e.designation?.message} {...register('designation')} />
           <div className="flex flex-col gap-1.5">
             <p className="text-libelle font-semibold">Type de ligne</p>
@@ -140,7 +161,7 @@ function Formulaire({ devis, ligne, entreprise }: { devis: Devis; ligne: Ligne |
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-1.5">
               <label htmlFor="quantite" className="text-libelle font-semibold">Quantité</label>
-              <div className="flex h-[54px] items-center rounded-field border-[1.5px] border-border-control bg-surface focus-within:border-2 focus-within:border-border-focus">
+              <div className={`flex h-[54px] items-center rounded-field border-[1.5px] bg-surface focus-within:border-2 focus-within:border-border-focus ${ligne?.faible_confiance_ia ? 'border-warning' : 'border-border-control'}`}>
                 <button type="button" aria-label="Diminuer la quantité" onClick={() => pas(-1)} className="flex size-12 shrink-0 items-center justify-center">
                   <Icone nom="moins" className="size-5 text-text" />
                 </button>
@@ -225,13 +246,13 @@ function Formulaire({ devis, ligne, entreprise }: { devis: Devis; ligne: Ligne |
               libelle="Supprimer"
               enCours={supprimer.isPending}
               onAnnuler={() => setConfirmer(false)}
-              onConfirmer={() => supprimer.mutate(ligne.id, { onSuccess: () => navigate(retour), onError: (x) => setErreurGlobale(messageErreur(x.erreur)) })}
+              onConfirmer={() => supprimer.mutate(ligne.id, { onSuccess: () => (revision ? setConfirmer(false) : navigate(retour)), onError: (x) => setErreurGlobale(messageErreur(x.erreur)) })}
             />
           )}
         </form>
       </main>
       <BarreActions>
-        <Bouton variante="secondaire" onClick={() => navigate(retour)}>
+        <Bouton variante="secondaire" onClick={() => navigate(revision?.precedent ?? retour)}>
           Retour
         </Bouton>
         <Bouton type="submit" form="ligne-devis" className="flex-1" enCours={enregistrer.isPending}>
@@ -253,7 +274,7 @@ function Ecran({ devis }: { devis: Devis }) {
       <EnTeteDevis devis={devis} retour={`/devis/${devis.id}`} statut={ligne ? 'Modifier la ligne' : 'Nouvelle ligne'} />
       {moi.isPending && <main className="px-6 pt-5"><Chargement /></main>}
       {moi.isError && <main className="px-6 pt-5"><EchecChargement message={moi.error.message} onReessayer={() => void moi.refetch()} /></main>}
-      {moi.data && <Formulaire key={ligne?.id ?? 'nouvelle'} devis={devis} ligne={ligne} entreprise={moi.data.entreprise} />}
+      {moi.data && <FormulaireLigne key={ligne?.id ?? 'nouvelle'} devis={devis} ligne={ligne} entreprise={moi.data.entreprise} />}
     </>
   )
 }
@@ -262,7 +283,8 @@ function Ecran({ devis }: { devis: Devis }) {
  * E10 bis 3 à 5 — Ligne du devis (US-13, US-17) : quantité, unité, prix (vide = « À
  * renseigner », RG_02), TVA, remise ; « Enregistrer ce prix dans mon catalogue » pour une
  * ligne hors catalogue. Le total de la ligne vient du serveur (RG_03) : il s'affiche une fois
- * enregistré. Sans compteur d'étapes (devis manuel, DEC-033).
+ * enregistré. Sans compteur d'étapes (devis manuel, DEC-033). Ligne signalée par l'IA : alerte
+ * et quantité soulignées ; « Valider la ligne » retire le signalement (DEC-051).
  */
 export function LigneDevis() {
   return <GabaritDevis retour={(id) => `/devis/${id}`} contenu={(d) => <Ecran devis={d} />} />

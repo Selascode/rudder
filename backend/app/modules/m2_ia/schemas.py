@@ -7,12 +7,20 @@ Deux familles :
 """
 
 import re
+import unicodedata
 from datetime import datetime
 from decimal import Decimal
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints
+from pydantic import (
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    model_validator,
+)
 
 from app.core.types_api import TexteNonVide
 from app.modules.m3_catalogue.schemas import Designation, TypeLigne, Unite
@@ -76,6 +84,11 @@ QuantiteExtraite = Annotated[
 ]
 
 
+def _numero_ou_rien(valeur: object) -> int | None:
+    # Numéro mal formé (texte, booléen, zéro…) : la ligne reste, sans rattachement.
+    return valeur if type(valeur) is int and valeur >= 1 else None
+
+
 class LigneExtraite(BaseModel):
     """Une ligne comprise par l'IA. `reference_catalogue` : désignation ou alias du
     catalogue que l'IA croit reconnaître ; le rapprochement est refait par le code (m3).
@@ -85,6 +98,8 @@ class LigneExtraite(BaseModel):
 
     model_config = ConfigDict(extra="ignore")
 
+    # Numéro de l'élément de `Extraction.travaux` que la ligne chiffre (DEC-052).
+    travail: Annotated[int | None, BeforeValidator(_numero_ou_rien)] = None
     designation: Designation
     reference_catalogue: Annotated[str, StringConstraints(max_length=255)] | None = None
     quantite: QuantiteExtraite = Decimal(1)
@@ -113,6 +128,49 @@ def _type_client_ou_rien(valeur: object) -> str | None:
 TypeClientCite = Literal["PARTICULIER", "PRO"]
 ClientCite = Annotated[str | None, _cite_ou_rien(255)]
 AdresseCitee = Annotated[str | None, _cite_ou_rien(500)]
+Remarques = Annotated[str | None, _cite_ou_rien(1000)]
+
+
+TRAVAUX_MAX = 200
+LIGNES_MAX = 200
+
+
+def _travaux_ou_rien(valeur: object) -> list[str]:
+    """Travaux tels que dits (DEC-052) ; liste mal formée ou trop longue : ignorée, jamais
+    bloquante (le devis se fait alors sans le contrôle des oublis)."""
+    if not isinstance(valeur, list) or len(valeur) > TRAVAUX_MAX:
+        return []
+    if not all(isinstance(t, str) and 0 < len(t.strip()) <= 255 for t in valeur):
+        return []
+    return [" ".join(t.split()) for t in valeur]
+
+
+# Quantité dite approximative : la ligne est « à vérifier » (DEC-052). Seulement des
+# tournures sans autre sens sur un chantier (« dans les combles » n'est pas une quantité).
+_APPROXIMATIONS = re.compile(
+    r"\b(environ|a peu pres|approximativement|grosso modo|aux alentours de|pas loin de"
+    r"|un peu plus de|un peu moins de|a vue de nez|a vue d.oeil|quasiment|presque)\b"
+)
+# Mots de liaison en tête d'un élément recopié (« et le raccordement… »).
+_DEBUT_DE_LIAISON = re.compile(
+    r"^(?:(?:et|puis|aussi|avec|plus)\s+)?(?:(?:les?|la|un|une|des|du|de la)\s+|l['’]|d['’])?",
+    re.IGNORECASE,
+)
+
+
+def _sans_accents(texte: str) -> str:
+    decompose = unicodedata.normalize("NFKD", texte.casefold().replace("œ", "oe"))
+    return "".join(c for c in decompose if not unicodedata.combining(c))
+
+
+def est_approximatif(travail: str) -> bool:
+    return _APPROXIMATIONS.search(_sans_accents(travail)) is not None
+
+
+def designation_du_travail(travail: str) -> str:
+    """« et le raccordement de la hotte » -> « Raccordement de la hotte »."""
+    reste = _DEBUT_DE_LIAISON.sub("", travail.strip(), count=1).strip() or travail.strip()
+    return reste[:1].upper() + reste[1:]
 
 
 class Extraction(BaseModel):
@@ -126,4 +184,36 @@ class Extraction(BaseModel):
     client: ClientCite = None
     type_client: Annotated[TypeClientCite | None, BeforeValidator(_type_client_ou_rien)] = None
     adresse_chantier: AdresseCitee = None
-    lignes: Annotated[list[LigneExtraite], Field(max_length=200)]
+    # Accès, contraintes, délais… : note interne du devis, jamais imprimée (DEC-050).
+    remarques: Remarques = None
+    # Ce qui a été demandé, recopié avant les lignes : contrôle des oublis (DEC-052).
+    travaux: Annotated[list[str], BeforeValidator(_travaux_ou_rien)] = []
+    lignes: Annotated[list[LigneExtraite], Field(max_length=LIGNES_MAX)]
+
+    @model_validator(mode="after")
+    def _aucun_travail_oublie(self) -> Self:
+        """Chaque élément de `travaux` a sa ligne : un élément oublié par le modèle devient
+        une ligne « à vérifier » avec les mots de l'artisan, quantité 1, sans prix (RG_02) ;
+        une ligne dont l'élément est approximatif (« environ ») est « à vérifier ». Seulement
+        si toutes les lignes désignent un élément existant : sinon rien n'est ajouté."""
+        n = len(self.travaux)
+        if n == 0 or any(lg.travail is None or lg.travail > n for lg in self.lignes):
+            return self
+        lignes: list[LigneExtraite] = []
+        for numero, travail in enumerate(self.travaux, start=1):
+            les_siennes = [lg for lg in self.lignes if lg.travail == numero]
+            if not les_siennes:
+                les_siennes = [
+                    LigneExtraite(
+                        travail=numero,
+                        designation=designation_du_travail(travail),
+                        faible_confiance=True,
+                    )
+                ]
+            elif est_approximatif(travail):
+                les_siennes = [
+                    lg.model_copy(update={"faible_confiance": True}) for lg in les_siennes
+                ]
+            lignes.extend(les_siennes)
+        self.lignes = lignes[:LIGNES_MAX]
+        return self

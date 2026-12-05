@@ -220,6 +220,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/clients/compteur": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compter Clients
+         * @description Nombre de clients actifs (accueil E07).
+         */
+        get: operations["compter_clients_clients_compteur_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/clients/{client_id}": {
         parameters: {
             query?: never;
@@ -370,6 +390,26 @@ export interface paths {
         put?: never;
         /** Creer Devis */
         post: operations["creer_devis_devis_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/devis/compteurs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compteurs Devis
+         * @description Devis à valider et prix à renseigner (accueil E07).
+         */
+        get: operations["compteurs_devis_devis_compteurs_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1014,6 +1054,31 @@ export interface components {
             /** Type Client */
             type_client?: ("PARTICULIER" | "PRO") | null;
         };
+        /**
+         * CompteurClients
+         * @description Nombre de clients actifs (accueil E07) : la liste, elle, s'arrête à 200.
+         */
+        CompteurClients: {
+            /** Clients */
+            clients: number;
+        };
+        /**
+         * CompteursDevis
+         * @description Chiffres de l'accueil (E07), comptés sans plafond (la liste s'arrête à 200).
+         *
+         *     Seuls les devis en préparation comptent : dernière version, non archivée, BROUILLON ou
+         *     A_VALIDER. `prix_a_renseigner` compte des lignes (RG_02), `devis_prix_a_renseigner` des
+         *     devis ; `dernier_sans_prix` est le plus récent d'entre eux.
+         */
+        CompteursDevis: {
+            /** A Valider */
+            a_valider: number;
+            dernier_sans_prix: components["schemas"]["DevisSansPrix"] | null;
+            /** Devis Prix A Renseigner */
+            devis_prix_a_renseigner: number;
+            /** Prix A Renseigner */
+            prix_a_renseigner: number;
+        };
         /** ConsentementCreate */
         ConsentementCreate: {
             /**
@@ -1206,6 +1271,8 @@ export interface components {
             mention_dechets: string | null;
             /** Mode Creation */
             mode_creation: string;
+            /** Notes */
+            notes: components["schemas"]["NoteOut"][];
             /** Numero */
             numero: string | null;
             /** Numero Dossier */
@@ -1296,6 +1363,23 @@ export interface components {
             total_ttc: string;
             /** Valide Le */
             valide_le: string | null;
+        };
+        /**
+         * DevisSansPrix
+         * @description Devis désigné par le bandeau « prix à renseigner » de l'accueil (E07).
+         */
+        DevisSansPrix: {
+            /** Client Nom */
+            client_nom: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Objet */
+            objet: string | null;
+            /** Sans Prix */
+            sans_prix: number;
         };
         /**
          * DevisUpdate
@@ -1590,7 +1674,8 @@ export interface components {
         /**
          * LigneUpdate
          * @description Mise à jour partielle. `prix_unitaire_ht: null` repasse la ligne « À renseigner » ;
-         *     `remise: null` retire la remise.
+         *     `remise: null` retire la remise. `verifiee: true` : l'artisan a vérifié la ligne dans la
+         *     révision guidée (E10 bis, DEC-051), le signalement de l'IA est retiré ; jamais remis.
          */
         LigneUpdate: {
             /** Designation */
@@ -1606,6 +1691,8 @@ export interface components {
             type_ligne?: ("MAIN_OEUVRE" | "FOURNITURE" | "FORFAIT") | null;
             /** Unite */
             unite?: ("HEURE" | "JOUR" | "UNITE" | "FORFAIT" | "LOT" | "M" | "ML" | "M2" | "M3" | "KG") | null;
+            /** Verifiee */
+            verifiee?: true | null;
         };
         /** LoginRequest */
         LoginRequest: {
@@ -1626,6 +1713,24 @@ export interface components {
         MessageResponse: {
             /** Message */
             message: string;
+        };
+        /**
+         * NoteOut
+         * @description Note interne (remarques de la dictée, DEC-050) : jamais imprimée sur le devis.
+         */
+        NoteOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Texte */
+            texte: string;
         };
         /** PrestationCreate */
         PrestationCreate: {
@@ -2257,6 +2362,26 @@ export interface operations {
             };
         };
     };
+    compter_clients_clients_compteur_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompteurClients"];
+                };
+            };
+        };
+    };
     lire_client_clients__client_id__get: {
         parameters: {
             query?: never;
@@ -2629,6 +2754,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compteurs_devis_devis_compteurs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompteursDevis"];
                 };
             };
         };

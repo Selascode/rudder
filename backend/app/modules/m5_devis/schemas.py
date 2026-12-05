@@ -127,7 +127,8 @@ class LigneCreate(BaseModel):
 
 class LigneUpdate(BaseModel):
     """Mise à jour partielle. `prix_unitaire_ht: null` repasse la ligne « À renseigner » ;
-    `remise: null` retire la remise."""
+    `remise: null` retire la remise. `verifiee: true` : l'artisan a vérifié la ligne dans la
+    révision guidée (E10 bis, DEC-051), le signalement de l'IA est retiré ; jamais remis."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -138,9 +139,10 @@ class LigneUpdate(BaseModel):
     prix_unitaire_ht: PrixHT | None = None
     taux_tva: TauxTva | None = None
     remise: RemiseIn | None = None
+    verifiee: Literal[True] | None = None
 
     _champs_non_nuls = field_validator(
-        "designation", "type_ligne", "unite", "quantite", "taux_tva"
+        "designation", "type_ligne", "unite", "quantite", "taux_tva", "verifiee"
     )(_non_nul)
 
 
@@ -247,11 +249,42 @@ class DevisResume(BaseModel):
     archive_le: datetime | None
 
 
+class DevisSansPrix(BaseModel):
+    """Devis désigné par le bandeau « prix à renseigner » de l'accueil (E07)."""
+
+    id: UUID
+    client_nom: str | None
+    objet: str | None
+    sans_prix: int
+
+
+class CompteursDevis(BaseModel):
+    """Chiffres de l'accueil (E07), comptés sans plafond (la liste s'arrête à 200).
+
+    Seuls les devis en préparation comptent : dernière version, non archivée, BROUILLON ou
+    A_VALIDER. `prix_a_renseigner` compte des lignes (RG_02), `devis_prix_a_renseigner` des
+    devis ; `dernier_sans_prix` est le plus récent d'entre eux.
+    """
+
+    a_valider: int
+    prix_a_renseigner: int
+    devis_prix_a_renseigner: int
+    dernier_sans_prix: DevisSansPrix | None
+
+
 class VersionOut(BaseModel):
     id: UUID
     numero_version: int
     statut: Statut
     archive_le: datetime | None
+
+
+class NoteOut(BaseModel):
+    """Note interne (remarques de la dictée, DEC-050) : jamais imprimée sur le devis."""
+
+    id: UUID
+    texte: str
+    created_at: datetime
 
 
 class DevisDetail(DevisResume):
@@ -278,4 +311,5 @@ class DevisDetail(DevisResume):
     ]  # toutes les versions du dossier, de la plus ancienne à la plus récente
     # Raisons qui empêchent la validation (vide : validable). Toujours vide après validation.
     blocages_validation: list[str]
+    notes: list[NoteOut]
     snapshot_legal: dict[str, Any] | None  # figé à la validation (mentions RG_07)

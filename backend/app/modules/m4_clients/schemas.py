@@ -156,3 +156,9 @@ class ClientDetail(ClientOut):
     """Fiche client (E19 réduite) : coordonnées et chantiers ACTIFS."""
 
     chantiers: list[ChantierOut]
+
+
+class CompteurClients(BaseModel):
+    """Nombre de clients actifs (accueil E07) : la liste, elle, s'arrête à 200."""
+
+    clients: int

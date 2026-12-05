@@ -9,7 +9,8 @@ Pour chaque demande réclamée dans la file (`reclamer_demande()`, DEC-039) :
 4. rapprochement déterministe avec le catalogue (m3) et, au nom exact, avec les clients
    (m4) ; brouillon A_VALIDER créé par m5, client, type et adresse cités enregistrés sur la
    demande et demande PRET, dans la même transaction. Prix : catalogue ou « À renseigner »
-   (RG_02). Aucun client n'est créé par l'IA (US-15, RG_01).
+   (RG_02). Aucun client n'est créé par l'IA (US-15, RG_01). Remarques dictées : note
+   interne du devis (m4), jamais imprimée.
 
 Aucun appel à l'IA ne se fait transaction ouverte. Toute erreur passe la demande en ERREUR
 avec un message pour l'artisan (bouton « Réessayer », US-09) ; les transitions sont gardées
@@ -164,7 +165,7 @@ async def _extraire(
             adresse=extraction.adresse_chantier,
         )
         try:
-            return await m5.creer_brouillon_ia(
+            devis_id = await m5.creer_brouillon_ia(
                 s,
                 demande_source_id=demande_id,
                 mode_creation=mode_creation,
@@ -174,6 +175,9 @@ async def _extraire(
             )
         except m5.BrouillonImpossible as exc:
             raise EchecTraitement(str(exc)) from None
+        if extraction.remarques:  # note interne du devis, jamais imprimée (DEC-050)
+            await m4.ajouter_note_devis(s, devis_id, extraction.remarques)
+        return devis_id
 
 
 async def _marquer_erreur(entreprise_id: UUID, demande_id: UUID, message: str) -> None:

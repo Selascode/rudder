@@ -28,6 +28,7 @@ frontend/dist/
 frontend/dist-backoffice/
 frontend/dev-dist/
 frontend/.vite/
+frontend/.certificats/
 *.local
 npm-debug.log*
 pnpm-debug.log*

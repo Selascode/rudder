@@ -48,7 +48,7 @@ const devisDe = (surcharges: Partial<Devis> = {}): Devis => ({
   lignes: LIGNES,
   totaux_tva: [{ taux_tva: '10.00', base_ht: '350.00', montant_tva: '35.00' }, { taux_tva: '20.00', base_ht: '1200.00', montant_tva: '240.00' }],
   versions: [{ id: 'd1', numero_version: 1, statut: 'BROUILLON', archive_le: null }],
-  blocages_validation: [], snapshot_legal: null, demande_source_id: null, ...surcharges,
+  blocages_validation: [], snapshot_legal: null, demande_source_id: null, notes: [], ...surcharges,
 })
 const valide = devisDe({ statut: 'VALIDE', numero: 'D-2026-001', numero_dossier: 'D-2026-001', valide_le: '2026-11-21T10:00:00Z', lignes: [LIGNES[0]!], versions: [{ id: 'd1', numero_version: 1, statut: 'VALIDE', archive_le: null }] })
 
@@ -162,6 +162,13 @@ describe('E10 — révision du devis', () => {
     expect(screen.getByRole('group', { name: 'Oublis possibles : Bientôt disponible' })).toHaveAttribute('aria-disabled', 'true')
     await userEvent.click(screen.getByRole('button', { name: /Récapitulatif/ }))
     expect(routeur.state.location.pathname).toBe('/devis/d1/recapitulatif')
+  })
+
+  it('affiche les remarques de la dictée comme note interne (DEC-050)', async () => {
+    simulerApi({ devis: devisDe({ notes: [{ id: 'n1', texte: 'Accès par la cour, prévoir une bâche.', created_at: '2026-11-20T09:00:00Z' }] }) })
+    rendreApplication('/devis/d1', connecte)
+    expect(await screen.findByText('Accès par la cour, prévoir une bâche.')).toBeInTheDocument()
+    expect(screen.getByText(/n’apparaît pas sur le devis envoyé au client/)).toBeInTheDocument()
   })
 
   it('supprime un brouillon après confirmation seulement', async () => {
@@ -515,6 +522,99 @@ describe('E10 bis 1 et 2 — client et adresse cités dans la dictée (DEC-049)'
     expect(await screen.findByRole('link', { name: /Créer une fiche client/ })).toBeInTheDocument()
     expect(screen.queryByText('Cité dans la dictée')).not.toBeInTheDocument()
     expect(screen.getByRole('group', { name: 'Extrait audio de la dictée : Bientôt disponible' })).toBeInTheDocument()
+  })
+})
+
+describe('E10 bis — révision guidée d’un devis dicté, une carte par étape (DEC-051)', () => {
+  const signalee = LIGNES.map((l) => (l.id === 'l2' ? { ...l, faible_confiance_ia: true } : l))
+  const dicte = devisDe({ mode_creation: 'VOCAL', demande_source_id: 'dem1', client_id: null, client_nom: null, lignes: signalee })
+  const chantierMartin = { id: 'ch1', client_id: 'c1', libelle: 'Salle de bain', adresse_chantier: '12 rue des Lilas, Nantes', notes_acces: null, actif: true, created_at: '2026-11-15T10:00:00Z' }
+  const etape = () => screen.getByRole('progressbar', { name: 'Révision guidée' })
+
+  it('client puis chantier : une carte à la fois, chaque choix enregistré avant la suivante', async () => {
+    simulerApi({ devis: dicte, clients: [client({})], ficheClient: fiche({ chantiers: [chantierMartin] }) })
+    PATCH.mockResolvedValue(reponseApi(200, { ...dicte, client_id: 'c1', client_nom: 'Jean Martin' }) as never)
+    const { routeur } = rendreApplication('/devis/d1/revision/1', connecte)
+    expect(await screen.findByText('Étape 1 sur 6')).toBeInTheDocument() // 3 lignes + client, chantier, oublis
+    expect(etape()).toHaveAttribute('aria-valuenow', '1')
+    expect(await screen.findByText('M. Garnier')).toBeInTheDocument()
+    expect(screen.queryByText('Où a lieu le chantier ?')).not.toBeInTheDocument() // une seule carte
+
+    // Rien n'est rattaché sans choix explicite (RG_01).
+    await userEvent.click(screen.getByRole('button', { name: /Valider le client/ }))
+    expect(await screen.findByText('Choisissez un client ou créez sa fiche.')).toBeInTheDocument()
+    expect(PATCH).not.toHaveBeenCalled()
+
+    await userEvent.click(await screen.findByRole('radio', { name: /Jean Martin/ }))
+    await userEvent.click(screen.getByRole('button', { name: /Valider le client/ }))
+    await waitFor(() => expect(routeur.state.location.pathname).toBe('/devis/d1/revision/2'))
+    expect(PATCH).toHaveBeenCalledWith('/devis/{devis_id}', { ...chemin('d1'), body: { client_id: 'c1', chantier_id: null } })
+
+    expect(await screen.findByText('Où a lieu le chantier ?')).toBeInTheDocument()
+    expect(etape()).toHaveAttribute('aria-valuenow', '2')
+    await userEvent.click(await screen.findByRole('radio', { name: /Salle de bain/ }))
+    await userEvent.click(screen.getByRole('button', { name: /Valider le chantier/ }))
+    await waitFor(() => expect(routeur.state.location.pathname).toBe('/devis/d1/revision/3'))
+    expect(PATCH).toHaveBeenLastCalledWith('/devis/{devis_id}', { ...chemin('d1'), body: { chantier_id: 'ch1' } })
+  })
+
+  it('ligne signalée par l’IA : alerte, « Valider la ligne » la marque vérifiée et passe à la suivante', async () => {
+    const avecClient = { ...dicte, client_id: 'c1', client_nom: 'Jean Martin' }
+    simulerApi({ devis: avecClient })
+    PATCH.mockResolvedValue(reponseApi(200, avecClient) as never)
+    const { routeur } = rendreApplication('/devis/d1/revision/4', connecte)
+    expect(await screen.findByText('Ligne 2 sur 3', { selector: 'p' })).toBeInTheDocument()
+    expect(await screen.findByText(/L’IA n’est pas sûre de cette ligne/)).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Prix unitaire HT'), '80')
+    await userEvent.click(screen.getByRole('button', { name: /Valider la ligne/ }))
+    await waitFor(() => expect(routeur.state.location.pathname).toBe('/devis/d1/revision/5'))
+    expect(PATCH).toHaveBeenCalledWith('/devis/{devis_id}/lignes/{ligne_id}', {
+      params: { path: { devis_id: 'd1', ligne_id: 'l2' } },
+      body: { designation: 'Béton armé', type_ligne: 'FOURNITURE', unite: 'M3', quantite: '1', prix_unitaire_ht: '80', taux_tva: '20', remise: null, verifiee: true },
+    })
+
+    // Ligne sûre : enregistrée telle quelle, sans marque de vérification.
+    expect(await screen.findByText('Ligne 3 sur 3', { selector: 'p' })).toBeInTheDocument()
+    expect(screen.queryByText(/L’IA n’est pas sûre/)).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /Valider la ligne/ }))
+    await waitFor(() => expect(routeur.state.location.pathname).toBe('/devis/d1/revision/6'))
+    expect(PATCH).toHaveBeenLastCalledWith('/devis/{devis_id}/lignes/{ligne_id}', expect.objectContaining({ body: expect.not.objectContaining({ verifiee: true }) }))
+  })
+
+  it('reprend à la première ligne non vérifiée', async () => {
+    simulerApi({ devis: { ...dicte, client_id: 'c1', client_nom: 'Jean Martin' } })
+    const { routeur } = rendreApplication('/devis/d1/revision', connecte)
+    await waitFor(() => expect(routeur.state.location.pathname).toBe('/devis/d1/revision/4'))
+    expect(await screen.findByText(/L’IA n’est pas sûre de cette ligne/)).toBeInTheDocument()
+  })
+
+  it('tout vérifié : reprise à la dernière étape, oublis en « Bientôt », puis E11', async () => {
+    simulerApi({ devis: { ...dicte, client_id: 'c1', client_nom: 'Jean Martin', lignes: LIGNES } })
+    const { routeur } = rendreApplication('/devis/d1/revision/99', connecte) // étape hors du devis
+    await waitFor(() => expect(routeur.state.location.pathname).toBe('/devis/d1/revision/6'))
+    expect(await screen.findByRole('heading', { name: 'Oublis possibles' })).toBeInTheDocument()
+    expect(screen.getByText('Dernière étape', { selector: 'p' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Suggestions de lignes souvent oubliées : Bientôt disponible' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Ajouter une ligne à la main/ })).toHaveAttribute('href', '/devis/d1/lignes/nouvelle')
+    await userEvent.click(screen.getByRole('button', { name: /^Récapitulatif/ }))
+    expect(routeur.state.location.pathname).toBe('/devis/d1/recapitulatif')
+  })
+
+  it('E10 propose de reprendre la révision d’un devis dicté inachevé, jamais d’un devis manuel ou validé', async () => {
+    simulerApi({ devis: { ...dicte, client_id: 'c1', client_nom: 'Jean Martin' } })
+    rendreApplication('/devis/d1', connecte)
+    expect(await screen.findByRole('link', { name: /Reprendre la révision guidée/ })).toHaveAttribute('href', '/devis/d1/revision')
+  })
+
+  it('devis manuel : pas de bandeau ; devis validé : révision inaccessible (RG_05)', async () => {
+    simulerApi({ devis: devisDe({ lignes: signalee }) })
+    const { routeur } = rendreApplication('/devis/d1', connecte)
+    expect(await screen.findByText('Béton armé')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Reprendre la révision guidée/ })).not.toBeInTheDocument()
+
+    simulerApi({ devis: { ...valide, demande_source_id: 'dem1' } })
+    await routeur.navigate('/devis/d9/revision/1')
+    await waitFor(() => expect(routeur.state.location.pathname).toBe('/devis/d1')) // retour au devis, lecture seule
   })
 })
 

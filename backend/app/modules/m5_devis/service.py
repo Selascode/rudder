@@ -24,14 +24,17 @@ from app.modules.m4_clients import contrat as m4
 from app.modules.m5_devis import repository as repo
 from app.modules.m5_devis.calcul import CalculImpossible, LigneACalculer, Remise, calculer
 from app.modules.m5_devis.schemas import (
+    CompteursDevis,
     DevisCreate,
     DevisDetail,
     DevisResume,
+    DevisSansPrix,
     DevisUpdate,
     DupliquerIn,
     LigneCreate,
     LigneOut,
     LigneUpdate,
+    NoteOut,
     RemiseIn,
     RemiseOut,
     Statut,
@@ -172,6 +175,10 @@ async def _detail(s: AsyncSession, devis: RowMapping) -> DevisDetail:
                 VersionOut.model_validate(v) for v in await repo.versions(s, devis["dossier_id"])
             ],
             "blocages_validation": await _blocages(s, devis, lignes),
+            "notes": [
+                NoteOut(id=n.id, texte=n.texte, created_at=n.created_at)
+                for n in await m4.notes_du_devis(s, devis["id"])
+            ],
         }
     )
 
@@ -211,6 +218,17 @@ async def lister(
         decalage=decalage,
     )
     return [DevisResume.model_validate(lg) for lg in lignes]
+
+
+async def compteurs(s: AsyncSession) -> CompteursDevis:
+    totaux = await repo.compteurs(s)
+    dernier = await repo.dernier_devis_sans_prix(s) if totaux["prix_a_renseigner"] else None
+    return CompteursDevis(
+        a_valider=totaux["a_valider"],
+        prix_a_renseigner=totaux["prix_a_renseigner"],
+        devis_prix_a_renseigner=totaux["devis_prix_a_renseigner"],
+        dernier_sans_prix=DevisSansPrix.model_validate(dernier) if dernier else None,
+    )
 
 
 async def lire(s: AsyncSession, devis_id: UUID) -> DevisDetail:
@@ -331,7 +349,9 @@ async def modifier_ligne(
     s: AsyncSession, devis_id: UUID, ligne_id: UUID, data: LigneUpdate
 ) -> DevisDetail:
     await _modifiable(s, devis_id)
-    demandes = data.model_dump(exclude_unset=True, exclude={"remise", "taux_tva"})
+    demandes = data.model_dump(exclude_unset=True, exclude={"remise", "taux_tva", "verifiee"})
+    if data.verifiee:  # E10 bis : l'artisan a vérifié la ligne signalée par l'IA (DEC-051)
+        demandes["faible_confiance_ia"] = False
     if "prix_unitaire_ht" in demandes:  # US-17 : saisir le prix, ou le retirer (RG_02)
         demandes["prix_a_renseigner"] = demandes["prix_unitaire_ht"] is None
     if "remise" in data.model_fields_set:

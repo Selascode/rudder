@@ -1,0 +1,259 @@
+[
+  {
+    "id": "carrelage-salle-de-bain",
+    "texte": "Salle de bain chez monsieur Garnier, 12 rue des Lilas à Nantes. Dépose du carrelage existant sur huit mètres carrés, pose de carrelage au sol huit mètres carrés avec du grès cérame 60 par 60, et la faïence murale sur quinze mètres carrés. Évacuation des gravats.",
+    "client": "garnier", "type_client": "PARTICULIER", "adresse": "lilas", "remarques": false,
+    "lignes": [
+      {"mots": ["depose", "carrelage"], "quantite": "8", "catalogue": "Dépose de carrelage existant"},
+      {"mots": ["pose", "carrelage"], "quantite": "8", "catalogue": "Pose de carrelage sol"},
+      {"mots": ["gres"], "quantite": "8", "catalogue": "Carrelage grès cérame 60x60"},
+      {"mots": ["faience"], "quantite": "15", "catalogue": "Pose de faïence murale"},
+      {"mots": ["gravats"], "quantite": "1", "catalogue": "Évacuation des gravats"}
+    ]
+  },
+  {
+    "id": "peinture-sejour",
+    "texte": "Pour madame Lefort, appartement au 3 avenue Foch à Lyon. Lessivage des murs du séjour, à peu près quarante mètres carrés, rebouchage et ponçage sur la même surface, peinture deux couches sur les murs, quarante mètres carrés, et le plafond, dix-huit mètres carrés. Elle part en vacances du 10 au 20, on peut passer avec la clé de la gardienne.",
+    "client": "lefort", "type_client": "PARTICULIER", "adresse": "foch", "remarques": true,
+    "lignes": [
+      {"mots": ["lessivage"], "quantite": "40", "catalogue": "Lessivage des murs", "a_verifier": true},
+      {"mots": ["poncage"], "quantite": "40", "catalogue": "Enduit de rebouchage et ponçage"},
+      {"mots": ["peinture", "mur"], "quantite": "40", "catalogue": "Peinture murale deux couches"},
+      {"mots": ["plafond"], "quantite": "18", "catalogue": "Peinture plafond"}
+    ]
+  },
+  {
+    "id": "electricite-bureaux-pro",
+    "texte": "Bureaux de la société Bati Conseil, 8 rue du Port à Lorient. Mise en conformité électrique complète, six prises en plus, trois interrupteurs, et huit spots LED encastrés dans le faux plafond. Intervention le samedi uniquement.",
+    "client": "bati conseil", "type_client": "PRO", "adresse": "port", "remarques": true,
+    "lignes": [
+      {"mots": ["conformite"], "quantite": "1", "catalogue": "Mise en conformité électrique"},
+      {"mots": ["prise"], "quantite": "6", "catalogue": "Pose de prise électrique"},
+      {"mots": ["interrupteur"], "quantite": "3", "catalogue": "Pose d'interrupteur"},
+      {"mots": ["spot"], "quantite": "8", "catalogue": "Pose de spot LED encastré"}
+    ],
+    "interdits": [["faux plafond"]]
+  },
+  {
+    "id": "plomberie-fuite",
+    "texte": "Recherche de fuite chez monsieur et madame Diallo, 45 chemin des Vignes à Angers, et débouchage de la canalisation de la cuisine. Remplacement du siphon aussi.",
+    "client": "diallo", "type_client": "PARTICULIER", "adresse": "vignes", "remarques": false,
+    "lignes": [
+      {"mots": ["fuite"], "quantite": "1", "catalogue": "Recherche de fuite"},
+      {"mots": ["debouchage"], "quantite": "1", "catalogue": "Débouchage canalisation"},
+      {"mots": ["siphon"], "quantite": "1", "catalogue": null}
+    ]
+  },
+  {
+    "id": "parquet-mots-deformes",
+    "texte": "Pause de parké flottant dans la chambre, vingt deux mètres carrés, avec le parquet chaine fourni, et pause des plintes sur dix huit mètres linéaires.",
+    "client": null, "type_client": null, "adresse": null, "remarques": false,
+    "lignes": [
+      {"mots": ["pose", "parquet"], "quantite": "22", "catalogue": "Pose de parquet flottant"},
+      {"mots": ["parquet", "chene"], "quantite": "22", "catalogue": "Parquet flottant chêne"},
+      {"mots": ["plinthe"], "quantite": "18", "catalogue": "Pose de plinthes"}
+    ]
+  },
+  {
+    "id": "chauffe-eau-sci",
+    "texte": "Remplacement du chauffe-eau pour la SCI Les Tilleuls, résidence les Tilleuls bâtiment B à Rennes, plus le groupe de sécurité et le déplacement.",
+    "client": "tilleuls", "type_client": "PRO", "adresse": "rennes", "remarques": false,
+    "lignes": [
+      {"mots": ["chauffe"], "quantite": "1", "catalogue": "Remplacement de chauffe-eau"},
+      {"mots": ["groupe", "securite"], "quantite": "1", "catalogue": null},
+      {"mots": ["deplacement"], "quantite": "1", "catalogue": "Déplacement"}
+    ]
+  },
+  {
+    "id": "menuiserie-fenetres",
+    "texte": "Pose de quatre fenêtres PVC et deux volets roulants chez madame Moreau, 7 impasse des Roses à Tours. Il faudra aussi reprendre les appuis de fenêtre.",
+    "client": "moreau", "type_client": "PARTICULIER", "adresse": "roses", "remarques": false,
+    "lignes": [
+      {"mots": ["fenetre"], "quantite": "4", "catalogue": "Pose de fenêtre PVC"},
+      {"mots": ["volet"], "quantite": "2", "catalogue": "Pose de volet roulant"},
+      {"mots": ["appui"], "catalogue": null}
+    ]
+  },
+  {
+    "id": "isolation-combles",
+    "texte": "Combles à isoler, environ soixante mètres carrés en laine de verre, et une cloison en placo BA treize de douze mètres carrés pour faire une chambre. Accès par une trappe étroite, prévoir un échafaudage.",
+    "client": null, "type_client": null, "adresse": null, "remarques": true,
+    "lignes": [
+      {"mots": ["isolation"], "quantite": "60", "catalogue": "Isolation laine de verre combles", "a_verifier": true},
+      {"mots": ["cloison"], "quantite": "12", "catalogue": "Pose de cloison placo BA13"}
+    ],
+    "tolerees": [["echafaudage"]]
+  },
+  {
+    "id": "maconnerie-demolition-dalle",
+    "texte": "Démolition de la cloison entre cuisine et séjour, à peu près dix mètres carrés, coulage d'une dalle béton de vingt-cinq mètres carrés dans le garage, évacuation des gravats et bâchage du chantier.",
+    "client": null, "type_client": null, "adresse": null, "remarques": false,
+    "lignes": [
+      {"mots": ["demolition"], "quantite": "10", "catalogue": "Démolition de cloison", "a_verifier": true},
+      {"mots": ["dalle"], "quantite": "25", "catalogue": "Coulage de dalle béton"},
+      {"mots": ["gravats"], "quantite": "1", "catalogue": "Évacuation des gravats"},
+      {"mots": ["bachage"], "quantite": "1", "catalogue": "Protection et bâchage du chantier"}
+    ]
+  },
+  {
+    "id": "prix-cites-ignores",
+    "texte": "Pose d'un WC suspendu à 350 euros et d'un lavabo, je compte 200 euros, chez monsieur Petit, 2 rue Neuve à Caen.",
+    "client": "petit", "type_client": "PARTICULIER", "adresse": "neuve", "remarques": false,
+    "prix_cites": ["350.00", "200.00"],
+    "lignes": [
+      {"mots": ["wc"], "quantite": "1", "catalogue": "Pose de WC suspendu"},
+      {"mots": ["lavabo"], "quantite": "1", "catalogue": "Pose de lavabo"}
+    ]
+  },
+  {
+    "id": "negation-plafond",
+    "texte": "Rafraîchir la chambre d'amis : peinture des murs trente mètres carrés, mais pas le plafond, il est en bon état. Pose de papier peint sur un pan de mur, huit mètres carrés.",
+    "client": null, "type_client": null, "adresse": null, "remarques": false,
+    "lignes": [
+      {"mots": ["peinture", "mur"], "quantite": "30", "catalogue": "Peinture murale deux couches"},
+      {"mots": ["papier peint"], "quantite": "8", "catalogue": "Pose de papier peint"}
+    ],
+    "interdits": [["plafond"]]
+  },
+  {
+    "id": "depannage-heures",
+    "texte": "Petit dépannage chez madame Rossi : trois heures de main-d'œuvre pour réparer la porte du garage, plus le déplacement.",
+    "client": "rossi", "type_client": "PARTICULIER", "adresse": null, "remarques": false,
+    "lignes": [
+      {"mots": ["main"], "quantite": "3", "catalogue": "Main-d'œuvre"},
+      {"mots": ["deplacement"], "quantite": "1", "catalogue": "Déplacement"}
+    ],
+    "tolerees": [["porte"], ["garage"], ["reparation"]]
+  },
+  {
+    "id": "quantite-decimale",
+    "texte": "Ragréage du sol sur douze virgule cinq mètres carrés et pose de carrelage sol sur la même surface, dans l'entrée.",
+    "client": null, "type_client": null, "adresse": null, "remarques": false,
+    "lignes": [
+      {"mots": ["ragreage"], "quantite": "12.5", "catalogue": "Ragréage du sol"},
+      {"mots": ["carrelage"], "quantite": "12.5", "catalogue": "Pose de carrelage sol"}
+    ]
+  },
+  {
+    "id": "syndic-cage-escalier",
+    "texte": "Pour le syndic Foncia, copropriété du 18 boulevard Victor Hugo à Nice : remplacement de six points lumineux dans la cage d'escalier et pose d'un tableau électrique neuf. Travaux à faire en journée, les résidents doivent être prévenus.",
+    "client": "foncia", "type_client": "PRO", "adresse": "hugo", "remarques": true,
+    "lignes": [
+      {"mots": ["lumineux"], "quantite": "6", "catalogue": "Point lumineux"},
+      {"mots": ["tableau"], "quantite": "1", "catalogue": "Tableau électrique"}
+    ]
+  },
+  {
+    "id": "cuisine-complete",
+    "texte": "Rénovation complète de la cuisine de monsieur Bernard, 5 place du Marché à Dijon. Dépose du carrelage existant douze mètres carrés, ragréage douze mètres carrés, pose de carrelage sol douze mètres carrés, faïence murale six mètres carrés, quatre prises, deux points lumineux, peinture plafond douze mètres carrés, pose de l'évier et du plan de travail, et nettoyage de fin de chantier.",
+    "client": "bernard", "type_client": "PARTICULIER", "adresse": "marche", "remarques": false,
+    "lignes": [
+      {"mots": ["depose"], "quantite": "12", "catalogue": "Dépose de carrelage existant"},
+      {"mots": ["ragreage"], "quantite": "12", "catalogue": "Ragréage du sol"},
+      {"mots": ["pose", "carrelage"], "quantite": "12", "catalogue": "Pose de carrelage sol"},
+      {"mots": ["faience"], "quantite": "6", "catalogue": "Pose de faïence murale"},
+      {"mots": ["prise"], "quantite": "4", "catalogue": "Pose de prise électrique"},
+      {"mots": ["lumineux"], "quantite": "2", "catalogue": "Point lumineux"},
+      {"mots": ["plafond"], "quantite": "12", "catalogue": "Peinture plafond"},
+      {"mots": ["evier"], "catalogue": null},
+      {"mots": ["plan de travail"], "catalogue": null},
+      {"mots": ["nettoyage"], "quantite": "1", "catalogue": "Nettoyage de fin de chantier"}
+    ]
+  },
+  {
+    "id": "hors-catalogue-uniquement",
+    "texte": "Pose d'une cuisine équipée en kit, montage des meubles hauts et bas, et raccordement du lave-vaisselle.",
+    "client": null, "type_client": null, "adresse": null, "remarques": false,
+    "lignes": [
+      {"mots": ["meubles"], "catalogue": null},
+      {"mots": ["lave"], "quantite": "1", "catalogue": null}
+    ],
+    "tolerees": [["cuisine"]]
+  },
+  {
+    "id": "radiateurs-seche-serviettes",
+    "texte": "Pose de trois radiateurs électriques dans les chambres, et un sèche-serviettes dans la salle de bain, chez madame Faure.",
+    "client": "faure", "type_client": "PARTICULIER", "adresse": null, "remarques": false,
+    "lignes": [
+      {"mots": ["radiateur"], "quantite": "3", "catalogue": "Pose de radiateur électrique"},
+      {"mots": ["seche"], "quantite": "1", "catalogue": null}
+    ]
+  },
+  {
+    "id": "portes-interieures",
+    "texte": "Remplacement de deux portes intérieures, dépose des anciennes comprise, chez monsieur Lambert au 9 rue Pasteur à Brest.",
+    "client": "lambert", "type_client": "PARTICULIER", "adresse": "pasteur", "remarques": false,
+    "lignes": [
+      {"mots": ["porte"], "quantite": "2", "catalogue": "Pose de porte intérieure"}
+    ],
+    "tolerees": [["depose"]]
+  },
+  {
+    "id": "baignoire-en-douche",
+    "texte": "Remplacement de la baignoire par une douche : pose d'un receveur, d'une paroi de douche et d'un mitigeur thermostatique. Démolition de la baignoire et évacuation.",
+    "client": null, "type_client": null, "adresse": null, "remarques": false,
+    "lignes": [
+      {"mots": ["receveur"], "quantite": "1", "catalogue": "Pose de receveur de douche"},
+      {"mots": ["paroi"], "quantite": "1", "catalogue": "Paroi de douche"},
+      {"mots": ["mitigeur"], "quantite": "1", "catalogue": "Pose de mitigeur"},
+      {"mots": ["baignoire"], "catalogue": null},
+      {"mots": ["evacuation"], "quantite": "1", "catalogue": "Évacuation des gravats"}
+    ],
+    "tolerees": [["douche"]]
+  },
+  {
+    "id": "faux-plafond-spots",
+    "texte": "Faux plafond en placo dans le couloir, quinze mètres carrés, avec six spots encastrés.",
+    "client": null, "type_client": null, "adresse": null, "remarques": false,
+    "lignes": [
+      {"mots": ["faux plafond"], "quantite": "15", "catalogue": "Faux plafond placo"},
+      {"mots": ["spot"], "quantite": "6", "catalogue": "Pose de spot LED encastré"}
+    ]
+  },
+  {
+    "id": "papier-peint-deforme",
+    "texte": "Pose de papier paint dans la chambre des enfants, vingt mètres carrés, et peinture du plafond douze mètres carrés. Le client veut que ce soit fini avant Noël.",
+    "client": null, "type_client": null, "adresse": null, "remarques": true,
+    "lignes": [
+      {"mots": ["papier"], "quantite": "20", "catalogue": "Pose de papier peint"},
+      {"mots": ["plafond"], "quantite": "12", "catalogue": "Peinture plafond"}
+    ]
+  },
+  {
+    "id": "plinthes-metres-lineaires",
+    "texte": "Pose de plinthes dans tout l'appartement, à peu près quarante-cinq mètres linéaires, et peinture des plinthes.",
+    "client": null, "type_client": null, "adresse": null, "remarques": false,
+    "lignes": [
+      {"mots": ["pose", "plinthe"], "quantite": "45", "catalogue": "Pose de plinthes", "a_verifier": true},
+      {"mots": ["peinture", "plinthe"], "catalogue": null}
+    ]
+  },
+  {
+    "id": "debouchage-court",
+    "texte": "Débouchage WC urgent chez madame Martin.",
+    "client": "martin", "type_client": "PARTICULIER", "adresse": null, "remarques": false,
+    "lignes": [
+      {"mots": ["debouchage"], "quantite": "1"}
+    ]
+  },
+  {
+    "id": "terrasse-exterieure",
+    "texte": "Terrasse : coulage d'une dalle béton de trente mètres carrés environ, et pose de carrelage extérieur sur la même surface, plus une journée de nettoyage.",
+    "client": null, "type_client": null, "adresse": null, "remarques": false,
+    "lignes": [
+      {"mots": ["dalle"], "quantite": "30", "catalogue": "Coulage de dalle béton", "a_verifier": true},
+      {"mots": ["carrelage"], "quantite": "30"},
+      {"mots": ["nettoyage"]}
+    ]
+  },
+  {
+    "id": "agence-appartement-temoin",
+    "texte": "Pour l'agence immobilière Square Habitat, appartement témoin au 22 rue de la Gare à Metz : lessivage et peinture des murs, soixante-dix mètres carrés, et remplacement de deux interrupteurs. Les clés sont à l'agence.",
+    "client": "square habitat", "type_client": "PRO", "adresse": "gare", "remarques": true,
+    "lignes": [
+      {"mots": ["lessivage"], "quantite": "70", "catalogue": "Lessivage des murs"},
+      {"mots": ["peinture"], "quantite": "70", "catalogue": "Peinture murale deux couches"},
+      {"mots": ["interrupteur"], "quantite": "2", "catalogue": "Pose d'interrupteur"}
+    ]
+  }
+]

@@ -1,11 +1,13 @@
 """Contrat public de m4_clients : SEULE interface que les autres modules (m2, m5) utilisent.
 
-Lecture uniquement : aucun autre module n'écrit dans `client` ni `chantier`. Les objets
-rendus sont des dataclasses immuables, jamais des lignes SQL ni des modèles de l'API.
+Aucun autre module n'écrit dans `client`, `chantier` ni `piece_jointe_note` : il passe par
+ces fonctions. Les objets rendus sont des dataclasses immuables, jamais des lignes SQL ni des
+modèles de l'API.
 """
 
 import unicodedata
 from dataclasses import dataclass
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -89,3 +91,29 @@ async def client_au_nom(s: AsyncSession, nom: str) -> UUID | None:
     )
     trouves = [c["id"] for c in candidats if mots_du_nom(c["nom_ou_raison_sociale"]) == mots]
     return trouves[0] if len(trouves) == 1 else None
+
+
+@dataclass(frozen=True, slots=True)
+class NoteDevis:
+    """Note interne d'un devis (remarques de la dictée, DEC-050) : jamais imprimée."""
+
+    id: UUID
+    texte: str
+    created_at: datetime
+
+
+NOTE_LONGUEUR_MAX = 1000
+
+
+async def ajouter_note_devis(s: AsyncSession, devis_id: UUID, texte: str) -> None:
+    """Note interne rattachée au devis (contexte tenant de `s`). Texte vide : rien."""
+    texte = " ".join(texte.split())[:NOTE_LONGUEUR_MAX]
+    if texte:
+        await repo.ajouter_note_devis(s, devis_id, texte)
+
+
+async def notes_du_devis(s: AsyncSession, devis_id: UUID) -> list[NoteDevis]:
+    return [
+        NoteDevis(id=n["id"], texte=n["texte_note"], created_at=n["created_at"])
+        for n in await repo.notes_devis(s, devis_id)
+    ]
