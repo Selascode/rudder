@@ -254,3 +254,11 @@
 - Tests : 676 pytest, 351 Vitest. Régressions volontaires détectées (9) : vérification sans effet, signalement remis par `false` ou `null`, ligne jamais marquée vérifiée, ligne sûre marquée vérifiée, reprise qui ignore les signalements, client validé sans choix, révision d'un devis validé, bandeau sur un devis manuel.
 - Machine : disque interne à 90 % ; 4 modèles Ollama inutilisés par Rudder copiés (empreintes vérifiées) sur le disque externe puis retirés, caches Docker, pip et npm vidés : 65 %. `qwen2.5:7b` reste sur le disque interne.
 - Décisions : DEC-050, DEC-051.
+
+## 2026-12-06 — feat/parcours-telephone (IA : travaux énumérés, corpus)
+- Demande du porteur de projet : corriger l'oubli de « le raccordement de la hotte » puis continuer (corpus, accueil E07) ; puis question sur le passage à une clé d'API.
+- Fait (DEC-052) : `travaux` avant `lignes`, filet de sécurité dans `Extraction`, corpus de 25 dictées. Banc : la hotte retrouvée (168 s au lieu de 93 s). Corpus local `qwen2.5:7b` : 4 parfaites sur 9 mesurées, 87 s en moyenne ; défauts : rapprochement trop prudent (« prises », « interrupteurs »), fourniture fondue dans la pose, « pose de cloison » rattachée à « Démolition de cloison ».
+- Incidents : premier passage du corpus tué par manque de mémoire (Vitest en parallèle d'Ollama, 14 Go) ; second passage : 16 cas en erreur après que l'exemple « <ta clé> » a été recopié dans `.env` (en-tête HTTP non ASCII) → clé illisible désormais refusée au démarrage.
+- Clé d'API : déjà prise en charge par l'adaptateur `compatible_openai` (DEC-044), configuration seulement. Choix du porteur de projet : Gemini (hors UE) pour l'extraction en développement ; la règle DEC-044 le refuse hors `development`, donc fournisseur UE à retenir avant les pilotes. Corpus arrêté à sa demande (il était déjà terminé).
+- Tests : 683 pytest. Régressions volontaires détectées (8) : ligne de repli absente, approximation non signalée, repli sans numéro, `travaux` hors schéma, consigne retirée, clé illisible acceptée (et 2 des essais précédents de cette tranche).
+- Décisions : DEC-052.

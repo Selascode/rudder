@@ -11,6 +11,7 @@ worker ne démarre pas.
 
 import ipaddress
 import logging
+import re
 from dataclasses import dataclass
 from typing import Literal, get_args
 from urllib.parse import urlsplit
@@ -85,6 +86,10 @@ class Choix:
         return f"{_LIBELLE[self.capacite]} {self.fournisseur} ({self.localisation}{modele})"
 
 
+# Clé d'API : caractères ASCII imprimables, sans espace, guillemets ni chevrons.
+_CLE_LISIBLE = re.compile(r"[!#-&(-;=?-~]+")
+
+
 def hote_local(hote: str) -> bool:
     """Adresse de la machine ou du réseau privé : IP privée ou de bouclage, `localhost`, nom
     de service Docker (sans point) ou nom en `.internal` (ex. `host.docker.internal`)."""
@@ -143,6 +148,13 @@ def _choix(reglages: Settings, capacite: Capacite, erreurs: list[str]) -> Choix 
     cle: SecretStr | None = getattr(reglages, f"{prefixe}API_KEY")
     if cle is not None and not cle.get_secret_value().strip():
         cle = None
+    if cle is not None and not _CLE_LISIBLE.fullmatch(cle.get_secret_value()):
+        # Ex. « <ta clé> » recopié de la documentation : sinon, échec opaque à chaque appel
+        # (en-tête HTTP non ASCII). La valeur n'est jamais citée.
+        erreurs.append(
+            f"{prefixe}API_KEY illisible : recopiez la clé du fournisseur telle quelle "
+            "(caractères ASCII, sans espace ni « < > »)."
+        )
     if adaptateur.serveur and localisation is not Localisation.LOCAL and cle is None:
         erreurs.append(f"{prefixe}API_KEY requise pour un fournisseur « {localisation} ».")
     if capacite == "LLM" and fournisseur == "compatible_openai":

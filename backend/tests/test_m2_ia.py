@@ -30,6 +30,7 @@ from app.modules.m2_ia.fournisseurs import (
     SimulateurExtraction,
     SimulateurTranscription,
 )
+from app.modules.m2_ia.schemas import Extraction
 from app.modules.m3_catalogue.contrat import EntreeCatalogue
 from tests.conftest import OutboxEmailSender, RegistreComptes
 from tests.outils_migrations import alembic, dsn_asyncpg
@@ -357,6 +358,80 @@ async def test_aucun_prix_venu_de_l_ia(
     prix = sorted(str(lg["prix_unitaire_ht"]) for lg in devis["lignes"])
     assert prix == ["40.00", "None", "None", "None", "None"]  # seul le catalogue fixe un prix
     assert Decimal(devis["total_ht"]) == Decimal("400.00")
+
+
+async def test_travail_oublie_par_le_modele_devient_une_ligne_a_verifier(
+    client: AsyncClient, compte: Compte
+) -> None:
+    """DEC-052 : le modèle liste les travaux dits, puis une ligne par travail. Un travail sans
+    ligne est ajouté « à vérifier », à sa place, sans prix inventé ; une quantité dite
+    « environ » rend sa ligne « à vérifier »."""
+    await _prestation(client, compte, designation="Peinture murale", prix_unitaire_ht="24.00")
+    await _prestation(
+        client,
+        compte,
+        designation="Évacuation des gravats",
+        type_ligne="FORFAIT",
+        unite="FORFAIT",
+        prix_unitaire_ht="180.00",
+    )
+    extracteur = ExtracteurFixe(
+        {
+            "objet": "Cuisine",
+            "travaux": ["peinture murale sur environ trente mètres carrés",
+                        "et le raccordement de la hotte", "l'évacuation des gravats",
+                        "trois prises"],
+            "lignes": [
+                {"travail": 1, "designation": "Peinture murale",
+                 "reference_catalogue": "Peinture murale", "quantite": "30", "unite": "M2",
+                 "type_ligne": "MAIN_OEUVRE"},
+                {"travail": 4, "designation": "Prise électrique", "quantite": "3", "unite": "UNITE",
+                 "type_ligne": "MAIN_OEUVRE"},
+            ],
+        }
+    )  # fmt: skip
+    demande = (await _ecrit(client, compte, "dicté")).json()
+    await _traiter(compte, Fournisseurs(SimulateurTranscription(), extracteur))
+    devis_id = (await _demande(client, compte, demande["id"]))["devis_id"]
+    devis = await _ok(await client.get(f"/devis/{devis_id}", headers=compte.auth))
+
+    vues = [
+        (lg["designation"], lg["quantite"], lg["prix_unitaire_ht"], lg["faible_confiance_ia"])
+        for lg in devis["lignes"]
+    ]
+    assert vues == [
+        ("Peinture murale", "30.00", "24.00", True),  # « environ »
+        ("Raccordement de la hotte", "1.00", None, True),  # oublié : ajouté, sans prix
+        ("Évacuation des gravats", "1.00", "180.00", True),  # oublié, au nom exact du catalogue
+        ("Prise électrique", "3.00", None, False),
+    ]
+
+
+def test_travaux_sans_rattachement_fiable_ne_rajoutent_rien() -> None:
+    """Sans numéro de travail sur chaque ligne (ou travaux mal formés), on ne devine pas
+    quelle ligne correspond à quoi : les lignes du modèle restent telles quelles."""
+    lignes = [{"designation": "Peinture", "quantite": "30"}, {"travail": 2, "designation": "Prise"}]
+    sans_numero = Extraction.model_validate(
+        {"travaux": ["peinture", "prises", "hotte"], "lignes": lignes}
+    )
+    assert [lg.designation for lg in sans_numero.lignes] == ["Peinture", "Prise"]
+    hors_liste = Extraction.model_validate(
+        {"travaux": ["peinture"], "lignes": [{"travail": 3, "designation": "Peinture"}]}
+    )
+    assert [lg.designation for lg in hors_liste.lignes] == ["Peinture"]
+    for invalide in ("peinture", [1, 2], [""], ["x" * 256], ["t"] * 201, None):
+        ex = Extraction.model_validate(
+            {"travaux": invalide, "lignes": [{"travail": 1, "designation": "Peinture"}]}
+        )
+        assert ex.travaux == [] and len(ex.lignes) == 1, invalide
+    # « dans les combles » n'est pas une quantité approximative.
+    combles = Extraction.model_validate(
+        {
+            "travaux": ["isolation dans les combles"],
+            "lignes": [{"travail": 1, "designation": "Isolation"}],
+        }
+    )
+    assert combles.lignes[0].faible_confiance is False
 
 
 async def test_ligne_verifiee_retire_le_signalement_de_l_ia(

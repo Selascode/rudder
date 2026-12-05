@@ -468,8 +468,14 @@ def test_vocabulaire_de_transcription_sans_doublon_et_borne() -> None:
 
 
 def test_schema_et_consigne_demandent_client_et_adresse() -> None:
-    for champ in ("client", "type_client", "adresse_chantier", "remarques"):
+    for champ in ("client", "type_client", "adresse_chantier", "remarques", "travaux"):
         assert champ in SCHEMA_EXTRACTION["required"] and f'"{champ}"' in PROMPT_EXTRACTION
+    # Le modèle écrit les champs dans l'ordre du schéma : travaux listés AVANT les lignes,
+    # chaque ligne commence par son numéro de travail (contrôle des oublis, DEC-052).
+    champs = list(SCHEMA_EXTRACTION["properties"])
+    assert champs.index("travaux") < champs.index("lignes")
+    assert next(iter(SCHEMA_EXTRACTION["properties"]["lignes"]["items"]["properties"])) == "travail"
+    assert "Aucun élément sans sa ligne" in PROMPT_EXTRACTION and "environ" in PROMPT_EXTRACTION
     assert "N'invente jamais de nom" in PROMPT_EXTRACTION
     assert "faible_confiance" in PROMPT_EXTRACTION and "déformés" in PROMPT_EXTRACTION
 
@@ -638,6 +644,10 @@ INVALIDES: list[tuple[dict[str, object], str]] = [
     (_llm_ue(AI_LLM_BASE_URL="http://ia.exemple.eu/v1"), "doit être en https"),
     (_llm_ue(AI_LLM_API_KEY=None), "AI_LLM_API_KEY requise"),
     (_llm_ue(AI_LLM_API_KEY="  "), "AI_LLM_API_KEY requise"),
+    # Exemple de la documentation recopié tel quel : refusé au démarrage, valeur jamais citée.
+    (_llm_ue(AI_LLM_API_KEY="<ta clé>"), "AI_LLM_API_KEY illisible"),
+    (_llm_ue(AI_LLM_API_KEY="clé-sk-123"), "AI_LLM_API_KEY illisible"),
+    (_llm_ue(AI_LLM_API_KEY="sk 123"), "AI_LLM_API_KEY illisible"),
     (_llm_ue(AI_LLM_LOCALISATION="local"), "hôte public : incompatible avec « local »"),
     (_llm_ue(AI_LLM_SORTIE="xml"), "AI_LLM_SORTIE « xml » invalide"),
     (
