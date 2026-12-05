@@ -3,10 +3,13 @@
 Pour chaque demande réclamée dans la file (`reclamer_demande()`, DEC-039) :
 1. contexte de son entreprise (app_user + RLS) ; consentement revérifié (retrait possible
    entre l'envoi et le traitement, US-42) ;
-2. vocal : audio relu dans S3, transcrit, transcription enregistrée -> EXTRACTION ;
+2. vocal : audio relu dans S3, transcrit, transcription enregistrée -> EXTRACTION
+   (vocabulaire d'amorce tiré du catalogue, DEC-049) ;
 3. extraction structurée avec le catalogue SANS prix ; réponse validée (`Extraction`) ;
-4. rapprochement déterministe avec le catalogue (m3), brouillon A_VALIDER créé par m5 et
-   demande PRET, dans la même transaction. Prix : catalogue ou « À renseigner » (RG_02).
+4. rapprochement déterministe avec le catalogue (m3) et, au nom exact, avec les clients
+   (m4) ; brouillon A_VALIDER créé par m5, client, type et adresse cités enregistrés sur la
+   demande et demande PRET, dans la même transaction. Prix : catalogue ou « À renseigner »
+   (RG_02). Aucun client n'est créé par l'IA (US-15, RG_01).
 
 Aucun appel à l'IA ne se fait transaction ouverte. Toute erreur passe la demande en ERREUR
 avec un message pour l'artisan (bouton « Réessayer », US-09) ; les transitions sont gardées
@@ -33,9 +36,11 @@ from app.modules.m2_ia.fournisseurs import (
     FournisseurIndisponible,
     Fournisseurs,
     fournisseurs,
+    vocabulaire_transcription,
 )
 from app.modules.m2_ia.schemas import Extraction, LigneExtraite
 from app.modules.m3_catalogue import contrat as m3
+from app.modules.m4_clients import contrat as m4
 from app.modules.m5_devis import contrat as m5
 
 logger = logging.getLogger(__name__)
@@ -84,7 +89,11 @@ async def _transcrire(
             contenu = await lire_objet(source.cle_audio)
         except StorageError:
             raise EchecTraitement("Enregistrement momentanément inaccessible. Réessayez.") from None
-        texte = (await f.transcripteur.transcrire(contenu, format_audio.type_mime)).strip()
+        async with tenant_transaction(entreprise_id) as s:
+            vocabulaire = vocabulaire_transcription(await m3.contexte_extraction(s))
+        texte = (
+            await f.transcripteur.transcrire(contenu, format_audio.type_mime, vocabulaire)
+        ).strip()
         if not texte:
             raise EchecTraitement("Aucune parole reconnue dans l'enregistrement.")
     async with tenant_transaction(entreprise_id) as s:
@@ -97,9 +106,13 @@ async def _transcrire(
 
 def _ligne_brouillon(ligne: LigneExtraite, rapprochees: dict[str, UUID]) -> m5.LigneBrouillon:
     """Prestation rapprochée : tout vient du catalogue (prix compris). Sinon ligne libre
-    « À renseigner » ; type ou unité devinés => faible confiance (US-13)."""
+    « À renseigner » ; type ou unité devinés => faible confiance (US-13). Sans référence
+    reconnue, la désignation est essayée telle quelle (un modèle local recopie souvent la
+    désignation du catalogue sans remplir la référence) : rapprochement exact par m3."""
     reference = ligne.reference_catalogue
-    prestation_id = rapprochees.get(reference) if reference else None
+    prestation_id = (rapprochees.get(reference) if reference else None) or rapprochees.get(
+        ligne.designation
+    )
     if prestation_id is not None:
         return m5.LigneBrouillon(
             quantite=ligne.quantite,
@@ -135,8 +148,21 @@ async def _extraire(
         # PRET posé en premier (verrou de la demande) ; annulé avec le brouillon en cas d'échec.
         if not await repo.changer_statut(s, demande_id, de=("EXTRACTION",), vers="PRET"):
             return None
-        references = [lg.reference_catalogue for lg in extraction.lignes if lg.reference_catalogue]
+        references = [
+            terme
+            for lg in extraction.lignes
+            for terme in (lg.reference_catalogue, lg.designation)
+            if terme
+        ]
         rapprochees = await m3.rapprocher(s, references)
+        client_id = await m4.client_au_nom(s, extraction.client) if extraction.client else None
+        await repo.enregistrer_elements_cites(
+            s,
+            demande_id,
+            client=extraction.client,
+            type_client=extraction.type_client,
+            adresse=extraction.adresse_chantier,
+        )
         try:
             return await m5.creer_brouillon_ia(
                 s,
@@ -144,6 +170,7 @@ async def _extraire(
                 mode_creation=mode_creation,
                 objet=extraction.objet or None,
                 lignes=[_ligne_brouillon(lg, rapprochees) for lg in extraction.lignes],
+                client_id=client_id,
             )
         except m5.BrouillonImpossible as exc:
             raise EchecTraitement(str(exc)) from None

@@ -1,9 +1,10 @@
-"""Contrat public de m4_clients : SEULE interface que les autres modules (m5) utilisent.
+"""Contrat public de m4_clients : SEULE interface que les autres modules (m2, m5) utilisent.
 
 Lecture uniquement : aucun autre module n'écrit dans `client` ni `chantier`. Les objets
 rendus sont des dataclasses immuables, jamais des lignes SQL ni des modèles de l'API.
 """
 
+import unicodedata
 from dataclasses import dataclass
 from uuid import UUID
 
@@ -59,3 +60,32 @@ async def trouver_chantier_actif(s: AsyncSession, chantier_id: UUID) -> Chantier
         libelle=ligne["libelle"],
         adresse_chantier=ligne["adresse_chantier"],
     )
+
+
+# Civilités ignorées pour comparer un nom cité (« M. Garnier ») à une fiche (« Garnier »).
+_CIVILITES = frozenset(
+    {"m", "mr", "monsieur", "mme", "madame", "mlle", "mademoiselle", "mm", "messieurs", "mesdames"}
+)
+
+
+def mots_du_nom(nom: str) -> tuple[str, ...]:
+    """Mots d'un nom, sans accents, casse, ponctuation ni civilité, triés : « M. Jean
+    Garnier » et « Garnier Jean » donnent les mêmes mots."""
+    decompose = unicodedata.normalize("NFKD", nom.casefold())
+    lettres = "".join(c if c.isalnum() else " " for c in decompose if not unicodedata.combining(c))
+    return tuple(sorted(m for m in lettres.split() if m not in _CIVILITES))
+
+
+async def client_au_nom(s: AsyncSession, nom: str) -> UUID | None:
+    """Client ACTIF de l'entreprise courante qui porte exactement ce nom (mêmes mots, à la
+    civilité, à l'ordre, aux accents et à la casse près), s'il est le SEUL ; sinon None.
+    Jamais de rapprochement approché : un client voisin n'est pas rattaché (DEC-049)."""
+    mots = mots_du_nom(nom)
+    if not mots:
+        return None
+    # Pré-filtre en base sur le mot le plus long, comparaison exacte ici.
+    candidats = await repo.lister_clients(
+        s, q=max(mots, key=len), type_client=None, inclure_inactifs=False
+    )
+    trouves = [c["id"] for c in candidats if mots_du_nom(c["nom_ou_raison_sociale"]) == mots]
+    return trouves[0] if len(trouves) == 1 else None

@@ -213,9 +213,11 @@ async def creer_brouillon_ia(
     mode_creation: Literal["VOCAL", "ECRIT"],
     objet: str | None,
     lignes: Sequence[LigneBrouillon],
+    client_id: UUID | None = None,
 ) -> UUID:
-    """Devis A_VALIDER rattaché à sa demande (`uq_devis_demande` : un seul par demande).
-    `BrouillonImpossible` si une règle de m5 le refuse."""
+    """Devis A_VALIDER rattaché à sa demande (`uq_devis_demande` : un seul par demande) et,
+    s'il est donné, à un client existant. `BrouillonImpossible` si une règle de m5 le
+    refuse."""
     try:
         a_creer = [(_ligne_create(ligne), ligne.faible_confiance) for ligne in lignes]
         return await service.creer_depuis_demande(
@@ -224,6 +226,7 @@ async def creer_brouillon_ia(
             mode_creation=mode_creation,
             objet=objet,
             lignes=a_creer,
+            client_id=client_id,
         )
     except ValidationError:
         raise BrouillonImpossible("Une ligne extraite est invalide.") from None

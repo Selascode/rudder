@@ -103,7 +103,8 @@ Le tableau est trié par étape, puis par module. Les mentions *(V2)* désignent
 ## Écarts de l'implémentation, étape 3b (M5, devis)
 
 Éléments en « Bientôt » (registre `frontend/src/bientot.ts`) et écarts assumés (DEC-033) :
-- **Devis manuel (E30)** : pas d'audio, de transcription, de confiance IA ni de nom détecté dans E10 et E10 bis (ils arriveront avec M2) ; E10 bis sans compteur « Étape n sur 6 » ; « Oublis possibles » en « Bientôt » (US-21).
+- **Devis manuel (E30)** : pas d'audio, de transcription, de confiance IA ni de nom détecté dans E10 et E10 bis ; E10 bis sans compteur « Étape n sur 6 » ; « Oublis possibles » en « Bientôt » (US-21).
+- **Devis dicté, E10 bis 1 et 2 (DEC-049)** : nom et adresse cités en titre (« Cité dans la dictée »), « Modifier » et « Créer la fiche « … » » ouvrent E10 bis 1a préremplie, « Créer le chantier à cette adresse » ouvre le formulaire de chantier prérempli ; client reconnu par le serveur déjà choisi ; extrait audio en « Bientôt » (US-13).
 - **E30** : sert aussi à ajouter des lignes à un devis existant ; depuis E19, le devis est créé pour le client de la fiche.
 - **E10 bis 1 et 2** : un seul écran pour l'objet, le client (recherche, « Créer une fiche client » avec retour au devis, 1b) et le chantier (« Adresse de facturation », chantiers du client, « Autre adresse de chantier »).
 - **E10 bis 3 à 5** : type, unité et désignation modifiables ; remise par pastilles Aucune / % / € HT ; « Enregistrer ce prix dans mon catalogue » seulement pour une ligne hors catalogue ; total de la ligne affiché une fois enregistré (calcul serveur) ; suppression de la ligne avec confirmation.

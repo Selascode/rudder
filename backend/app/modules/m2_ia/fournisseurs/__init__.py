@@ -19,6 +19,7 @@ from app.modules.m2_ia.fournisseurs.base import (
     Fournisseurs,
     Localisation,
     Transcripteur,
+    vocabulaire_transcription,
 )
 from app.modules.m2_ia.fournisseurs.registre import fournisseurs, verifier_configuration
 from app.modules.m2_ia.fournisseurs.simulateur import (
@@ -43,4 +44,5 @@ __all__ = [
     "Transcripteur",
     "fournisseurs",
     "verifier_configuration",
+    "vocabulaire_transcription",
 ]

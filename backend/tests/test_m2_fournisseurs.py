@@ -35,7 +35,12 @@ from app.modules.m2_ia.fournisseurs import (
     http,
     registre,
 )
-from app.modules.m2_ia.fournisseurs.base import MESSAGE_INDISPONIBLE, MESSAGE_INEXPLOITABLE
+from app.modules.m2_ia.fournisseurs.base import (
+    MESSAGE_INDISPONIBLE,
+    MESSAGE_INEXPLOITABLE,
+    VOCABULAIRE_MAX_CARACTERES,
+    vocabulaire_transcription,
+)
 from app.modules.m2_ia.fournisseurs.compatible_openai import (
     ExtractionCompatibleOpenAI,
     TranscriptionCompatibleOpenAI,
@@ -427,6 +432,46 @@ async def test_transcription_whisper_cpp_locale_sans_cle() -> None:
     assert 'name="model"' not in _champs(requete)
     assert 'name="language"\r\n\r\nfr\r\n' in _champs(requete)
     assert 'filename="dictee.m4a"' in _champs(requete)
+
+
+async def test_vocabulaire_d_amorce_envoye_a_whisper_cpp_seulement() -> None:
+    """DEC-049 : whisper.cpp reçoit les mots du catalogue (champ `prompt`) ; l'adaptateur
+    compatible OpenAI ne les transmet pas tant que le fournisseur n'est pas vérifié."""
+    vocabulaire = vocabulaire_transcription(CATALOGUE)
+    s = serveur(httpx.Response(200, json={"text": "3 prises"}))
+    f = BANCS_STT[1].construire(s)
+    await f.transcripteur.transcrire(WEBM, "audio/webm", vocabulaire)
+    await f.transcripteur.transcrire(WEBM, "audio/webm")
+    avec, sans = (_champs(r) for r in s.requetes)
+    assert 'name="prompt"' in avec and b"Prise".decode("latin-1") in avec
+    assert 'name="prompt"' not in sans
+    s = serveur(httpx.Response(200, json={"text": "3 prises"}))
+    await BANCS_STT[0].construire(s).transcripteur.transcrire(WEBM, "audio/webm", vocabulaire)
+    assert 'name="prompt"' not in _champs(s.requetes[0])
+
+
+def test_vocabulaire_de_transcription_sans_doublon_et_borne() -> None:
+    assert vocabulaire_transcription(()) == ""
+    catalogue = (
+        EntreeCatalogue("Pose de carrelage sol", "MAIN_OEUVRE", "M2", ("carrelage", "Carrelage")),
+        EntreeCatalogue("CARRELAGE", "FOURNITURE", "M2", ()),
+    )
+    assert vocabulaire_transcription(catalogue) == (
+        "Devis de travaux du bâtiment : Pose de carrelage sol, carrelage."
+    )
+    long = tuple(
+        EntreeCatalogue(f"Prestation numéro {i}", "FORFAIT", "FORFAIT", ()) for i in range(200)
+    )
+    vocabulaire = vocabulaire_transcription(long)
+    assert len(vocabulaire) <= VOCABULAIRE_MAX_CARACTERES and vocabulaire.endswith(".")
+    assert "Prestation numéro 0," in vocabulaire
+
+
+def test_schema_et_consigne_demandent_client_et_adresse() -> None:
+    for champ in ("client", "type_client", "adresse_chantier"):
+        assert champ in SCHEMA_EXTRACTION["required"] and f'"{champ}"' in PROMPT_EXTRACTION
+    assert "N'invente jamais de nom" in PROMPT_EXTRACTION
+    assert "faible_confiance" in PROMPT_EXTRACTION and "déformés" in PROMPT_EXTRACTION
 
 
 # ---------------------------------------------------------------------------

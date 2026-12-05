@@ -16,7 +16,7 @@ const connecte = { statut: 'connecte' as const }
 
 const devisDe = (surcharges: Partial<Devis> = {}): Devis => ({
   id: 'd1', dossier_id: 'dos1', numero: 'D-2026-042', numero_dossier: 'D-2026-042', numero_version: 1, statut: 'VALIDE', mode_creation: 'MANUEL',
-  objet: 'Salle de bain', client_id: 'c1', client_nom: 'Jean Martin', total_ht: '1735.00', total_ttc: '2047.00', created_at: '2026-11-20T09:00:00Z',
+  objet: 'Salle de bain', client_id: 'c1', client_nom: 'Jean Martin', demande_source_id: null, total_ht: '1735.00', total_ttc: '2047.00', created_at: '2026-11-20T09:00:00Z',
   valide_le: '2026-11-21T10:00:00Z', envoye_le: null, reponse_client_le: null, archive_le: null, chantier_id: null, chantier_libelle: null,
   date_emission: '2026-11-21', duree_validite_jours: 30, date_validite: '2026-12-21', delai_intervention: null, conditions_paiement: null,
   penalites_retard: null, mention_dechets: null, remise_globale: null, sous_total_ht: '1735.00', remise_globale_ht: '0.00', total_tva: '312.00',

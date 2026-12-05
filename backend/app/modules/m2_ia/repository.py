@@ -19,7 +19,7 @@ _COLONNES = (
 )
 _DETAIL = (
     f"SELECT {_COLONNES}, COALESCE(v.transcription_texte, e.texte_saisi) AS texte, "
-    "v.duree_secondes, v.fichier_audio_url "
+    "v.duree_secondes, v.fichier_audio_url, d.client_cite, d.type_client_cite, d.adresse_citee "
     "FROM demande_source d "
     "LEFT JOIN enregistrement_vocal v ON v.id = d.id "
     "LEFT JOIN saisie_ecrite e ON e.id = d.id"
@@ -116,6 +116,31 @@ async def enregistrer_transcription(s: AsyncSession, demande_id: UUID, texte: st
     await s.execute(
         text("UPDATE enregistrement_vocal SET transcription_texte = :texte WHERE id = :id"),
         {"id": demande_id, "texte": texte},
+    )
+
+
+async def enregistrer_elements_cites(
+    s: AsyncSession,
+    demande_id: UUID,
+    *,
+    client: str | None,
+    type_client: str | None,
+    adresse: str | None,
+) -> None:
+    """Client, type et adresse relevés par l'IA (DEC-049). Écrits seulement si le texte
+    source est encore conservé : effacés avec lui par la purge (`effacer_dictee()`, 0011),
+    ils ne doivent jamais lui survivre."""
+    await s.execute(
+        text(
+            "UPDATE demande_source d SET client_cite = :client, type_client_cite = :type, "
+            "adresse_citee = :adresse "
+            "WHERE d.id = :id AND ("
+            "EXISTS (SELECT 1 FROM enregistrement_vocal v "
+            "WHERE v.id = d.id AND v.transcription_texte IS NOT NULL) OR "
+            "EXISTS (SELECT 1 FROM saisie_ecrite e "
+            "WHERE e.id = d.id AND e.texte_saisi IS NOT NULL))"
+        ),
+        {"id": demande_id, "client": client, "type": type_client, "adresse": adresse},
     )
 
 

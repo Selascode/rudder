@@ -429,14 +429,23 @@ async def creer_depuis_demande(
     mode_creation: Literal["VOCAL", "ECRIT"],
     objet: str | None,
     lignes: Sequence[tuple[LigneCreate, bool]],
+    client_id: UUID | None = None,
 ) -> UUID:
     """Brouillon issu de l'IA (m2), passé en A_VALIDER en fin d'extraction : l'artisan le
     relit et le valide lui-même (RG_01). Mêmes règles qu'une ligne saisie à la main : prix
     recopié du catalogue, sinon « À renseigner » (RG_02) ; totaux calculés ici (RG_03).
-    Chaque ligne porte son indicateur de faible confiance (US-13)."""
+    Chaque ligne porte son indicateur de faible confiance (US-13). `client_id` : client
+    existant reconnu à son nom exact (DEC-049), revérifié ici comme une saisie (US-15)."""
+    if client_id is not None:
+        await _verifier_client(s, client_id)
     devis_id = await repo.creer(
         s,
-        {"mode_creation": mode_creation, "demande_source_id": demande_source_id, "objet": objet},
+        {
+            "mode_creation": mode_creation,
+            "demande_source_id": demande_source_id,
+            "objet": objet,
+            "client_id": client_id,
+        },
     )
     for ligne, faible_confiance in lignes:
         champs = await _champs_nouvelle_ligne(s, ligne)

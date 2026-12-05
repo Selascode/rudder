@@ -6,7 +6,7 @@ sont partagés avec la pile de développement. Arrêter le conteneur `purge` ava
 
 from datetime import UTC, datetime, timedelta
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import asyncpg
 import pytest
@@ -17,7 +17,9 @@ from sqlalchemy.exc import IntegrityError
 
 from app.core import storage
 from app.core.config import MissingSettingError, Settings, get_settings
+from app.core.database import tenant_transaction
 from app.modules.m2_ia import contrat as m2
+from app.modules.m2_ia import repository as repo
 from app.modules.m2_ia.contrat import ContenuConserve
 from app.modules.m2_ia.fournisseurs import (
     PHRASE_PANNE_SIMULEE,
@@ -141,11 +143,17 @@ async def test_audio_garde_pendant_la_relecture_puis_efface_a_la_validation(
     demande = (await _vocal(client, compte)).json()
     cle = _cle_audio(compte, demande)
     extracteur = ExtracteurFixe(
-        {"lignes": [{"designation": "Prise", "reference_catalogue": "Prise électrique"}]}
+        {
+            "client": "M. Garnier",
+            "type_client": "PARTICULIER",
+            "adresse_chantier": "12 rue des Lilas, Nantes",
+            "lignes": [{"designation": "Prise", "reference_catalogue": "Prise électrique"}],
+        }
     )
     await _traiter(compte, Fournisseurs(SimulateurTranscription(), extracteur))
     suivi = await _demande(client, compte, demande["id"])
     assert suivi["statut"] == "PRET"
+    assert suivi["client_cite"] == "M. Garnier" and suivi["adresse_citee"] is not None
 
     # Brouillon à relire : rien n'est effacé, l'artisan peut encore relire la transcription.
     bilan = await _passe(compte)
@@ -166,6 +174,12 @@ async def test_audio_garde_pendant_la_relecture_puis_efface_a_la_validation(
 
     suivi = await _demande(client, compte, demande["id"])
     assert suivi["texte"] is None and suivi["audio_disponible"] is False
+    # Client, type et adresse cités : effacés avec la transcription (DEC-049).
+    assert (suivi["client_cite"], suivi["type_client_cite"], suivi["adresse_citee"]) == (
+        None,
+        None,
+        None,
+    )
     devis = await _ok(await client.get(url, headers=compte.auth))
     assert devis["statut"] == "VALIDE" and len(devis["lignes"]) == 1  # le devis, lui, reste
 
@@ -230,6 +244,30 @@ async def test_saisies_ecrites_effacees_comme_les_transcriptions(
     assert (await _ecrit_en_base(a_relire["id"])).texte_saisi is None
 
 
+async def test_elements_cites_d_un_ecrit_effaces_avec_le_texte(
+    client: AsyncClient, compte: Compte
+) -> None:
+    extracteur = ExtracteurFixe(
+        {"client": "SCI Les Tilleuls", "type_client": "PRO", "adresse_chantier": "5 rue Haute",
+         "lignes": [{"designation": "Nettoyage"}]}
+    )  # fmt: skip
+    demande = (await _ecrit(client, compte)).json()
+    await _traiter(compte, Fournisseurs(SimulateurTranscription(), extracteur))
+    assert (await _demande(client, compte, demande["id"]))["type_client_cite"] == "PRO"
+    await _reculer_echeance(demande["id"])
+    assert (await _passe(compte)).total("saisies_ecrites") == 1
+    suivi = await _demande(client, compte, demande["id"])
+    assert (suivi["texte"], suivi["client_cite"], suivi["type_client_cite"]) == (None, None, None)
+    assert suivi["adresse_citee"] is None
+
+    # Texte déjà effacé : un worker en retard n'y écrit plus d'élément cité.
+    async with tenant_transaction(compte.entreprise_id) as s:
+        await repo.enregistrer_elements_cites(
+            s, UUID(demande["id"]), client="M. Retard", type_client=None, adresse=None
+        )
+    assert (await _demande(client, compte, demande["id"]))["client_cite"] is None
+
+
 async def test_ecrit_efface_avant_son_traitement(client: AsyncClient, compte: Compte) -> None:
     demande = (await _ecrit(client, compte)).json()
     await _reculer_echeance(demande["id"])
@@ -252,7 +290,7 @@ async def test_dictee_en_erreur_gardee_jusqu_a_l_echeance(
     client: AsyncClient, compte: Compte
 ) -> None:
     class TranscripteurEnPanne:
-        async def transcrire(self, audio_: bytes, type_mime: str) -> str:
+        async def transcrire(self, audio_: bytes, type_mime: str, vocabulaire: str = "") -> str:
             raise FournisseurIndisponible("Service de transcription indisponible.")
 
     vocal = (await _vocal(client, compte)).json()

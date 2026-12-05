@@ -663,11 +663,33 @@
         "type": "object"
       },
       "DemandeDetail": {
-        "description": "Avec le texte source : transcription (vocal, effacée par la purge US-45) ou saisie.",
+        "description": "Avec le texte source : transcription (vocal, effacée par la purge US-45) ou saisie,\net ce que l'IA y a relevé (client, type, adresse du chantier : DEC-049), effacé avec.",
         "properties": {
+          "adresse_citee": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adresse Citee"
+          },
           "audio_disponible": {
             "title": "Audio Disponible",
             "type": "boolean"
+          },
+          "client_cite": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Cite"
           },
           "created_at": {
             "format": "date-time",
@@ -745,6 +767,21 @@
             ],
             "title": "Texte"
           },
+          "type_client_cite": {
+            "anyOf": [
+              {
+                "enum": [
+                  "PARTICULIER",
+                  "PRO"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Client Cite"
+          },
           "type_source": {
             "enum": [
               "VOCAL",
@@ -771,7 +808,10 @@
           "devis_id",
           "texte",
           "duree_secondes",
-          "audio_disponible"
+          "audio_disponible",
+          "client_cite",
+          "type_client_cite",
+          "adresse_citee"
         ],
         "title": "DemandeDetail",
         "type": "object"
@@ -1033,6 +1073,18 @@
             ],
             "title": "Delai Intervention"
           },
+          "demande_source_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Demande Source Id"
+          },
           "dossier_id": {
             "format": "uuid",
             "title": "Dossier Id",
@@ -1240,6 +1292,7 @@
           "envoye_le",
           "reponse_client_le",
           "archive_le",
+          "demande_source_id",
           "chantier_id",
           "chantier_libelle",
           "date_emission",

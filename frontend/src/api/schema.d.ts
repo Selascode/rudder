@@ -1045,11 +1045,16 @@ export interface components {
         };
         /**
          * DemandeDetail
-         * @description Avec le texte source : transcription (vocal, effacée par la purge US-45) ou saisie.
+         * @description Avec le texte source : transcription (vocal, effacée par la purge US-45) ou saisie,
+         *     et ce que l'IA y a relevé (client, type, adresse du chantier : DEC-049), effacé avec.
          */
         DemandeDetail: {
+            /** Adresse Citee */
+            adresse_citee: string | null;
             /** Audio Disponible */
             audio_disponible: boolean;
+            /** Client Cite */
+            client_cite: string | null;
             /**
              * Created At
              * Format: date-time
@@ -1080,6 +1085,8 @@ export interface components {
             statut: "ATTENTE_ENVOI" | "ENVOYE" | "TRANSCRIPTION" | "EXTRACTION" | "PRET" | "ERREUR";
             /** Texte */
             texte: string | null;
+            /** Type Client Cite */
+            type_client_cite: ("PARTICULIER" | "PRO") | null;
             /**
              * Type Source
              * @enum {string}
@@ -1177,6 +1184,8 @@ export interface components {
             date_validite: string | null;
             /** Delai Intervention */
             delai_intervention: string | null;
+            /** Demande Source Id */
+            demande_source_id: string | null;
             /**
              * Dossier Id
              * Format: uuid

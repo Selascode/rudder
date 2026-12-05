@@ -48,7 +48,7 @@ const devisDe = (surcharges: Partial<Devis> = {}): Devis => ({
   lignes: LIGNES,
   totaux_tva: [{ taux_tva: '10.00', base_ht: '350.00', montant_tva: '35.00' }, { taux_tva: '20.00', base_ht: '1200.00', montant_tva: '240.00' }],
   versions: [{ id: 'd1', numero_version: 1, statut: 'BROUILLON', archive_le: null }],
-  blocages_validation: [], snapshot_legal: null, ...surcharges,
+  blocages_validation: [], snapshot_legal: null, demande_source_id: null, ...surcharges,
 })
 const valide = devisDe({ statut: 'VALIDE', numero: 'D-2026-001', numero_dossier: 'D-2026-001', valide_le: '2026-11-21T10:00:00Z', lignes: [LIGNES[0]!], versions: [{ id: 'd1', numero_version: 1, statut: 'VALIDE', archive_le: null }] })
 
@@ -70,7 +70,15 @@ const resume = (d: Devis): ResumeDevis => ({
 })
 
 /** Réponses GET par chemin (gabarit openapi-fetch) ; `devis` peut changer en cours de test. */
-function simulerApi({ devis = devisDe(), ent = entreprise(), prestations = [] as Prestation[], clients = [] as Client[], ficheClient = fiche() } = {}) {
+type DemandeDetail = components['schemas']['DemandeDetail']
+const dictee = (surcharges: Partial<DemandeDetail> = {}): DemandeDetail => ({
+  id: 'dem1', idempotency_key: 'k1', type_source: 'VOCAL', statut: 'PRET', nb_tentatives: 0, erreur_message: null,
+  created_at: '2026-11-20T08:55:00Z', updated_at: '2026-11-20T09:00:00Z', devis_id: 'd1', texte: 'Salle de bain pour M. Garnier…',
+  duree_secondes: 12, audio_disponible: true, client_cite: 'M. Garnier', type_client_cite: 'PARTICULIER',
+  adresse_citee: '12 rue des Lilas, Nantes', ...surcharges,
+})
+
+function simulerApi({ devis = devisDe(), ent = entreprise(), prestations = [] as Prestation[], clients = [] as Client[], ficheClient = fiche(), demande = dictee() } = {}) {
   const etat = { devis }
   GET.mockImplementation(((chemin: string) => {
     const reponses: Record<string, unknown> = {
@@ -81,6 +89,7 @@ function simulerApi({ devis = devisDe(), ent = entreprise(), prestations = [] as
       '/prestations': prestations,
       '/clients': clients,
       '/clients/{client_id}': ficheClient,
+      '/demandes/{demande_id}': demande,
     }
     return Promise.resolve(chemin in reponses ? reponseApi(200, reponses[chemin]) : reponseApi(404, { detail: 'Introuvable' }))
   }) as never)
@@ -446,6 +455,8 @@ describe('E10 bis 1 et 2 — client et chantier (US-15)', () => {
     await userEvent.click(screen.getByRole('button', { name: /Valider le client/ }))
     await waitFor(() => expect(routeur.state.location.pathname).toBe('/devis/d1'))
     expect(PATCH).toHaveBeenCalledWith('/devis/{devis_id}', { ...chemin('d1'), body: { objet: 'Salle de bain', client_id: 'c2', chantier_id: 'ch1' } })
+    // Devis manuel : ni élément cité, ni extrait audio de la dictée.
+    expect(screen.queryByText('Cité dans la dictée')).not.toBeInTheDocument()
   })
 
   it('« Créer une fiche client » revient au devis avec le client créé', async () => {
@@ -457,6 +468,53 @@ describe('E10 bis 1 et 2 — client et chantier (US-15)', () => {
     expect(routeur.state.location.state).toEqual({ retour: '/devis/d1/client' })
     await routeur.navigate('/devis/d1/client', { state: { clientCree: 'c2' } })
     expect(await screen.findByRole('radio', { name: /Bâti-Rhône SARL/ })).toHaveAttribute('aria-checked', 'true')
+  })
+})
+
+describe('E10 bis 1 et 2 — client et adresse cités dans la dictée (DEC-049)', () => {
+  const dicte = devisDe({ mode_creation: 'VOCAL', demande_source_id: 'dem1', client_id: null, client_nom: null })
+
+  it('client non reconnu : nom en titre, fiche préremplie, recherche amorcée sur le nom', async () => {
+    simulerApi({ devis: dicte, clients: [client({ id: 'c3', nom_ou_raison_sociale: 'Jean Garnier' })] })
+    const { routeur } = rendreApplication('/devis/d1/client', connecte)
+    expect(await screen.findByText('M. Garnier')).toBeInTheDocument()
+    expect(screen.getAllByRole('group', { name: 'Extrait audio de la dictée : Bientôt disponible' })).toHaveLength(1)
+    expect(screen.getByRole('searchbox', { name: /Rechercher un client/ })).toHaveValue('Garnier')
+    await waitFor(() => expect(GET).toHaveBeenCalledWith('/clients', expect.objectContaining({ params: { query: expect.objectContaining({ q: 'Garnier' }) } })))
+    // Rien n'est rattaché ni créé tant que l'artisan n'a pas choisi (RG_01, US-15).
+    expect(await screen.findByRole('radio', { name: /Jean Garnier/ })).toHaveAttribute('aria-checked', 'false')
+
+    await userEvent.click(screen.getByRole('link', { name: /Créer la fiche « M. Garnier »/ }))
+    expect(routeur.state.location.state).toEqual({
+      retour: '/devis/d1/client',
+      prerempli: { nom: 'M. Garnier', type_client: 'PARTICULIER', chantier_adresse: '12 rue des Lilas, Nantes', chantier_libelle: 'Salle de bain' },
+    })
+    expect(await screen.findByDisplayValue('M. Garnier')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('12 rue des Lilas, Nantes')).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: /Le chantier est à cette adresse/ })).not.toBeChecked()
+  })
+
+  it('client reconnu par le serveur : déjà choisi ; l’adresse citée préremplit un nouveau chantier', async () => {
+    simulerApi({ devis: { ...dicte, client_id: 'c1', client_nom: 'Jean Martin' }, clients: [client({})], demande: dictee({ client_cite: 'Jean Martin' }) })
+    const { routeur } = rendreApplication('/devis/d1/client', connecte)
+    expect(await screen.findByRole('radio', { name: /Jean Martin/ })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.queryByRole('link', { name: /Créer la fiche «/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Modifier/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('searchbox', { name: /Rechercher un client/ })).toHaveValue('')
+
+    expect(await screen.findByText('12 rue des Lilas, Nantes')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('link', { name: /Créer le chantier à cette adresse/ }))
+    expect(routeur.state.location.pathname).toBe('/clients/c1/chantiers/nouveau')
+    expect(await screen.findByDisplayValue('12 rue des Lilas, Nantes')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Salle de bain')).toBeInTheDocument()
+  })
+
+  it('dictée sans client ni adresse cités : choix habituel, extrait audio en « Bientôt »', async () => {
+    simulerApi({ devis: dicte, demande: dictee({ client_cite: null, type_client_cite: null, adresse_citee: null }) })
+    rendreApplication('/devis/d1/client', connecte)
+    expect(await screen.findByRole('link', { name: /Créer une fiche client/ })).toBeInTheDocument()
+    expect(screen.queryByText('Cité dans la dictée')).not.toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Extrait audio de la dictée : Bientôt disponible' })).toBeInTheDocument()
   })
 })
 

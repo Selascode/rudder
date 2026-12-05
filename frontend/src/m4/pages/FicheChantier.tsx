@@ -12,16 +12,25 @@ import { ChampTexte } from '../../ui/ChampTexte'
 import { EnTeteEcran } from '../../ui/EnTeteEcran'
 import { Chargement, EchecChargement } from '../../ui/Etats'
 import { type Chantier, corpsChantier, schemaChantier, type ValeursChantier } from '../clients'
+import { AUCUN_PREREMPLI, type Prerempli, prerempliDemande } from '../prerempli'
 import { useAjouterChantier, useClient, useModifierChantier } from '../requetes'
 
 const ID_FORMULAIRE = 'fiche-chantier'
 const CHAMPS: Array<keyof ValeursChantier> = ['libelle', 'adresse_chantier', 'notes_acces']
 
-function Formulaire({ chantier, enregistrer }: { chantier?: Chantier; enregistrer: (v: ValeursChantier, echec: (e: EchecApi) => void) => void }) {
+function Formulaire({ chantier, prerempli = AUCUN_PREREMPLI, enregistrer }: {
+  chantier?: Chantier
+  prerempli?: Prerempli
+  enregistrer: (v: ValeursChantier, echec: (e: EchecApi) => void) => void
+}) {
   const [erreurGlobale, setErreurGlobale] = useState<string | null>(null)
   const { register, handleSubmit, setError, formState } = useForm<ValeursChantier>({
     resolver: zodResolver(schemaChantier),
-    defaultValues: { libelle: chantier?.libelle ?? '', adresse_chantier: chantier?.adresse_chantier ?? '', notes_acces: chantier?.notes_acces ?? '' },
+    defaultValues: {
+      libelle: chantier?.libelle ?? prerempli.chantier_libelle ?? '',
+      adresse_chantier: chantier?.adresse_chantier ?? prerempli.chantier_adresse ?? '',
+      notes_acces: chantier?.notes_acces ?? '',
+    },
   })
   const e = formState.errors
   return (
@@ -66,12 +75,14 @@ function Gabarit({ titre, clientId, enCours, children }: { titre: string; client
 export function NouveauChantier() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
-  // Depuis un devis (E10 bis 2) : retour au choix du chantier, chantier créé présélectionné.
-  const retour = retourDemande(useLocation().state)
+  // Depuis un devis (E10 bis 2) : retour au choix du chantier, chantier créé présélectionné ;
+  // adresse citée dans la dictée préremplie (DEC-049).
+  const etat = useLocation().state
+  const retour = retourDemande(etat)
   const ajouter = useAjouterChantier(id)
   return (
     <Gabarit titre="Nouveau chantier" clientId={id} enCours={ajouter.isPending}>
-      <Formulaire enregistrer={(v, echec) => ajouter.mutate(corpsChantier(v), { onSuccess: (c) => (retour ? navigate(retour, { state: { clientCree: id, chantierCree: c.id } }) : navigate(`/clients/${id}`)), onError: echec })} />
+      <Formulaire prerempli={prerempliDemande(etat)} enregistrer={(v, echec) => ajouter.mutate(corpsChantier(v), { onSuccess: (c) => (retour ? navigate(retour, { state: { clientCree: id, chantierCree: c.id } }) : navigate(`/clients/${id}`)), onError: echec })} />
     </Gabarit>
   )
 }

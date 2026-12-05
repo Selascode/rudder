@@ -255,6 +255,9 @@ class VersionOut(BaseModel):
 
 
 class DevisDetail(DevisResume):
+    # Dictée d'origine (m2, GET /demandes/{id}) : client et adresse cités (DEC-049). None :
+    # devis manuel, ou version suivante d'un devis dicté.
+    demande_source_id: UUID | None
     chantier_id: UUID | None
     chantier_libelle: str | None
     date_emission: date | None
