@@ -48,7 +48,7 @@ const devisDe = (surcharges: Partial<Devis> = {}): Devis => ({
   lignes: LIGNES,
   totaux_tva: [{ taux_tva: '10.00', base_ht: '350.00', montant_tva: '35.00' }, { taux_tva: '20.00', base_ht: '1200.00', montant_tva: '240.00' }],
   versions: [{ id: 'd1', numero_version: 1, statut: 'BROUILLON', archive_le: null }],
-  blocages_validation: [], snapshot_legal: null, demande_source_id: null, notes: [], ...surcharges,
+  blocages_validation: [], snapshot_legal: null, demande_source_id: null, notes: [], oublis_possibles: [], ...surcharges,
 })
 const valide = devisDe({ statut: 'VALIDE', numero: 'D-2026-001', numero_dossier: 'D-2026-001', valide_le: '2026-11-21T10:00:00Z', lignes: [LIGNES[0]!], versions: [{ id: 'd1', numero_version: 1, statut: 'VALIDE', archive_le: null }] })
 
@@ -159,7 +159,6 @@ describe('E10 — révision du devis', () => {
     expect(within(beton).getAllByText(/à renseigner/i)).toHaveLength(2) // badge et PU HT
     expect(screen.getByRole('link', { name: /Ajouter une ligne ou depuis le catalogue/ })).toHaveAttribute('href', '/devis/d1/catalogue')
     expect(screen.getByRole('link', { name: /Client : Jean Martin/ })).toHaveAttribute('href', '/devis/d1/client')
-    expect(screen.getByRole('group', { name: 'Oublis possibles : Bientôt disponible' })).toHaveAttribute('aria-disabled', 'true')
     await userEvent.click(screen.getByRole('button', { name: /Récapitulatif/ }))
     expect(routeur.state.location.pathname).toBe('/devis/d1/recapitulatif')
   })
@@ -589,13 +588,33 @@ describe('E10 bis — révision guidée d’un devis dicté, une carte par étap
     expect(await screen.findByText(/L’IA n’est pas sûre de cette ligne/)).toBeInTheDocument()
   })
 
-  it('tout vérifié : reprise à la dernière étape, oublis en « Bientôt », puis E11', async () => {
-    simulerApi({ devis: { ...dicte, client_id: 'c1', client_nom: 'Jean Martin', lignes: LIGNES } })
+  it('tout vérifié : reprise à la dernière étape, suggestions d’oublis ajoutables/ignorables, puis E11', async () => {
+    const oublis = [
+      { id: 'ob1', designation: 'Ragréage', motif: 'Préparation du support', prestation_id: 'p1', type_ligne: 'MAIN_OEUVRE' as const, unite: 'M2' as const },
+      { id: 'ob2', designation: 'Joints silicone', motif: 'Étanchéité douche', prestation_id: null, type_ligne: 'FORFAIT' as const, unite: 'ML' as const },
+    ]
+    simulerApi({ devis: { ...dicte, client_id: 'c1', client_nom: 'Jean Martin', lignes: LIGNES, oublis_possibles: oublis } })
+    POST.mockResolvedValue(reponseApi(200, { ...dicte, client_id: 'c1', client_nom: 'Jean Martin', lignes: LIGNES, oublis_possibles: [oublis[1]] }) as never)
+    DELETE.mockResolvedValue(reponseApi(200, { ...dicte, client_id: 'c1', client_nom: 'Jean Martin', lignes: LIGNES, oublis_possibles: [] }) as never)
     const { routeur } = rendreApplication('/devis/d1/revision/99', connecte) // étape hors du devis
     await waitFor(() => expect(routeur.state.location.pathname).toBe('/devis/d1/revision/6'))
     expect(await screen.findByRole('heading', { name: 'Oublis possibles' })).toBeInTheDocument()
     expect(screen.getByText('Dernière étape', { selector: 'p' })).toBeInTheDocument()
-    expect(screen.getByRole('group', { name: 'Suggestions de lignes souvent oubliées : Bientôt disponible' })).toBeInTheDocument()
+    const listeOublis = screen.getByRole('list', { name: 'Suggestions d’oublis possibles' })
+    const itemRag = within(listeOublis).getByText('Ragréage').closest('li')!
+    await userEvent.click(within(itemRag).getByRole('button', { name: 'Ajouter' }))
+    await waitFor(() =>
+      expect(POST).toHaveBeenCalledWith('/devis/{devis_id}/oublis/{oubli_id}/ajouter', {
+        params: { path: { devis_id: 'd1', oubli_id: 'ob1' } },
+      }),
+    )
+    const itemJoints = within(screen.getByRole('list', { name: 'Suggestions d’oublis possibles' })).getByText('Joints silicone').closest('li')!
+    await userEvent.click(within(itemJoints).getByRole('button', { name: 'Ignorer' }))
+    await waitFor(() =>
+      expect(DELETE).toHaveBeenCalledWith('/devis/{devis_id}/oublis/{oubli_id}', {
+        params: { path: { devis_id: 'd1', oubli_id: 'ob2' } },
+      }),
+    )
     expect(screen.getByRole('link', { name: /Ajouter une ligne à la main/ })).toHaveAttribute('href', '/devis/d1/lignes/nouvelle')
     await userEvent.click(screen.getByRole('button', { name: /^Récapitulatif/ }))
     expect(routeur.state.location.pathname).toBe('/devis/d1/recapitulatif')

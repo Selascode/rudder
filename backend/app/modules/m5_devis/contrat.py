@@ -191,6 +191,17 @@ class LigneBrouillon:
     unite: str | None = None
 
 
+@dataclass(frozen=True, slots=True)
+class OubliBrouillon:
+    """Suggestion d'un poste souvent oublié par l'IA (US-21, sans prix RG_02)."""
+
+    designation: str
+    motif: str
+    prestation_id: UUID | None = None
+    type_ligne: str = "FORFAIT"
+    unite: str = "FORFAIT"
+
+
 def _ligne_create(ligne: LigneBrouillon) -> LigneCreate:
     if ligne.prestation_id is not None:
         return LigneCreate.model_validate(
@@ -214,12 +225,23 @@ async def creer_brouillon_ia(
     objet: str | None,
     lignes: Sequence[LigneBrouillon],
     client_id: UUID | None = None,
+    oublis_possibles: Sequence[OubliBrouillon] = (),
 ) -> UUID:
     """Devis A_VALIDER rattaché à sa demande (`uq_devis_demande` : un seul par demande) et,
     s'il est donné, à un client existant. `BrouillonImpossible` si une règle de m5 le
     refuse."""
     try:
         a_creer = [(_ligne_create(ligne), ligne.faible_confiance) for ligne in lignes]
+        oublis = [
+            {
+                "designation": o.designation,
+                "motif": o.motif,
+                "prestation_id": str(o.prestation_id) if o.prestation_id else None,
+                "type_ligne": o.type_ligne,
+                "unite": o.unite,
+            }
+            for o in oublis_possibles
+        ]
         return await service.creer_depuis_demande(
             s,
             demande_source_id=demande_source_id,
@@ -227,6 +249,7 @@ async def creer_brouillon_ia(
             objet=objet,
             lignes=a_creer,
             client_id=client_id,
+            oublis_possibles=oublis,
         )
     except ValidationError:
         raise BrouillonImpossible("Une ligne extraite est invalide.") from None

@@ -838,6 +838,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/devis/{devis_id}/oublis/{oubli_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Ignorer Oubli
+         * @description Ignore et retire une suggestion d'oubli IA du devis (US-21).
+         */
+        delete: operations["ignorer_oubli_devis__devis_id__oublis__oubli_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/devis/{devis_id}/oublis/{oubli_id}/ajouter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ajouter Oubli
+         * @description Ajoute une suggestion d'oubli IA comme ligne réelle du devis (US-21, RG_02).
+         */
+        post: operations["ajouter_oubli_devis__devis_id__oublis__oubli_id__ajouter_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/devis/{devis_id}/pdf": {
         parameters: {
             query?: never;
@@ -1691,6 +1731,11 @@ export interface components {
             numero_version: number;
             /** Objet */
             objet: string | null;
+            /**
+             * Oublis Possibles
+             * @default []
+             */
+            oublis_possibles: components["schemas"]["OubliOut"][];
             /** Penalites Retard */
             penalites_retard: string | null;
             remise_globale: components["schemas"]["RemiseOut"] | null;
@@ -2159,6 +2204,30 @@ export interface components {
             id: string;
             /** Texte */
             texte: string;
+        };
+        /**
+         * OubliOut
+         * @description Suggestion d'un poste souvent oublié par l'IA (US-21, RG_02 : sans prix inventé).
+         */
+        OubliOut: {
+            /** Designation */
+            designation: string;
+            /** Id */
+            id: string;
+            /** Motif */
+            motif: string;
+            /** Prestation Id */
+            prestation_id?: string | null;
+            /**
+             * Type Ligne
+             * @enum {string}
+             */
+            type_ligne: "MAIN_OEUVRE" | "FOURNITURE" | "FORFAIT";
+            /**
+             * Unite
+             * @enum {string}
+             */
+            unite: "HEURE" | "JOUR" | "UNITE" | "FORFAIT" | "LOT" | "M" | "ML" | "M2" | "M3" | "KG";
         };
         /**
          * PieceDossierOut
@@ -4103,6 +4172,70 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevisDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ignorer_oubli_devis__devis_id__oublis__oubli_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                devis_id: string;
+                oubli_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevisDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ajouter_oubli_devis__devis_id__oublis__oubli_id__ajouter_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                devis_id: string;
+                oubli_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -32,8 +32,6 @@ export const BIENTOT = {
   // M4 — clients
   'e19.itineraire': { libelle: 'Itinéraire', ecran: 'E19', activation: 'Non planifié (service de cartographie externe)' },
   // M5 — devis
-  'e10.oublis': { libelle: 'Oublis possibles', ecran: 'E10', activation: 'US-21 (V2, suggestions de l’IA)' },
-  'e10bis.oublis': { libelle: 'Suggestions de lignes souvent oubliées', ecran: 'E10 bis 6 (révision guidée)', activation: 'US-21 (V2, suggestions de l’IA)' },
   'e11.acompte': { libelle: 'Acompte demandé', ecran: 'E11', activation: 'US-38 (V2, facture d’acompte)' },
   'e15.acompte': { libelle: 'Acompte exigible', ecran: 'E15', activation: 'US-38 (V2, facture d’acompte)' },
   'e15.planifier': { libelle: 'Planifier le chantier', ecran: 'E15', activation: 'Non planifié (aucune US, MAQUETTES)' },

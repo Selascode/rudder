@@ -5,11 +5,12 @@ transaction (RG_03). Les triggers du MPD restent le dernier rempart : ce module 
 les mêmes contrôles avec des messages clairs, et traduit tout refus de la base en 409.
 """
 
-from collections.abc import AsyncIterator, Sequence
+import json
+from collections.abc import AsyncIterator, Mapping, Sequence
 from contextlib import asynccontextmanager
 from decimal import Decimal
 from typing import Any, Literal, TypeGuard, get_args
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import HTTPException, status
 from sqlalchemy import RowMapping
@@ -35,6 +36,7 @@ from app.modules.m5_devis.schemas import (
     LigneOut,
     LigneUpdate,
     NoteOut,
+    OubliOut,
     RemiseIn,
     RemiseOut,
     Statut,
@@ -179,8 +181,21 @@ async def _detail(s: AsyncSession, devis: RowMapping) -> DevisDetail:
                 NoteOut(id=n.id, texte=n.texte, created_at=n.created_at)
                 for n in await m4.notes_du_devis(s, devis["id"])
             ],
+            "oublis_possibles": _parser_oublis(devis.get("oublis_possibles")),
         }
     )
+
+
+def _parser_oublis(brut: object) -> list[OubliOut]:
+    if not isinstance(brut, list):
+        return []
+    resultat: list[OubliOut] = []
+    for item in brut:
+        try:
+            resultat.append(OubliOut.model_validate(item))
+        except Exception:
+            continue
+    return resultat
 
 
 async def _lire(s: AsyncSession, devis_id: UUID, *, verrouiller: bool = False) -> RowMapping:
@@ -450,6 +465,7 @@ async def creer_depuis_demande(
     objet: str | None,
     lignes: Sequence[tuple[LigneCreate, bool]],
     client_id: UUID | None = None,
+    oublis_possibles: Sequence[Mapping[str, Any]] = (),
 ) -> UUID:
     """Brouillon issu de l'IA (m2), passé en A_VALIDER en fin d'extraction : l'artisan le
     relit et le valide lui-même (RG_01). Mêmes règles qu'une ligne saisie à la main : prix
@@ -470,10 +486,76 @@ async def creer_depuis_demande(
     for ligne, faible_confiance in lignes:
         champs = await _champs_nouvelle_ligne(s, ligne)
         await repo.inserer_ligne(s, devis_id, champs | {"faible_confiance_ia": faible_confiance})
+    if oublis_possibles:
+        stockes = [
+            {
+                "id": uuid4().hex[:12],
+                "designation": o["designation"],
+                "motif": o["motif"],
+                "prestation_id": o.get("prestation_id"),
+                "type_ligne": o.get("type_ligne", "FORFAIT"),
+                "unite": o.get("unite", "FORFAIT"),
+            }
+            for o in oublis_possibles
+        ]
+        await repo.definir_oublis(s, devis_id, json.dumps(stockes, ensure_ascii=False))
     await _recalculer(s, devis_id)
     async with _regles_de_la_base():
         await repo.changer_statut(s, devis_id, "A_VALIDER")
     return devis_id
+
+
+async def ajouter_oubli(s: AsyncSession, devis_id: UUID, oubli_id: str) -> DevisDetail:
+    """US-21 : ajoute une suggestion d'oubli comme ligne réelle du devis (prix du catalogue
+    si rapprochée, sinon « À renseigner », RG_02) et la retire des suggestions."""
+    devis = await _modifiable(s, devis_id)
+    oublis = _parser_oublis(devis.get("oublis_possibles"))
+    cible = next((o for o in oublis if o.id == oubli_id), None)
+    if cible is None:
+        raise _http(status.HTTP_404_NOT_FOUND, "Suggestion introuvable")
+    ligne_in = (
+        LigneCreate.model_validate({"prestation_id": cible.prestation_id, "quantite": Decimal(1)})
+        if cible.prestation_id is not None
+        else LigneCreate.model_validate(
+            {
+                "designation": cible.designation,
+                "type_ligne": cible.type_ligne,
+                "unite": cible.unite,
+                "quantite": Decimal(1),
+            }
+        )
+    )
+    try:
+        champs = await _champs_nouvelle_ligne(s, ligne_in)
+    except HTTPException:
+        # Si la prestation catalogue a été désactivée entre-temps : ligne libre « À renseigner ».
+        champs = await _champs_nouvelle_ligne(
+            s,
+            LigneCreate.model_validate(
+                {
+                    "designation": cible.designation,
+                    "type_ligne": cible.type_ligne,
+                    "unite": cible.unite,
+                    "quantite": Decimal(1),
+                }
+            ),
+        )
+    await repo.inserer_ligne(s, devis_id, champs)
+    restants = [o.model_dump(mode="json") for o in oublis if o.id != oubli_id]
+    await repo.definir_oublis(s, devis_id, json.dumps(restants, ensure_ascii=False))
+    await _recalculer(s, devis_id)
+    return await lire(s, devis_id)
+
+
+async def ignorer_oubli(s: AsyncSession, devis_id: UUID, oubli_id: str) -> DevisDetail:
+    """US-21 : retire une suggestion d'oubli sans l'ajouter au devis."""
+    devis = await _modifiable(s, devis_id)
+    oublis = _parser_oublis(devis.get("oublis_possibles"))
+    restants = [o.model_dump(mode="json") for o in oublis if o.id != oubli_id]
+    if len(restants) == len(oublis):
+        raise _http(status.HTTP_404_NOT_FOUND, "Suggestion introuvable")
+    await repo.definir_oublis(s, devis_id, json.dumps(restants, ensure_ascii=False))
+    return await lire(s, devis_id)
 
 
 async def modifier(s: AsyncSession, devis_id: UUID, data: DevisUpdate) -> DevisDetail:

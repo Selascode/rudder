@@ -171,6 +171,18 @@ async def modifier_motif_refus(
     return await service.definir_motif_refus(s, devis_id, data.motif_refus)
 
 
+@router.post("/{devis_id}/oublis/{oubli_id}/ajouter", response_model=DevisDetail)
+async def ajouter_oubli(devis_id: UUID, oubli_id: str, s: TenantDb) -> DevisDetail:
+    """Ajoute une suggestion d'oubli IA comme ligne réelle du devis (US-21, RG_02)."""
+    return await service.ajouter_oubli(s, devis_id, oubli_id)
+
+
+@router.delete("/{devis_id}/oublis/{oubli_id}", response_model=DevisDetail)
+async def ignorer_oubli(devis_id: UUID, oubli_id: str, s: TenantDb) -> DevisDetail:
+    """Ignore et retire une suggestion d'oubli IA du devis (US-21)."""
+    return await service.ignorer_oubli(s, devis_id, oubli_id)
+
+
 @router.post("/{devis_id}/archiver", response_model=DevisDetail)
 async def archiver_devis(devis_id: UUID, s: TenantDb) -> DevisDetail:
     return await service.archiver(s, devis_id)
