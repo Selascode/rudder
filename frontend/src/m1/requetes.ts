@@ -39,6 +39,28 @@ export function useModifierPreferences() {
   })
 }
 
+/** GET /me/export (US-46) : télécharge l'archive ZIP des données de l'entreprise. */
+export function useExporterDonnees() {
+  return useMutation<Blob, Error, void>({
+    mutationFn: async () => {
+      const { data, error } = await api.GET('/me/export', { parseAs: 'blob' })
+      if (!data) throw new Error(messageErreur(error, 'Impossible de préparer l’export.'))
+      return data
+    },
+  })
+}
+
+/** POST /me/cloturer (US-46) : clôture et anonymisation irréversible du compte. */
+export function useCloturerCompte() {
+  return useMutation<components['schemas']['MessageResponse'], EchecApi, components['schemas']['ClotureCompteRequest']>({
+    mutationFn: async (corps) => {
+      const { data, error, response } = await api.POST('/me/cloturer', { body: corps })
+      if (!data) throw { statut: response.status, erreur: error } satisfies EchecApi
+      return data
+    },
+  })
+}
+
 /** PATCH /entreprise (mise à jour partielle) ; met à jour le cache de GET /me. */
 export function useModifierEntreprise() {
   const queryClient = useQueryClient()

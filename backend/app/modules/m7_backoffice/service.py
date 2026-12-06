@@ -34,6 +34,7 @@ from app.modules.m7_backoffice.schemas import (
     AbonnementOut,
     AbonnementUpdate,
     ChangementAbonnement,
+    CloturePiloteRequest,
     ConnexionEquipe,
     EntreeJournal,
     ErreurImportOut,
@@ -176,6 +177,21 @@ async def renvoyer_invitation(
         s, membre_id=membre.id, entreprise_id=entreprise_id, action=INVITATION_PILOTE, details={}
     )
     return brut, email
+
+
+async def cloturer_pilote(
+    s: AsyncSession, membre: Membre, entreprise_id: UUID, data: CloturePiloteRequest
+) -> PiloteOut:
+    """Clôture et anonymisation RGPD d'un pilote par l'équipe (US-46, journalisé en SQL)."""
+    try:
+        cloture = await comptes.cloturer_pilote(
+            s, entreprise_id, membre_id=membre.id, motif=data.motif
+        )
+    except comptes.EntrepriseIntrouvable:
+        raise _introuvable() from None
+    except comptes.AbonnementCloture:
+        raise _http(status.HTTP_409_CONFLICT, "Ce compte est déjà clôturé") from None
+    return _pilote_out(cloture)
 
 
 async def deposer_logo(

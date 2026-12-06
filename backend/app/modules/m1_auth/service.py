@@ -35,7 +35,13 @@ from app.core.security import (
     sha256_hex,
     verify_password,
 )
-from app.core.storage import StorageError, deposer_objet, lire_objet
+from app.core.storage import (
+    StorageError,
+    deposer_objet,
+    lire_objet,
+    lister_objets,
+    supprimer_objet,
+)
 from app.modules.m1_auth import repository as repo
 from app.modules.m1_auth.constants import (
     CGU_VERSION,
@@ -56,6 +62,7 @@ from app.modules.m1_auth.logo import (
     normaliser_logo,
 )
 from app.modules.m1_auth.schemas import (
+    ClotureCompteRequest,
     ConsentementCreate,
     EntrepriseOut,
     EntrepriseUpdate,
@@ -306,6 +313,87 @@ async def update_preferences(
     if row is None:
         raise _http(status.HTTP_401_UNAUTHORIZED, "Authentification requise", bearer=True)
     return UtilisateurOut.model_validate(row)
+
+
+async def purger_fichiers_entreprise_s3(entreprise_id: UUID) -> int:
+    """Supprime sur S3 tous les logos (`medias/{eid}/`, y compris les anciens remplacés,
+    DEC-034) et les audios (`audios/{eid}/`) de l'entreprise clôturée (US-46).
+    Ne touche JAMAIS aux PDF validés (`pdfs/{eid}/`, conservation légale 10 ans)."""
+    reglages = get_settings()
+    prefixes = (
+        f"{reglages.S3_PREFIX_MEDIAS}{entreprise_id}/",
+        f"{reglages.S3_PREFIX_AUDIOS}{entreprise_id}/",
+    )
+    supprimes = 0
+    for prefixe in prefixes:
+        try:
+            objets = await lister_objets(prefixe)
+        except (StorageError, MissingSettingError):
+            logger.warning("Purge S3 impossible pour le préfixe %s", prefixe)
+            continue
+        for obj in objets:
+            try:
+                await supprimer_objet(obj.cle)
+                supprimes += 1
+            except StorageError:
+                logger.warning("Suppression S3 impossible pour %s", obj.cle)
+    return supprimes
+
+
+async def exporter_donnees(s: AsyncSession, ctx: TenantContext) -> tuple[str, bytes]:
+    """Export complet des données de l'entreprise au format ZIP (US-46, art. 20 RGPD)."""
+    if ctx.role != ROLE_PROPRIETAIRE:
+        raise _http(status.HTTP_403_FORBIDDEN, "Réservé au propriétaire de l'entreprise")
+
+    from datetime import datetime
+
+    from app.modules.m1_auth.constants import FUSEAU_LEGAL
+    from app.modules.m1_auth.export_rgpd import construire_archive_rgpd
+    from app.modules.m3_catalogue import contrat as m3
+    from app.modules.m4_clients import contrat as m4
+    from app.modules.m5_devis import contrat as m5
+
+    moi = await get_me(s, ctx)
+    consentements = [
+        {
+            "id": str(c["id"]),
+            "type_consentement": c["type_consentement"],
+            "version_document": c["version_document"],
+            "accepte_le": c["accepte_le"].isoformat(),
+            "revoque_le": c["revoque_le"].isoformat() if c["revoque_le"] else None,
+        }
+        for c in await repo.lister_consentements(s, ctx.utilisateur_id)
+    ]
+    catalogue = await m3.exporter_catalogue(s)
+    clients = await m4.exporter_clients(s)
+    devis = await m5.exporter_devis(s)
+    archive = construire_archive_rgpd(
+        utilisateur=moi.utilisateur.model_dump(mode="json"),
+        entreprise=moi.entreprise.model_dump(mode="json"),
+        consentements=consentements,
+        catalogue=catalogue,
+        clients=clients,
+        devis=devis,
+    )
+    nom = f"export-rudder-{datetime.now(FUSEAU_LEGAL).date().isoformat()}.zip"
+    return nom, archive
+
+
+async def cloturer_mon_compte(
+    s: AsyncSession, ctx: TenantContext, data: ClotureCompteRequest
+) -> None:
+    """Clôture et anonymisation par l'artisan propriétaire (US-46). Mot de passe exigé."""
+    if ctx.role != ROLE_PROPRIETAIRE:
+        raise _http(status.HTTP_403_FORBIDDEN, "Réservé au propriétaire de l'entreprise")
+    empreinte = await repo.lire_password_hash(s, ctx.utilisateur_id)
+    if empreinte is None or not await verify_password(data.mot_de_passe, empreinte):
+        raise _http(status.HTTP_401_UNAUTHORIZED, "Mot de passe incorrect")
+    try:
+        await repo.cloturer_mon_compte(s)
+    except IntegrityError as exc:
+        if repo.sqlstate(exc) == repo.CHECK_VIOLATION:
+            raise _http(status.HTTP_409_CONFLICT, "Compte déjà clôturé") from None
+        raise
 
 
 async def update_entreprise(

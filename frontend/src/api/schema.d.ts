@@ -834,6 +834,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/cloturer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cloturer Compte
+         * @description Clôture et anonymisation RGPD du compte par son propriétaire (US-46).
+         *     Purge les logos et audios sur S3 après validation de la transaction ; conserve les devis
+         *     validés selon l'obligation comptable légale.
+         */
+        post: operations["cloturer_compte_me_cloturer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Donnees
+         * @description Portabilité RGPD (US-46) : archive ZIP (donnees.json + CSV clients, catalogue, devis).
+         */
+        get: operations["export_donnees_me_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/preferences": {
         parameters: {
             query?: never;
@@ -1113,6 +1155,19 @@ export interface components {
             telephone?: string | null;
             /** Type Client */
             type_client?: ("PARTICULIER" | "PRO") | null;
+        };
+        /**
+         * ClotureCompteRequest
+         * @description Confirmation explicite de clôture et anonymisation RGPD (US-46).
+         */
+        ClotureCompteRequest: {
+            /**
+             * Confirmation
+             * @constant
+             */
+            confirmation: "SUPPRIMER";
+            /** Mot De Passe */
+            mot_de_passe: string;
         };
         /**
          * CompteurClients
@@ -3728,6 +3783,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeOut"];
+                };
+            };
+        };
+    };
+    cloturer_compte_me_cloturer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClotureCompteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_donnees_me_export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Archive RGPD ZIP */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": unknown;
                 };
             };
         };

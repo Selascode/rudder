@@ -134,6 +134,23 @@
         "title": "ChangementAbonnement",
         "type": "object"
       },
+      "CloturePiloteRequest": {
+        "additionalProperties": false,
+        "description": "Clôture et anonymisation RGPD d'un pilote par l'équipe (US-46) : motif obligatoire.",
+        "properties": {
+          "motif": {
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Motif",
+            "type": "string"
+          }
+        },
+        "required": [
+          "motif"
+        ],
+        "title": "CloturePiloteRequest",
+        "type": "object"
+      },
       "ConnexionEquipe": {
         "additionalProperties": false,
         "properties": {
@@ -1985,6 +2002,65 @@
           }
         ],
         "summary": "Importer Catalogue",
+        "tags": [
+          "back-office"
+        ]
+      }
+    },
+    "/admin/pilotes/{entreprise_id}/cloturer": {
+      "post": {
+        "description": "Clôture et anonymisation RGPD irréversible d'un pilote (US-46, B01).\nPurge les logos et audios sur S3 après validation ; conserve les devis validés.",
+        "operationId": "cloturer_pilote_admin_pilotes__entreprise_id__cloturer_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entreprise_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entreprise Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloturePiloteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PiloteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Cloturer Pilote",
         "tags": [
           "back-office"
         ]

@@ -180,6 +180,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/pilotes/{entreprise_id}/cloturer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cloturer Pilote
+         * @description Clôture et anonymisation RGPD irréversible d'un pilote (US-46, B01).
+         *     Purge les logos et audios sur S3 après validation ; conserve les devis validés.
+         */
+        post: operations["cloturer_pilote_admin_pilotes__entreprise_id__cloturer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/pilotes/{entreprise_id}/invitation": {
         parameters: {
             query?: never;
@@ -314,6 +335,14 @@ export interface components {
             nouveau_statut: string;
             /** Par */
             par: string | null;
+        };
+        /**
+         * CloturePiloteRequest
+         * @description Clôture et anonymisation RGPD d'un pilote par l'équipe (US-46) : motif obligatoire.
+         */
+        CloturePiloteRequest: {
+            /** Motif */
+            motif: string;
         };
         /** ConnexionEquipe */
         ConnexionEquipe: {
@@ -1009,6 +1038,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportCatalogueOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cloturer_pilote_admin_pilotes__entreprise_id__cloturer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entreprise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloturePiloteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PiloteOut"];
                 };
             };
             /** @description Validation Error */

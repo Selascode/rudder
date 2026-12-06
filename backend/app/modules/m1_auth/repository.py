@@ -256,6 +256,22 @@ async def maj_preferences_utilisateur(
     )
 
 
+async def lire_password_hash(s: AsyncSession, utilisateur_id: UUID) -> str | None:
+    """Empreinte du mot de passe de l'utilisateur courant sous RLS (clôture US-46)."""
+    val = (
+        await s.execute(
+            text("SELECT password_hash FROM utilisateur WHERE id = :id AND supprime_le IS NULL"),
+            {"id": utilisateur_id},
+        )
+    ).scalar_one_or_none()
+    return str(val) if isinstance(val, str) else None
+
+
+async def cloturer_mon_compte(s: AsyncSession) -> None:
+    """Clôture et anonymisation atomiques du compte courant (`cloturer_mon_compte()`, 0013)."""
+    await s.execute(text("SELECT cloturer_mon_compte()"))
+
+
 async def definir_logo(s: AsyncSession, entreprise_id: UUID, cle: str | None) -> RowMapping | None:
     """Pose (ou efface) la clé S3 du logo : colonne fixe, jamais fournie par le client."""
     return (

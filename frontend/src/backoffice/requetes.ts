@@ -122,6 +122,21 @@ export function useRenvoyerInvitation() {
   })
 }
 
+export function useCloturerPilote() {
+  const queryClient = useQueryClient()
+  return useMutation<components['schemas']['PiloteOut'], EchecApi, { id: string; motif: string }>({
+    mutationFn: async ({ id, motif }) => {
+      const { data, error, response } = await apiBo.POST('/admin/pilotes/{entreprise_id}/cloturer', {
+        params: { path: { entreprise_id: id } },
+        body: { motif },
+      })
+      if (!data) throw echec(response.status, error)
+      return data
+    },
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['bo'] }),
+  })
+}
+
 // --- Nouveau pilote (B02) -------------------------------------------------------
 
 export function useCreerPilote() {

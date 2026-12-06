@@ -127,3 +127,40 @@ async def nombre_prestations(s: AsyncSession, entreprise_id: UUID) -> int:
         {"e": entreprise_id},
     )
     return int(nombre or 0)
+
+
+async def exporter_catalogue(s: AsyncSession) -> list[dict[str, object]]:
+    """Export complet du catalogue de l'entreprise courante sous RLS (US-46)."""
+    lignes = (
+        (
+            await s.execute(
+                text(
+                    "SELECT p.id, p.designation, p.type_ligne, p.unite, p.prix_unitaire_ht, "
+                    "p.prix_a_confirmer, p.actif, p.created_at, "
+                    "COALESCE(array_agg(a.terme_alias ORDER BY a.terme_alias) "
+                    "FILTER (WHERE a.terme_alias IS NOT NULL), ARRAY[]::text[]) AS alias "
+                    "FROM prestation_catalogue p "
+                    "LEFT JOIN alias_prestation a ON a.prestation_id = p.id "
+                    "GROUP BY p.id ORDER BY lower(p.designation), p.id"
+                )
+            )
+        )
+        .mappings()
+        .all()
+    )
+    return [
+        {
+            "id": str(lg["id"]),
+            "designation": lg["designation"],
+            "type_ligne": lg["type_ligne"],
+            "unite": lg["unite"],
+            "prix_unitaire_ht": str(lg["prix_unitaire_ht"])
+            if lg["prix_unitaire_ht"] is not None
+            else None,
+            "prix_a_confirmer": bool(lg["prix_a_confirmer"]),
+            "actif": bool(lg["actif"]),
+            "alias": list(lg["alias"]),
+            "created_at": lg["created_at"].isoformat(),
+        }
+        for lg in lignes
+    ]

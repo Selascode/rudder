@@ -119,6 +119,12 @@ class AbonnementUpdate(_Requete):
     motif: Annotated[_Texte, StringConstraints(max_length=500)] | None = None
 
 
+class CloturePiloteRequest(_Requete):
+    """Clôture et anonymisation RGPD d'un pilote par l'équipe (US-46) : motif obligatoire."""
+
+    motif: Annotated[_Texte, StringConstraints(min_length=3, max_length=500)]
+
+
 class AbonnementOut(BaseModel):
     entreprise_id: UUID
     ancien_statut: str
