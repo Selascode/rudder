@@ -182,6 +182,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/catalogue/import-pdf/analyser": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Analyser Import Pdf
+         * @description US-28 étape 1 : extrait des propositions de tarifs depuis un PDF sans rien enregistrer.
+         *
+         *     L'artisan vérifie ensuite chaque ligne avant de confirmer sur `/catalogue/import-pdf/valider`
+         *     (« Rudder lit les prix, vous validez », RG_01, RG_02).
+         */
+        post: operations["analyser_import_pdf_catalogue_import_pdf_analyser_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalogue/import-pdf/valider": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Valider Import Pdf
+         * @description US-28 étape 2 : enregistre dans le catalogue les prestations vérifiées par l'artisan.
+         */
+        post: operations["valider_import_pdf_catalogue_import_pdf_valider_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/catalogue/metiers": {
         parameters: {
             query?: never;
@@ -1202,11 +1245,31 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * ApercuImportPdf
+         * @description Réponse de POST /catalogue/import-pdf/analyser (aucune écriture en base, RG_01).
+         */
+        ApercuImportPdf: {
+            /** Avertissements */
+            avertissements: string[];
+            /** Lignes */
+            lignes: components["schemas"]["PrestationPdfProposee"][];
+            /** Nb Pages */
+            nb_pages: number;
+        };
         /** Body_ajouter_photo_clients__client_id__photos_post */
         Body_ajouter_photo_clients__client_id__photos_post: {
             /**
              * Fichier
              * @description Photo PNG ou JPG, 5 Mo au plus
+             */
+            fichier: string;
+        };
+        /** Body_analyser_import_pdf_catalogue_import_pdf_analyser_post */
+        Body_analyser_import_pdf_catalogue_import_pdf_analyser_post: {
+            /**
+             * Fichier
+             * @description Grille tarifaire au format PDF, 5 Mo et 30 pages au plus
              */
             fichier: string;
         };
@@ -2319,6 +2382,35 @@ export interface components {
             unite: string;
         };
         /**
+         * PrestationPdfProposee
+         * @description Ligne détectée dans un PDF de tarifs, à valider explicitement par l'artisan (US-28).
+         */
+        PrestationPdfProposee: {
+            /**
+             * Confiance
+             * @enum {string}
+             */
+            confiance: "HAUTE" | "A_VERIFIER";
+            /** Designation */
+            designation: string;
+            /** Ligne Source */
+            ligne_source?: string | null;
+            /** Metier */
+            metier?: ("PLOMBERIE" | "ELECTRICITE" | "PEINTURE" | "MACONNERIE" | "CARRELAGE" | "MENUISERIE" | "PLATRERIE" | "AUTRE") | null;
+            /** Prix Unitaire Ht */
+            prix_unitaire_ht: string | null;
+            /**
+             * Type Ligne
+             * @enum {string}
+             */
+            type_ligne: "MAIN_OEUVRE" | "FOURNITURE" | "FORFAIT";
+            /**
+             * Unite
+             * @enum {string}
+             */
+            unite: "HEURE" | "JOUR" | "UNITE" | "FORFAIT" | "LOT" | "M" | "ML" | "M2" | "M3" | "KG";
+        };
+        /**
          * PrestationUpdate
          * @description Mise à jour partielle : seuls les champs fournis changent. `actif: false` désactive
          *     (US-24 : pas de suppression, le MPD retire DELETE à app_user).
@@ -2522,6 +2614,14 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /**
+         * ValidationImportPdf
+         * @description Liste des prestations vérifiées et confirmées par l'artisan (US-28, RG_01).
+         */
+        ValidationImportPdf: {
+            /** Prestations */
+            prestations: components["schemas"]["PrestationCreate"][];
         };
         /** VerifyEmailRequest */
         VerifyEmailRequest: {
@@ -2842,6 +2942,72 @@ export interface operations {
         requestBody: {
             content: {
                 "multipart/form-data": components["schemas"]["Body_importer_csv_catalogue_import_csv_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultatImport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    analyser_import_pdf_catalogue_import_pdf_analyser_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_analyser_import_pdf_catalogue_import_pdf_analyser_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApercuImportPdf"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    valider_import_pdf_catalogue_import_pdf_valider_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ValidationImportPdf"];
             };
         };
         responses: {

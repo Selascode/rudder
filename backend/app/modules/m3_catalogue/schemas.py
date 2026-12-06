@@ -138,3 +138,34 @@ class CompteursCatalogue(BaseModel):
 
     total_actives: int
     par_metier: dict[str, int]
+
+
+ConfianceImportPdf = Literal["HAUTE", "A_VERIFIER"]
+
+
+class PrestationPdfProposee(BaseModel):
+    """Ligne détectée dans un PDF de tarifs, à valider explicitement par l'artisan (US-28)."""
+
+    designation: str
+    type_ligne: TypeLigne
+    unite: Unite
+    prix_unitaire_ht: Decimal | None
+    metier: Metier | None = None
+    confiance: ConfianceImportPdf
+    ligne_source: str | None = None
+
+
+class ApercuImportPdf(BaseModel):
+    """Réponse de POST /catalogue/import-pdf/analyser (aucune écriture en base, RG_01)."""
+
+    nb_pages: int
+    lignes: list[PrestationPdfProposee]
+    avertissements: list[str]
+
+
+class ValidationImportPdf(BaseModel):
+    """Liste des prestations vérifiées et confirmées par l'artisan (US-28, RG_01)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    prestations: list[PrestationCreate] = Field(min_length=1, max_length=500)

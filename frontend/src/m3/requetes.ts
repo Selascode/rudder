@@ -8,6 +8,8 @@ import { NOM_MODELE, type ResultatImport, telecharger } from './importCsv'
 
 type Creation = components['schemas']['PrestationCreate']
 type MiseAJour = components['schemas']['PrestationUpdate']
+export type ApercuImportPdf = components['schemas']['ApercuImportPdf']
+export type ValidationImportPdf = components['schemas']['ValidationImportPdf']
 
 const CLE = ['prestations'] as const
 
@@ -158,4 +160,35 @@ export async function telechargerModele(): Promise<void> {
   const { data, error } = await api.GET('/catalogue/modele-csv', { parseAs: 'blob' })
   if (!data) throw new Error(messageErreur(error, 'Impossible de télécharger le modèle.'))
   telecharger(NOM_MODELE, data)
+}
+
+/** POST /catalogue/import-pdf/analyser (US-28 étape 1) : analyse un PDF sans rien enregistrer. */
+export function useAnalyserImportPdf() {
+  return useMutation<ApercuImportPdf, EchecApi, File>({
+    mutationFn: async (fichier) => {
+      const { data, error, response } = await api.POST('/catalogue/import-pdf/analyser', {
+        body: { fichier: fichier.name },
+        bodySerializer: () => {
+          const formulaire = new FormData()
+          formulaire.append('fichier', fichier)
+          return formulaire
+        },
+      })
+      if (!data) throw { statut: response.status, erreur: error } satisfies EchecApi
+      return data
+    },
+  })
+}
+
+/** POST /catalogue/import-pdf/valider (US-28 étape 2) : enregistre les tarifs vérifiés par l'artisan. */
+export function useValiderImportPdf() {
+  const queryClient = useQueryClient()
+  return useMutation<ResultatImport, EchecApi, ValidationImportPdf>({
+    mutationFn: async (corps) => {
+      const { data, error, response } = await api.POST('/catalogue/import-pdf/valider', { body: corps })
+      if (!data) throw { statut: response.status, erreur: error } satisfies EchecApi
+      return data
+    },
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: CLE }),
+  })
 }

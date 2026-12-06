@@ -18,6 +18,7 @@ import { EtapePaiement } from './m1/onboarding/EtapePaiement'
 import { Catalogue } from './m3/pages/Catalogue'
 import { FichePrestation, NouvellePrestation } from './m3/pages/FichePrestation'
 import { ImportCatalogue } from './m3/pages/ImportCatalogue'
+import { ImportPdf } from './m3/pages/ImportPdf'
 import { Prestations } from './m3/pages/Prestations'
 import { Clients } from './m4/pages/Clients'
 import { ModifierChantier, NouveauChantier } from './m4/pages/FicheChantier'
@@ -84,6 +85,7 @@ const ecransProteges: Array<{ path: string; element: ReactNode; horsLigne?: bool
   { path: 'confidentialite', element: <Confidentialite /> },
   { path: 'catalogue', element: <Catalogue /> },
   { path: 'catalogue/import', element: <ImportCatalogue /> },
+  { path: 'catalogue/import-pdf', element: <ImportPdf /> },
   { path: 'catalogue/prestations', element: <Prestations /> },
   { path: 'catalogue/prestations/nouvelle', element: <NouvellePrestation /> },
   { path: 'catalogue/prestations/:id', element: <FichePrestation /> },

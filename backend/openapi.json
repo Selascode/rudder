@@ -1,6 +1,36 @@
 {
   "components": {
     "schemas": {
+      "ApercuImportPdf": {
+        "description": "Réponse de POST /catalogue/import-pdf/analyser (aucune écriture en base, RG_01).",
+        "properties": {
+          "avertissements": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Avertissements",
+            "type": "array"
+          },
+          "lignes": {
+            "items": {
+              "$ref": "#/components/schemas/PrestationPdfProposee"
+            },
+            "title": "Lignes",
+            "type": "array"
+          },
+          "nb_pages": {
+            "title": "Nb Pages",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "nb_pages",
+          "lignes",
+          "avertissements"
+        ],
+        "title": "ApercuImportPdf",
+        "type": "object"
+      },
       "Body_ajouter_photo_clients__client_id__photos_post": {
         "properties": {
           "fichier": {
@@ -14,6 +44,21 @@
           "fichier"
         ],
         "title": "Body_ajouter_photo_clients__client_id__photos_post",
+        "type": "object"
+      },
+      "Body_analyser_import_pdf_catalogue_import_pdf_analyser_post": {
+        "properties": {
+          "fichier": {
+            "contentMediaType": "application/octet-stream",
+            "description": "Grille tarifaire au format PDF, 5 Mo et 30 pages au plus",
+            "title": "Fichier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fichier"
+        ],
+        "title": "Body_analyser_import_pdf_catalogue_import_pdf_analyser_post",
         "type": "object"
       },
       "Body_deposer_demande_demandes_post": {
@@ -3662,6 +3707,100 @@
         "title": "PrestationOut",
         "type": "object"
       },
+      "PrestationPdfProposee": {
+        "description": "Ligne détectée dans un PDF de tarifs, à valider explicitement par l'artisan (US-28).",
+        "properties": {
+          "confiance": {
+            "enum": [
+              "HAUTE",
+              "A_VERIFIER"
+            ],
+            "title": "Confiance",
+            "type": "string"
+          },
+          "designation": {
+            "title": "Designation",
+            "type": "string"
+          },
+          "ligne_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ligne Source"
+          },
+          "metier": {
+            "anyOf": [
+              {
+                "enum": [
+                  "PLOMBERIE",
+                  "ELECTRICITE",
+                  "PEINTURE",
+                  "MACONNERIE",
+                  "CARRELAGE",
+                  "MENUISERIE",
+                  "PLATRERIE",
+                  "AUTRE"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metier"
+          },
+          "prix_unitaire_ht": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prix Unitaire Ht"
+          },
+          "type_ligne": {
+            "enum": [
+              "MAIN_OEUVRE",
+              "FOURNITURE",
+              "FORFAIT"
+            ],
+            "title": "Type Ligne",
+            "type": "string"
+          },
+          "unite": {
+            "enum": [
+              "HEURE",
+              "JOUR",
+              "UNITE",
+              "FORFAIT",
+              "LOT",
+              "M",
+              "ML",
+              "M2",
+              "M3",
+              "KG"
+            ],
+            "title": "Unite",
+            "type": "string"
+          }
+        },
+        "required": [
+          "designation",
+          "type_ligne",
+          "unite",
+          "prix_unitaire_ht",
+          "confiance"
+        ],
+        "title": "PrestationPdfProposee",
+        "type": "object"
+      },
       "PrestationUpdate": {
         "additionalProperties": false,
         "description": "Mise à jour partielle : seuls les champs fournis changent. `actif: false` désactive\n(US-24 : pas de suppression, le MPD retire DELETE à app_user).",
@@ -4231,6 +4370,26 @@
         "title": "ValidationError",
         "type": "object"
       },
+      "ValidationImportPdf": {
+        "additionalProperties": false,
+        "description": "Liste des prestations vérifiées et confirmées par l'artisan (US-28, RG_01).",
+        "properties": {
+          "prestations": {
+            "items": {
+              "$ref": "#/components/schemas/PrestationCreate"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Prestations",
+            "type": "array"
+          }
+        },
+        "required": [
+          "prestations"
+        ],
+        "title": "ValidationImportPdf",
+        "type": "object"
+      },
       "VerifyEmailRequest": {
         "additionalProperties": false,
         "properties": {
@@ -4713,6 +4872,100 @@
           }
         ],
         "summary": "Importer Csv",
+        "tags": [
+          "catalogue"
+        ]
+      }
+    },
+    "/catalogue/import-pdf/analyser": {
+      "post": {
+        "description": "US-28 étape 1 : extrait des propositions de tarifs depuis un PDF sans rien enregistrer.\n\nL'artisan vérifie ensuite chaque ligne avant de confirmer sur `/catalogue/import-pdf/valider`\n(« Rudder lit les prix, vous validez », RG_01, RG_02).",
+        "operationId": "analyser_import_pdf_catalogue_import_pdf_analyser_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_analyser_import_pdf_catalogue_import_pdf_analyser_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApercuImportPdf"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Analyser Import Pdf",
+        "tags": [
+          "catalogue"
+        ]
+      }
+    },
+    "/catalogue/import-pdf/valider": {
+      "post": {
+        "description": "US-28 étape 2 : enregistre dans le catalogue les prestations vérifiées par l'artisan.",
+        "operationId": "valider_import_pdf_catalogue_import_pdf_valider_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidationImportPdf"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultatImport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Valider Import Pdf",
         "tags": [
           "catalogue"
         ]

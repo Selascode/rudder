@@ -9,8 +9,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import TenantContext, get_tenant_context, get_tenant_db
 from app.modules.m3_catalogue import service
 from app.modules.m3_catalogue.import_csv import TAILLE_MAX_OCTETS, modele_csv
+from app.modules.m3_catalogue.import_pdf import TAILLE_MAX_PDF_OCTETS
 from app.modules.m3_catalogue.metiers import Metier, MetierCatalogue
 from app.modules.m3_catalogue.schemas import (
+    ApercuImportPdf,
     CatalogueMetierResume,
     CompteursCatalogue,
     PrestationCreate,
@@ -18,6 +20,7 @@ from app.modules.m3_catalogue.schemas import (
     PrestationUpdate,
     ResultatCatalogueMetier,
     ResultatImport,
+    ValidationImportPdf,
 )
 
 prestations = APIRouter(prefix="/prestations", tags=["catalogue"])
@@ -125,6 +128,28 @@ async def importer_csv(
     # Lecture bornée : un octet de plus que la limite suffit à refuser le fichier.
     contenu = await fichier.read(TAILLE_MAX_OCTETS + 1)
     return await service.importer_csv(s, contenu)
+
+
+@catalogue.post("/import-pdf/analyser", response_model=ApercuImportPdf)
+async def analyser_import_pdf(
+    fichier: Annotated[
+        UploadFile, File(description="Grille tarifaire au format PDF, 5 Mo et 30 pages au plus")
+    ],
+    _: Connecte,
+) -> ApercuImportPdf:
+    """US-28 étape 1 : extrait des propositions de tarifs depuis un PDF sans rien enregistrer.
+
+    L'artisan vérifie ensuite chaque ligne avant de confirmer sur `/catalogue/import-pdf/valider`
+    (« Rudder lit les prix, vous validez », RG_01, RG_02).
+    """
+    contenu = await fichier.read(TAILLE_MAX_PDF_OCTETS + 1)
+    return service.analyser_import_pdf(contenu)
+
+
+@catalogue.post("/import-pdf/valider", response_model=ResultatImport)
+async def valider_import_pdf(data: ValidationImportPdf, s: TenantDb) -> ResultatImport:
+    """US-28 étape 2 : enregistre dans le catalogue les prestations vérifiées par l'artisan."""
+    return await service.valider_import_pdf(s, data)
 
 
 router = APIRouter()

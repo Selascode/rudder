@@ -299,3 +299,8 @@
 - Fait : migration `0016` (`devis.oublis_possibles jsonb`) ; `OubliSuggere` dans `m2_ia` (strictement sans prix, `RG_02`), prompt + schéma LLM + simulateur déterministe, rapprochement catalogue dans le worker ; routes `POST /devis/{id}/oublis/{oubli_id}/ajouter` et `DELETE /devis/{id}/oublis/{oubli_id}` ; composant `OublisPossibles` sur E10 et E10 bis 6 (`e10.oublis` et `e10bis.oublis` retirés de `bientot.ts`).
 - Décision : DEC-059.
 - Tests : `test_us21_oublis.py`, `test_m2_fournisseurs.py`, migration `0016` aller-retour, OpenAPI, `ruff`, `mypy` strict, Vitest et builds PWA + back-office verts.
+
+## 2026-12-06 — feat/us28-import-pdf (US-28 promu V1 : import PDF de tarifs)
+- Fait : `pypdf` promu en dépendance principale (`pyproject.toml`, `uv.lock`) ; `m3_catalogue/import_pdf.py` (analyse pure ≤ 5 Mo, ≤ 30 pages, 500 lignes max, lignes tabulaires et libres, prix `Decimal` strict `RG_03`, aucun prix inventé `RG_02`, détection PDF scanné 422) ; `POST /catalogue/import-pdf/analyser` (aucune écriture `RG_01`) et `POST /catalogue/import-pdf/valider` (upsert transactionnel avec conservation des prix existants et métier optionnel) ; écran `/catalogue/import-pdf` (`ImportPdf.tsx`) relié depuis E16 (`e16.import-pdf` retiré de `bientot.ts`).
+- Décision : DEC-060.
+- Tests : suite complète `pytest`, `ruff`, `mypy` strict, suite complète Vitest (`catalogue.test.tsx`, `import.test.tsx`, `Bientot.test.tsx`) et builds PWA + back-office verts.

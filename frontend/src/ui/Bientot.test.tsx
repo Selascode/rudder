@@ -28,12 +28,12 @@ describe('registre « Bientôt » (DEC-026)', () => {
 
 describe('<Bientot>', () => {
   it('grise la structure avec le badge, sans action ni lien, libellé « Bientôt disponible »', async () => {
-    render(<Bientot id="e16.import-pdf" icone="document" sousTitre="Rudder lit les prix, vous validez" />)
-    const groupe = screen.getByRole('group', { name: 'Importer un PDF de tarifs : Bientôt disponible' })
+    render(<Bientot id="e03.sirene" icone="document" sousTitre="Préremplissage automatique" />)
+    const groupe = screen.getByRole('group', { name: 'Remplissage depuis le registre officiel : Bientôt disponible' })
     expect(groupe).toHaveAttribute('aria-disabled', 'true')
     expect(groupe).toHaveClass('text-secondary', 'bg-bg', 'cursor-not-allowed')
     expect(within(groupe).getByText('Bientôt')).toBeVisible()
-    expect(within(groupe).getByText('Importer un PDF de tarifs')).toBeVisible()
+    expect(within(groupe).getByText('Remplissage depuis le registre officiel')).toBeVisible()
     expect(within(groupe).queryAllByRole('button')).toEqual([])
     expect(within(groupe).queryAllByRole('link')).toEqual([])
     await userEvent.click(groupe) // aucune erreur, aucun effet
