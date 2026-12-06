@@ -33,7 +33,9 @@ from app.modules.m7_backoffice import totp
 from app.modules.m7_backoffice.schemas import (
     AbonnementOut,
     AbonnementUpdate,
+    CatalogueMetierBoOut,
     ChangementAbonnement,
+    ChargerCatalogueMetierRequest,
     CloturePiloteRequest,
     ConnexionEquipe,
     EntreeJournal,
@@ -45,6 +47,7 @@ from app.modules.m7_backoffice.schemas import (
     PiloteDetail,
     PiloteOut,
     PiloteResume,
+    ResultatCatalogueMetierBoOut,
     SignalementIAOut,
 )
 from app.modules.m7_backoffice.securite import Membre
@@ -54,6 +57,7 @@ ONBOARDING_PILOTE = "ONBOARDING_PILOTE"
 INVITATION_PILOTE = "INVITATION_PILOTE"
 LOGO_PILOTE = "LOGO_PILOTE"
 CATALOGUE_PILOTE = "CATALOGUE_PILOTE"
+CATALOGUE_METIER_PILOTE = "CATALOGUE_METIER_PILOTE"
 CHANGEMENT_ABONNEMENT = "CHANGEMENT_ABONNEMENT"
 
 _CENTIEME = Decimal("0.01")
@@ -234,6 +238,49 @@ async def importer_catalogue(
             ErreurImportOut(numero_ligne=e.numero_ligne, motif_rejet=e.motif_rejet)
             for e in resultat.erreurs
         ],
+    )
+
+
+def lister_metiers_catalogue() -> list[CatalogueMetierBoOut]:
+    """Catalogues types BTP disponibles pour un nouveau pilote (US-26, B02)."""
+    return [
+        CatalogueMetierBoOut(
+            code=m.code,
+            libelle=m.libelle,
+            description=m.description,
+            nb_prestations=m.nb_prestations,
+            exemples=m.exemples,
+        )
+        for m in catalogue.lister_metiers()
+    ]
+
+
+async def charger_catalogue_metier(
+    s: AsyncSession,
+    membre: Membre,
+    entreprise_id: UUID,
+    data: ChargerCatalogueMetierRequest,
+) -> ResultatCatalogueMetierBoOut:
+    """Charge un catalogue de départ par métier pour un pilote (US-26, B02), sans prix (RG_02)."""
+    await _pilote_modifiable(s, entreprise_id)
+    await cibler_entreprise(s, entreprise_id)
+    resultat = await catalogue.charger_catalogue_metier(s, data.metier)
+    await repo.journaliser(
+        s,
+        membre_id=membre.id,
+        entreprise_id=entreprise_id,
+        action=CATALOGUE_METIER_PILOTE,
+        details={
+            "metier": resultat.metier,
+            "nb_ajoutees": resultat.nb_ajoutees,
+            "nb_deja_presentes": resultat.nb_deja_presentes,
+        },
+    )
+    return ResultatCatalogueMetierBoOut(
+        metier=resultat.metier,
+        libelle=resultat.libelle,
+        nb_ajoutees=resultat.nb_ajoutees,
+        nb_deja_presentes=resultat.nb_deja_presentes,
     )
 
 

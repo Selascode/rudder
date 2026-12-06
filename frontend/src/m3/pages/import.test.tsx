@@ -18,6 +18,8 @@ const prestation = (i: number): Prestation => ({
   unite: 'LOT',
   prix_unitaire_ht: '10.00',
   prix_a_confirmer: false,
+  metier: null,
+  alias: [],
   actif: true,
   created_at: '2026-12-03T10:00:00Z',
 })

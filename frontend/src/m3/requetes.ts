@@ -3,7 +3,7 @@ import { api } from '../api/client'
 import { type EchecApi, messageErreur } from '../api/erreurs'
 import type { components } from '../api/schema'
 import { LIMITE_LISTE } from '../listes'
-import type { Prestation } from './catalogue'
+import type { Metier, MetierCatalogue, Prestation, ResultatCatalogueMetier } from './catalogue'
 import { NOM_MODELE, type ResultatImport, telecharger } from './importCsv'
 
 type Creation = components['schemas']['PrestationCreate']
@@ -26,15 +26,17 @@ export function usePrestations({ q = '', inclureInactives = false }: { q?: strin
 
 /**
  * GET /prestations page par page (E17) : 200 par page, `decalage` pour la suivante.
- * `actif` filtre exactement (actives ou désactivées), pour que chaque page soit pleine.
+ * `actif` filtre exactement (actives ou désactivées), `metier` filtre par métier (US-26).
  */
-export function usePagesPrestations({ q, actif }: { q: string; actif: boolean }) {
+export function usePagesPrestations({ q, actif, metier }: { q: string; actif: boolean; metier?: Metier }) {
   return useInfiniteQuery({
-    queryKey: [...CLE, 'liste', 'pages', { q, actif }],
+    queryKey: [...CLE, 'liste', 'pages', { q, actif, metier }],
     placeholderData: keepPreviousData,
     initialPageParam: 0,
     queryFn: async ({ pageParam }) => {
-      const { data, error } = await api.GET('/prestations', { params: { query: { q: q || undefined, actif, decalage: pageParam } } })
+      const { data, error } = await api.GET('/prestations', {
+        params: { query: { q: q || undefined, actif, metier: metier || undefined, decalage: pageParam } },
+      })
       if (!data) throw new Error(messageErreur(error, 'Impossible de charger le catalogue.'))
       return data
     },
@@ -62,7 +64,7 @@ function useApresEcriture() {
   }
 }
 
-/** POST /prestations ; 409 si une prestation active porte déjà la désignation. */
+/** POST /prestations ; 409 si une prestation active porte déjà la désignation ou un alias. */
 export function useCreerPrestation() {
   const apres = useApresEcriture()
   return useMutation<Prestation, EchecApi, Creation>({
@@ -75,7 +77,7 @@ export function useCreerPrestation() {
   })
 }
 
-/** PATCH /prestations/{id} : modification, désactivation ou réactivation (`actif`). */
+/** PATCH /prestations/{id} : modification, métier, alias, désactivation ou réactivation. */
 export function useModifierPrestation(id: string) {
   const apres = useApresEcriture()
   return useMutation<Prestation, EchecApi, MiseAJour>({
@@ -85,6 +87,33 @@ export function useModifierPrestation(id: string) {
       return data
     },
     onSuccess: apres,
+  })
+}
+
+/** GET /catalogue/metiers : catalogues types BTP disponibles (US-26, sans prix inventé). */
+export function useCataloguesMetiers(actif: boolean) {
+  return useQuery({
+    queryKey: [...CLE, 'metiers'],
+    enabled: actif,
+    staleTime: Number.POSITIVE_INFINITY,
+    queryFn: async () => {
+      const { data, error } = await api.GET('/catalogue/metiers')
+      if (!data) throw new Error(messageErreur(error, 'Impossible de charger les métiers disponibles.'))
+      return data
+    },
+  })
+}
+
+/** POST /catalogue/metiers/{code} : charge un catalogue de départ par métier (US-26, RG_02). */
+export function useChargerCatalogueMetier() {
+  const queryClient = useQueryClient()
+  return useMutation<ResultatCatalogueMetier, EchecApi, MetierCatalogue>({
+    mutationFn: async (code) => {
+      const { data, error, response } = await api.POST('/catalogue/metiers/{code}', { params: { path: { code } } })
+      if (!data) throw { statut: response.status, erreur: error } satisfies EchecApi
+      return data
+    },
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: CLE }),
   })
 }
 

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { formaterEuros, prixSaisie, prixTexte } from '../montants'
-import { CODES_TYPE, CODES_UNITE, corpsPrestation, schemaPrestation, TYPES_LIGNE, UNITES, uniteCourte } from './catalogue'
+import { CODES_METIER, CODES_TYPE, CODES_UNITE, corpsPrestation, METIERS, schemaPrestation, TYPES_LIGNE, UNITES, uniteCourte } from './catalogue'
 
-const valide = { designation: 'Pose de carrelage', type_ligne: 'MAIN_OEUVRE', unite: 'M2', prix: '45,50' }
+const valide = { designation: 'Pose de carrelage', type_ligne: 'MAIN_OEUVRE', unite: 'M2', prix: '45,50', metier: '', alias: [] as string[] }
 
 describe('schéma de prestation (Zod)', () => {
   it('accepte une prestation sans prix : « à renseigner », jamais de prix par défaut (RG_02)', () => {
@@ -41,12 +41,19 @@ describe('schéma de prestation (Zod)', () => {
     expect(r.error?.issues.map((i) => [i.path[0], i.message])).toEqual([[champ, message]])
   })
 
-  it('reprend exactement les types et unités du MPD, chacun avec son libellé', () => {
+  it('reprend exactement les types, unités et métiers du MPD, chacun avec son libellé', () => {
     expect([...CODES_TYPE].sort()).toEqual(Object.keys(TYPES_LIGNE).sort())
     expect([...CODES_UNITE].sort()).toEqual(Object.keys(UNITES).sort())
+    expect([...CODES_METIER].sort()).toEqual(Object.keys(METIERS).sort())
     expect(CODES_UNITE).toHaveLength(10)
     expect(uniteCourte('M2')).toBe('m²')
     expect(uniteCourte('INCONNUE')).toBe('INCONNUE')
+  })
+
+  it('refuse plus de 20 alias vocaux sur une prestation', () => {
+    const r = schemaPrestation.safeParse({ ...valide, alias: Array.from({ length: 21 }, (_, i) => `alias-${i}`) })
+    expect(r.success).toBe(false)
+    expect(r.error?.issues[0]?.path).toEqual(['alias'])
   })
 })
 

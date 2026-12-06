@@ -31,6 +31,8 @@ from app.modules.m7_backoffice import securite, service
 from app.modules.m7_backoffice.schemas import (
     AbonnementOut,
     AbonnementUpdate,
+    CatalogueMetierBoOut,
+    ChargerCatalogueMetierRequest,
     CloturePiloteRequest,
     ConnexionEquipe,
     EntreeJournal,
@@ -44,6 +46,7 @@ from app.modules.m7_backoffice.schemas import (
     PiloteDetail,
     PiloteOut,
     PiloteResume,
+    ResultatCatalogueMetierBoOut,
     SignalementIAOut,
 )
 from app.modules.m7_backoffice.securite import SessionEquipe
@@ -165,6 +168,26 @@ async def importer_catalogue(
     membre, s = session
     contenu = await fichier.read(CATALOGUE_MAX_OCTETS + 1)
     return await service.importer_catalogue(s, membre, entreprise_id, contenu)
+
+
+@router.get("/catalogue/metiers", response_model=list[CatalogueMetierBoOut])
+async def lister_metiers_catalogue(_: SessionEquipe) -> list[CatalogueMetierBoOut]:
+    """Catalogues types BTP disponibles pour pré-remplir un pilote (US-26, B02)."""
+    return service.lister_metiers_catalogue()
+
+
+@router.post(
+    "/pilotes/{entreprise_id}/catalogue-metier",
+    response_model=ResultatCatalogueMetierBoOut,
+)
+async def charger_catalogue_metier(
+    entreprise_id: UUID,
+    data: ChargerCatalogueMetierRequest,
+    session: SessionEquipe,
+) -> ResultatCatalogueMetierBoOut:
+    """Charge un catalogue de départ par métier sur le compte d'un pilote (US-26, B02)."""
+    membre, s = session
+    return await service.charger_catalogue_metier(s, membre, entreprise_id, data)
 
 
 # --- Abonnement (US-49) -------------------------------------------------------

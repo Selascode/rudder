@@ -3,15 +3,14 @@ import { Link, useSearchParams } from 'react-router'
 import { nombreEnTexte } from '../../listes'
 import { formaterEuros } from '../../montants'
 import { Badge } from '../../ui/Badge'
-import { Bientot } from '../../ui/Bientot'
+import { Bouton } from '../../ui/Bouton'
 import { ChampRecherche } from '../../ui/ChampRecherche'
 import { cx } from '../../ui/classes'
 import { ActionEnTete, EnTeteEcran } from '../../ui/EnTeteEcran'
 import { Chargement, EchecChargement } from '../../ui/Etats'
 import { Icone } from '../../ui/Icone'
 import { useDiffere } from '../../useDiffere'
-import { libelleType, type Prestation, uniteCourte } from '../catalogue'
-import { Bouton } from '../../ui/Bouton'
+import { CODES_METIER, libelleMetier, libelleType, type Metier, metierOuRien, type Prestation, uniteCourte } from '../catalogue'
 import { usePagesPrestations } from '../requetes'
 
 type Filtre = 'actives' | 'desactivees'
@@ -48,18 +47,26 @@ function Pastille({ choisie, onClick, children }: { choisie: boolean; onClick: (
 }
 
 /**
- * E17 — Gérer les prestations (US-24, US-25) : recherche, liste par pages de 200 (« Afficher
- * plus »), accès à la fiche.
- * « Désactivées » permet la réactivation (US-24 : supprimer = désactiver). Filtres par métier
- * et alias en « Bientôt » (US-26, US-27) ; pas de badge d'alias par ligne (donnée inexistante).
+ * E17 — Gérer les prestations (US-24, US-25, US-26, US-27) : recherche (désignation et
+ * alias vocaux), filtres statut et métier, liste par pages de 200 (« Afficher plus »),
+ * aperçu des alias vocaux et accès à la fiche.
  */
 export function Prestations() {
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const [recherche, setRecherche] = useState(params.get('q') ?? '')
   const [filtre, setFiltre] = useState<Filtre>('actives')
+  const [metier, setMetier] = useState<Metier | undefined>(() => metierOuRien(params.get('metier')))
   const q = useDiffere(recherche.trim())
-  const liste = usePagesPrestations({ q, actif: filtre === 'actives' })
+  const liste = usePagesPrestations({ q, actif: filtre === 'actives', metier })
   const affichees = liste.data?.pages.flat()
+
+  const choisirMetier = (prochain: Metier | undefined) => {
+    setMetier(prochain)
+    const suivant = new URLSearchParams(params)
+    if (prochain) suivant.set('metier', prochain)
+    else suivant.delete('metier')
+    setParams(suivant, { replace: true })
+  }
 
   return (
     <div className="mx-auto min-h-dvh max-w-[480px] bg-bg">
@@ -70,18 +77,31 @@ export function Prestations() {
         sousTitre={affichees === undefined ? '…' : nombreEnTexte(affichees.length, filtre === 'actives' ? 'prestation active' : 'prestation désactivée', filtre === 'actives' ? 'prestations actives' : 'prestations désactivées', liste.hasNextPage)}
       />
       <main className="flex flex-col gap-4 px-6 py-5">
-        <ChampRecherche libelle="Rechercher une prestation" placeholder="Rechercher une prestation…" value={recherche} onChange={(e) => setRecherche(e.target.value)} />
-        <div role="group" aria-label="Filtres" className="-mx-6 flex gap-2 overflow-x-auto px-6 pb-1">
+        <ChampRecherche libelle="Rechercher une prestation" placeholder="Rechercher une prestation ou un alias…" value={recherche} onChange={(e) => setRecherche(e.target.value)} />
+        <div role="group" aria-label="Statut" className="-mx-6 flex gap-2 overflow-x-auto px-6 pb-1">
           <Pastille choisie={filtre === 'actives'} onClick={() => setFiltre('actives')}>Actives</Pastille>
           <Pastille choisie={filtre === 'desactivees'} onClick={() => setFiltre('desactivees')}>Désactivées</Pastille>
-          <Bientot id="e17.filtres-metier" forme="pastille" />
+        </div>
+        <div role="group" aria-label="Filtrer par métier" className="-mx-6 flex gap-2 overflow-x-auto px-6 pb-1">
+          <Pastille choisie={metier === undefined} onClick={() => choisirMetier(undefined)}>Tous métiers</Pastille>
+          {CODES_METIER.map((code) => (
+            <Pastille key={code} choisie={metier === code} onClick={() => choisirMetier(metier === code ? undefined : code)}>
+              {libelleMetier(code)}
+            </Pastille>
+          ))}
         </div>
 
         {liste.isPending && <Chargement libelle="Chargement des prestations…" />}
         {liste.isError && !liste.isFetchNextPageError && <EchecChargement message={liste.error.message} onReessayer={() => void liste.refetch()} />}
         {affichees && affichees.length === 0 && (
           <p className="rounded-card border border-border bg-surface p-5 text-center text-corps text-secondary">
-            {q ? `Aucune prestation ne contient « ${q} ».` : filtre === 'actives' ? 'Aucune prestation : ajoutez la première avec « Nouvelle ».' : 'Aucune prestation désactivée.'}
+            {q
+              ? `Aucune prestation ne correspond à « ${q} ».`
+              : metier
+                ? `Aucune prestation pour le métier « ${libelleMetier(metier)} ».`
+                : filtre === 'actives'
+                  ? 'Aucune prestation : ajoutez la première avec « Nouvelle ».'
+                  : 'Aucune prestation désactivée.'}
           </p>
         )}
         {affichees && affichees.length > 0 && (
@@ -91,10 +111,17 @@ export function Prestations() {
                 <Link to={`/catalogue/prestations/${p.id}`} className="flex min-h-16 items-center gap-3 px-4 py-3">
                   <span className="min-w-0 flex-1">
                     <span className="block text-[15px] font-bold">{p.designation}</span>
-                    <span className="flex items-center gap-2 text-meta text-secondary">
-                      {libelleType(p.type_ligne)}
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-meta text-secondary">
+                      <span>{libelleType(p.type_ligne)}</span>
+                      {p.metier && <span>· {libelleMetier(p.metier)}</span>}
                       {!p.actif && <Badge ton="neutre">Désactivée</Badge>}
                     </span>
+                    {p.alias.length > 0 && (
+                      <span className="mt-1 flex items-center gap-1.5 text-meta text-accent">
+                        <Icone nom="micro" className="size-3.5 shrink-0" />
+                        <span className="truncate">{p.alias.join(' · ')}</span>
+                      </span>
+                    )}
                   </span>
                   <Prix prestation={p} />
                   <Icone nom="chevron" className="size-5 shrink-0 text-secondary" />
@@ -109,7 +136,10 @@ export function Prestations() {
           </Bouton>
         )}
         {liste.isFetchNextPageError && <EchecChargement message={liste.error.message} onReessayer={() => void liste.fetchNextPage()} />}
-        <Bientot id="e17.alias" icone="micro" sousTitre="« faïence », « carreaux »… pour que la dictée retrouve vos prix" />
+        <p className="flex items-start gap-2.5 rounded-card border border-border bg-surface px-4 py-3 text-meta text-secondary">
+          <Icone nom="micro" className="mt-0.5 size-4 shrink-0 text-accent" />
+          <span>Ouvrez une prestation pour ajouter ses alias vocaux (« faïence », « cumulus », « placo »…) afin que la dictée retrouve vos prix.</span>
+        </p>
       </main>
     </div>
   )

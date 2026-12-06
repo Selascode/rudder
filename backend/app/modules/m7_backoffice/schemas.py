@@ -9,6 +9,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.modules.m1_auth.schemas import Email, EntrepriseUpdate
+from app.modules.m3_catalogue.metiers import MetierCatalogue
 
 _Texte = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 CodeTotp = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^[0-9 ]{6,7}$")]
@@ -108,6 +109,27 @@ class ImportCatalogueOut(BaseModel):
     nb_importees: int
     nb_mises_a_jour: int
     erreurs: list[ErreurImportOut]
+
+
+class CatalogueMetierBoOut(BaseModel):
+    """Catalogue de départ disponible par métier pour l'installation d'un pilote (US-26, B02)."""
+
+    code: MetierCatalogue
+    libelle: str
+    description: str
+    nb_prestations: int
+    exemples: list[str]
+
+
+class ChargerCatalogueMetierRequest(_Requete):
+    metier: MetierCatalogue
+
+
+class ResultatCatalogueMetierBoOut(BaseModel):
+    metier: MetierCatalogue
+    libelle: str
+    nb_ajoutees: int
+    nb_deja_presentes: int
 
 
 # --- Abonnement (US-49) -------------------------------------------------------

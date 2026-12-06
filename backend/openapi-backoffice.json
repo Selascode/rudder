@@ -86,6 +86,52 @@
         "title": "Body_importer_catalogue_admin_pilotes__entreprise_id__catalogue_post",
         "type": "object"
       },
+      "CatalogueMetierBoOut": {
+        "description": "Catalogue de départ disponible par métier pour l'installation d'un pilote (US-26, B02).",
+        "properties": {
+          "code": {
+            "enum": [
+              "PLOMBERIE",
+              "ELECTRICITE",
+              "PEINTURE",
+              "MACONNERIE",
+              "CARRELAGE",
+              "MENUISERIE",
+              "PLATRERIE"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "exemples": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Exemples",
+            "type": "array"
+          },
+          "libelle": {
+            "title": "Libelle",
+            "type": "string"
+          },
+          "nb_prestations": {
+            "title": "Nb Prestations",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "libelle",
+          "description",
+          "nb_prestations",
+          "exemples"
+        ],
+        "title": "CatalogueMetierBoOut",
+        "type": "object"
+      },
       "ChangementAbonnement": {
         "properties": {
           "ancien_statut": {
@@ -132,6 +178,29 @@
           "le"
         ],
         "title": "ChangementAbonnement",
+        "type": "object"
+      },
+      "ChargerCatalogueMetierRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "metier": {
+            "enum": [
+              "PLOMBERIE",
+              "ELECTRICITE",
+              "PEINTURE",
+              "MACONNERIE",
+              "CARRELAGE",
+              "MENUISERIE",
+              "PLATRERIE"
+            ],
+            "title": "Metier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "metier"
+        ],
+        "title": "ChargerCatalogueMetierRequest",
         "type": "object"
       },
       "CloturePiloteRequest": {
@@ -1251,6 +1320,43 @@
         "title": "PiloteResume",
         "type": "object"
       },
+      "ResultatCatalogueMetierBoOut": {
+        "properties": {
+          "libelle": {
+            "title": "Libelle",
+            "type": "string"
+          },
+          "metier": {
+            "enum": [
+              "PLOMBERIE",
+              "ELECTRICITE",
+              "PEINTURE",
+              "MACONNERIE",
+              "CARRELAGE",
+              "MENUISERIE",
+              "PLATRERIE"
+            ],
+            "title": "Metier",
+            "type": "string"
+          },
+          "nb_ajoutees": {
+            "title": "Nb Ajoutees",
+            "type": "integer"
+          },
+          "nb_deja_presentes": {
+            "title": "Nb Deja Presentes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "metier",
+          "libelle",
+          "nb_ajoutees",
+          "nb_deja_presentes"
+        ],
+        "title": "ResultatCatalogueMetierBoOut",
+        "type": "object"
+      },
       "SignalementIAOut": {
         "description": "Signalement envoyé par un artisan (objet + commentaire, jamais de transcription).",
         "properties": {
@@ -1367,6 +1473,37 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/admin/catalogue/metiers": {
+      "get": {
+        "description": "Catalogues types BTP disponibles pour pré-remplir un pilote (US-26, B02).",
+        "operationId": "lister_metiers_catalogue_admin_catalogue_metiers_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CatalogueMetierBoOut"
+                  },
+                  "title": "Response Lister Metiers Catalogue Admin Catalogue Metiers Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lister Metiers Catalogue",
+        "tags": [
+          "back-office"
+        ]
+      }
+    },
     "/admin/connexion": {
       "post": {
         "description": "Mot de passe + code TOTP (MFA obligatoire). Réponse 401 unique quel que soit le\nfacteur en échec ; un code déjà utilisé est refusé.",
@@ -2002,6 +2139,65 @@
           }
         ],
         "summary": "Importer Catalogue",
+        "tags": [
+          "back-office"
+        ]
+      }
+    },
+    "/admin/pilotes/{entreprise_id}/catalogue-metier": {
+      "post": {
+        "description": "Charge un catalogue de départ par métier sur le compte d'un pilote (US-26, B02).",
+        "operationId": "charger_catalogue_metier_admin_pilotes__entreprise_id__catalogue_metier_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entreprise_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entreprise Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChargerCatalogueMetierRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultatCatalogueMetierBoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Charger Catalogue Metier",
         "tags": [
           "back-office"
         ]
