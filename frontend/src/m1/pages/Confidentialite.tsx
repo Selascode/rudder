@@ -1,14 +1,25 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
+import { messageErreur } from '../../api/erreurs'
+import { useSession } from '../../auth/contexte'
 import { Alerte } from '../../ui/Alerte'
 import { Badge } from '../../ui/Badge'
-import { Bientot } from '../../ui/Bientot'
 import { Bouton } from '../../ui/Bouton'
 import { Carte } from '../../ui/Carte'
+import { ChampTexte } from '../../ui/ChampTexte'
 import { Chargement, EchecChargement } from '../../ui/Etats'
+import { FenetreFlottante } from '../../ui/FenetreFlottante'
 import { Icone } from '../../ui/Icone'
 import { LigneInfo } from '../../ui/LigneInfo'
-import { consentementActif, useConsentements, useModifierPreferences, useMoi, useRetirerDictee } from '../requetes'
+import {
+  consentementActif,
+  useCloturerCompte,
+  useConsentements,
+  useExporterDonnees,
+  useModifierPreferences,
+  useMoi,
+  useRetirerDictee,
+} from '../requetes'
 
 const dateFr = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })
 
@@ -83,6 +94,133 @@ function InterrupteurNotifications() {
   )
 }
 
+function ActionExportDonnees() {
+  const exporter = useExporterDonnees()
+  const [telecharge, setTelecharge] = useState(false)
+
+  const lancer = () => {
+    setTelecharge(false)
+    exporter.mutate(undefined, {
+      onSuccess: (blob) => {
+        const url = URL.createObjectURL(blob)
+        const a = document.createElement('a')
+        a.href = url
+        a.download = `export-rudder-${new Date().toISOString().slice(0, 10)}.zip`
+        document.body.appendChild(a)
+        a.click()
+        a.remove()
+        URL.revokeObjectURL(url)
+        setTelecharge(true)
+      },
+    })
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <button
+        type="button"
+        disabled={exporter.isPending}
+        onClick={lancer}
+        className="flex min-h-14 w-full items-center gap-3 rounded-field border border-border-control bg-surface px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-border-focus"
+      >
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-primary-soft">
+          <Icone nom="export" className="size-5 text-accent" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-corps font-bold text-text">
+            {exporter.isPending ? 'Préparation de l’archive…' : 'Exporter mes données'}
+          </span>
+          <span className="block text-meta text-secondary">Archive ZIP : clients, devis et catalogue</span>
+        </span>
+        <Icone nom="chevron" className="size-5 shrink-0 text-secondary" />
+      </button>
+      {telecharge && <Alerte ton="succes">Archive téléchargée (JSON et CSV).</Alerte>}
+      {exporter.isError && <Alerte ton="erreur">{exporter.error.message}</Alerte>}
+    </div>
+  )
+}
+
+function ActionSuppressionCompte() {
+  const [ouvert, setOuvert] = useState(false)
+  const [motDePasse, setMotDePasse] = useState('')
+  const [confirmation, setConfirmation] = useState('')
+  const cloturer = useCloturerCompte()
+  const { deconnecter } = useSession()
+  const navigate = useNavigate()
+
+  const pret = motDePasse.length > 0 && confirmation.trim().toUpperCase() === 'SUPPRIMER'
+
+  const soumettre = () => {
+    if (!pret) return
+    cloturer.mutate(
+      { mot_de_passe: motDePasse, confirmation: 'SUPPRIMER' },
+      {
+        onSuccess: async () => {
+          setOuvert(false)
+          await deconnecter()
+          navigate('/connexion', { replace: true })
+        },
+      },
+    )
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          cloturer.reset()
+          setMotDePasse('')
+          setConfirmation('')
+          setOuvert(true)
+        }}
+        className="flex min-h-14 w-full items-center gap-3 rounded-field border border-error/30 bg-surface px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-border-focus"
+      >
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-error-bg">
+          <Icone nom="corbeille" className="size-5 text-error" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-corps font-bold text-error">Supprimer mon compte</span>
+          <span className="block text-meta text-secondary">Clôture et anonymisation irréversible</span>
+        </span>
+        <Icone nom="chevron" className="size-5 shrink-0 text-secondary" />
+      </button>
+
+      {ouvert && (
+        <FenetreFlottante titre="Supprimer mon compte" onFermer={() => setOuvert(false)}>
+          <div className="flex flex-col gap-4">
+            <Alerte ton="alerte">
+              Cette action est irréversible : votre compte est anonymisé, vos brouillons, logos et audios sont supprimés. Les devis déjà validés ou envoyés restent conservés selon les obligations comptables légales (10 ans).
+            </Alerte>
+            <ChampTexte
+              libelle="Mot de passe actuel"
+              type="password"
+              autoComplete="current-password"
+              value={motDePasse}
+              onChange={(e) => setMotDePasse(e.target.value)}
+            />
+            <ChampTexte
+              libelle="Tapez SUPPRIMER pour confirmer"
+              placeholder="SUPPRIMER"
+              value={confirmation}
+              onChange={(e) => setConfirmation(e.target.value)}
+            />
+            {cloturer.isError && <Alerte ton="erreur">{messageErreur(cloturer.error.erreur, 'Impossible de clôturer ce compte.')}</Alerte>}
+            <div className="flex gap-3">
+              <Bouton variante="secondaire" onClick={() => setOuvert(false)}>
+                Annuler
+              </Bouton>
+              <Bouton className="flex-1" disabled={!pret} enCours={cloturer.isPending} onClick={soumettre}>
+                Clôturer définitivement
+              </Bouton>
+            </div>
+          </div>
+        </FenetreFlottante>
+      )}
+    </>
+  )
+}
+
 export function Confidentialite() {
   const consentements = useConsentements()
   const [retire, setRetire] = useState(false)
@@ -147,8 +285,8 @@ export function Confidentialite() {
             titre="Documents acceptés"
             sousTitre={cgu && politique ? `CGU ${cgu.version_document} et confidentialité ${politique.version_document}` : '—'}
           />
-          <Bientot id="e29.export" icone="export" sousTitre="Clients, devis et catalogue" />
-          <Bientot id="e29.suppression" icone="corbeille" sousTitre="Clôture et anonymisation" />
+          <ActionExportDonnees />
+          <ActionSuppressionCompte />
         </Carte>
         <p className="text-meta text-secondary">Rudder · version 1.0</p>
       </main>

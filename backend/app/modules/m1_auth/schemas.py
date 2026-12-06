@@ -250,6 +250,13 @@ class PreferencesUpdate(_Requete):
     notifications_email_actives: bool
 
 
+class ClotureCompteRequest(_Requete):
+    """Confirmation explicite de clôture et anonymisation RGPD (US-46)."""
+
+    mot_de_passe: Annotated[str, StringConstraints(min_length=1, max_length=PASSWORD_MAX_LENGTH)]
+    confirmation: Literal["SUPPRIMER"]
+
+
 class MeOut(BaseModel):
     utilisateur: UtilisateurOut
     entreprise: EntrepriseOut

@@ -106,8 +106,9 @@ describe('E29 — Confidentialité et données', () => {
     expect(await screen.findByText('Acceptée le 26/11/2026 · version 2026-11')).toBeInTheDocument()
     expect(screen.getByText('Active')).toBeInTheDocument()
     expect(screen.getByText('CGU 2026-11 et confidentialité 2026-11')).toBeInTheDocument()
-    // Export et suppression du compte : pas encore d'API (« Bientôt », US-46).
-    expect(screen.getAllByText('Bientôt')).toHaveLength(2)
+    // Export et suppression du compte actifs (US-46).
+    expect(screen.getByRole('button', { name: /Exporter mes données/ })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /Supprimer mon compte/ })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Retirer mon consentement' })).toBeEnabled()
   })
 

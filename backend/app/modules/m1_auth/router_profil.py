@@ -6,18 +6,22 @@ Chaque route reçoit une session ouverte par ``get_tenant_db`` : le contexte ten
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Request, Response, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Request, Response, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.core.database import TenantContext, get_tenant_context, get_tenant_db
 from app.modules.m1_auth import service
+from app.modules.m1_auth.constants import REFRESH_COOKIE_NAME, REFRESH_COOKIE_PATH
 from app.modules.m1_auth.logo import TAILLE_MAX_OCTETS
 from app.modules.m1_auth.schemas import (
+    ClotureCompteRequest,
     ConsentementCreate,
     ConsentementOut,
     EntrepriseOut,
     EntrepriseUpdate,
     MeOut,
+    MessageResponse,
     PreferencesUpdate,
     UtilisateurOut,
 )
@@ -37,6 +41,48 @@ async def me(ctx: Ctx, s: TenantDb) -> MeOut:
 async def patch_preferences(data: PreferencesUpdate, ctx: Ctx, s: TenantDb) -> UtilisateurOut:
     """Active ou désactive les notifications e-mail de fin de dictée (US-11)."""
     return await service.update_preferences(s, ctx, data)
+
+
+@router.get(
+    "/me/export",
+    response_class=Response,
+    responses={200: {"content": {"application/zip": {}}, "description": "Archive RGPD ZIP"}},
+)
+async def export_donnees(ctx: Ctx, s: TenantDb) -> Response:
+    """Portabilité RGPD (US-46) : archive ZIP (donnees.json + CSV clients, catalogue, devis)."""
+    nom, contenu = await service.exporter_donnees(s, ctx)
+    return Response(
+        contenu,
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": f'attachment; filename="{nom}"',
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+@router.post("/me/cloturer", response_model=MessageResponse)
+async def cloturer_compte(
+    data: ClotureCompteRequest,
+    ctx: Ctx,
+    s: TenantDb,
+    response: Response,
+    background: BackgroundTasks,
+) -> MessageResponse:
+    """Clôture et anonymisation RGPD du compte par son propriétaire (US-46).
+    Purge les logos et audios sur S3 après validation de la transaction ; conserve les devis
+    validés selon l'obligation comptable légale."""
+    await service.cloturer_mon_compte(s, ctx, data)
+    background.add_task(service.purger_fichiers_entreprise_s3, ctx.entreprise_id)
+    response.delete_cookie(
+        REFRESH_COOKIE_NAME,
+        path=REFRESH_COOKIE_PATH,
+        httponly=True,
+        secure=get_settings().REFRESH_COOKIE_SECURE,
+        samesite="lax",
+    )
+    return MessageResponse(message="Votre compte a été clôturé et anonymisé.")
 
 
 @router.patch("/entreprise", response_model=EntrepriseOut)

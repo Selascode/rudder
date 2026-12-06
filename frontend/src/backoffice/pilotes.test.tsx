@@ -112,7 +112,25 @@ describe('B01 — Pilotes', () => {
     expect(within(fiche).getByText('1 h 30')).toBeInTheDocument()
     expect(within(fiche).getByText('12 prestations')).toBeInTheDocument()
     expect(within(fiche).getByRole('group', { name: 'Contacter le pilote : Bientôt disponible' })).toBeInTheDocument()
-    expect(within(fiche).getByRole('group', { name: 'Clôturer et anonymiser : Bientôt disponible' })).toBeInTheDocument()
+    expect(within(fiche).getByRole('button', { name: /Clôturer et anonymiser/ })).toBeInTheDocument()
+  })
+
+  it('clôture et anonymise un pilote avec un motif obligatoire (US-46)', async () => {
+    simuler()
+    POST.mockResolvedValue(reponseApi(200, { ...pilote(1), statut_abonnement: 'CLOTURE', cloture_le: '2026-12-06T12:00:00Z' }) as never)
+    rendreBackoffice('/pilotes?pilote=ent-1')
+    await userEvent.click(await screen.findByRole('button', { name: /Clôturer et anonymiser/ }))
+    const confirmer = screen.getByRole('button', { name: 'Clôturer définitivement' })
+    expect(confirmer).toBeDisabled()
+    await userEvent.type(screen.getByLabelText('Motif de clôture (obligatoire, journalisé)'), 'Demande RGPD du pilote')
+    expect(confirmer).toBeEnabled()
+    await userEvent.click(confirmer)
+    await vi.waitFor(() =>
+      expect(POST).toHaveBeenCalledWith('/admin/pilotes/{entreprise_id}/cloturer', {
+        params: { path: { entreprise_id: 'ent-1' } },
+        body: { motif: 'Demande RGPD du pilote' },
+      }),
+    )
   })
 
   it('filtre par abonnement côté API et choisit un pilote dans l’URL', async () => {

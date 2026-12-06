@@ -14,6 +14,7 @@ import {
   type PiloteDetail,
   type SignalementIA,
   useChangerAbonnement,
+  useCloturerPilote,
   useMetriques,
   usePilote,
   useRenvoyerInvitation,
@@ -176,6 +177,65 @@ function ChangerAbonnement({ pilote }: { pilote: PiloteDetail }) {
   )
 }
 
+function CloturerPilote({ id }: { id: string }) {
+  const [ouvert, setOuvert] = useState(false)
+  const [motif, setMotif] = useState('')
+  const cloturer = useCloturerPilote()
+
+  if (!ouvert) {
+    return (
+      <CarteAction
+        icone="corbeille"
+        titre="Clôturer et anonymiser"
+        sousTitre="Irréversible · RGPD · journalisé"
+        onClick={() => {
+          cloturer.reset()
+          setMotif('')
+          setOuvert(true)
+        }}
+      />
+    )
+  }
+
+  const propre = motif.trim()
+  return (
+    <section role="alertdialog" aria-label="Clôturer et anonymiser ce pilote" className="flex flex-col gap-3 rounded-card border-[1.5px] border-error/40 bg-bg p-4">
+      <p className="text-libelle font-bold text-error">
+        Clôturer et anonymiser ce pilote ? Irréversible : brouillons, logos et audios sont purgés ; les devis validés restent archivés (10 ans).
+      </p>
+      <ZoneTexte
+        libelle="Motif de clôture (obligatoire, journalisé)"
+        rows={2}
+        maxLength={500}
+        value={motif}
+        onChange={(e) => setMotif(e.target.value)}
+        placeholder="Ex. : demande RGPD reçue par e-mail"
+      />
+      {cloturer.isError && <Alerte ton="erreur">{messageErreur(cloturer.error.erreur)}</Alerte>}
+      <div className="flex gap-2">
+        <Bouton variante="secondaire" onClick={() => setOuvert(false)}>
+          Annuler
+        </Bouton>
+        <Bouton
+          className="flex-1"
+          disabled={propre.length < 3}
+          enCours={cloturer.isPending}
+          onClick={() =>
+            cloturer.mutate(
+              { id, motif: propre },
+              {
+                onSuccess: () => setOuvert(false),
+              },
+            )
+          }
+        >
+          Clôturer définitivement
+        </Bouton>
+      </div>
+    </section>
+  )
+}
+
 function RenvoyerInvitation({ id }: { id: string }) {
   const renvoyer = useRenvoyerInvitation()
   return (
@@ -292,7 +352,7 @@ function Fiche({
           </>
         )}
         <Bientot id="b01.contacter" icone="enveloppe" sousTitre="Email au pilote depuis le back-office" />
-        {!cloture && <Bientot id="b01.cloturer" icone="corbeille" sousTitre="Irréversible · RGPD · journalisé" />}
+        {!cloture && <CloturerPilote id={p.entreprise_id} />}
       </section>
     </>
   )

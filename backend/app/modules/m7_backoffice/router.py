@@ -23,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import backoffice_transaction
 from app.core.mail import EmailSender, get_email_sender, invitation_pilote_email, send_safely
+from app.modules.m1_auth import contrat_backoffice as comptes_bo
 from app.modules.m1_auth.logo import TAILLE_MAX_OCTETS as LOGO_MAX_OCTETS
 from app.modules.m3_catalogue.import_csv import TAILLE_MAX_OCTETS as CATALOGUE_MAX_OCTETS
 from app.modules.m7_backoffice import repository as repo
@@ -30,6 +31,7 @@ from app.modules.m7_backoffice import securite, service
 from app.modules.m7_backoffice.schemas import (
     AbonnementOut,
     AbonnementUpdate,
+    CloturePiloteRequest,
     ConnexionEquipe,
     EntreeJournal,
     ImportCatalogueOut,
@@ -123,6 +125,21 @@ async def renvoyer_invitation(
         send_safely, sender, invitation_pilote_email(email, jeton, pilote.nom_commercial)
     )
     return InvitationOut(invitation_envoyee_a=email)
+
+
+@router.post("/pilotes/{entreprise_id}/cloturer", response_model=PiloteOut)
+async def cloturer_pilote(
+    entreprise_id: UUID,
+    data: CloturePiloteRequest,
+    session: SessionEquipe,
+    background: BackgroundTasks,
+) -> PiloteOut:
+    """Clôture et anonymisation RGPD irréversible d'un pilote (US-46, B01).
+    Purge les logos et audios sur S3 après validation ; conserve les devis validés."""
+    membre, s = session
+    pilote = await service.cloturer_pilote(s, membre, entreprise_id, data)
+    background.add_task(comptes_bo.purger_fichiers_entreprise_s3, entreprise_id)
+    return pilote
 
 
 @router.put("/pilotes/{entreprise_id}/logo", response_model=PiloteOut)

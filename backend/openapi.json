@@ -593,6 +593,29 @@
         "title": "ClientUpdate",
         "type": "object"
       },
+      "ClotureCompteRequest": {
+        "additionalProperties": false,
+        "description": "Confirmation explicite de clôture et anonymisation RGPD (US-46).",
+        "properties": {
+          "confirmation": {
+            "const": "SUPPRIMER",
+            "title": "Confirmation",
+            "type": "string"
+          },
+          "mot_de_passe": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Mot De Passe",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mot_de_passe",
+          "confirmation"
+        ],
+        "title": "ClotureCompteRequest",
+        "type": "object"
+      },
       "CompteurClients": {
         "description": "Nombre de clients actifs (accueil E07) : la liste, elle, s'arrête à 200.",
         "properties": {
@@ -6346,6 +6369,76 @@
           }
         ],
         "summary": "Me",
+        "tags": [
+          "profil"
+        ]
+      }
+    },
+    "/me/cloturer": {
+      "post": {
+        "description": "Clôture et anonymisation RGPD du compte par son propriétaire (US-46).\nPurge les logos et audios sur S3 après validation de la transaction ; conserve les devis\nvalidés selon l'obligation comptable légale.",
+        "operationId": "cloturer_compte_me_cloturer_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClotureCompteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Cloturer Compte",
+        "tags": [
+          "profil"
+        ]
+      }
+    },
+    "/me/export": {
+      "get": {
+        "description": "Portabilité RGPD (US-46) : archive ZIP (donnees.json + CSV clients, catalogue, devis).",
+        "operationId": "export_donnees_me_export_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/zip": {}
+            },
+            "description": "Archive RGPD ZIP"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Export Donnees",
         "tags": [
           "profil"
         ]

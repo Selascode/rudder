@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.m1_auth import repository as repo
 from app.modules.m1_auth.constants import ROLE_PROPRIETAIRE
 from app.modules.m1_auth.schemas import EntrepriseOut
-from app.modules.m1_auth.service import deposer_logo_entreprise
+from app.modules.m1_auth.service import deposer_logo_entreprise, purger_fichiers_entreprise_s3
 
 __all__ = [
     "AbonnementCloture",
@@ -34,11 +34,13 @@ __all__ = [
     "StatistiquesComptes",
     "StatutAbonnement",
     "changer_abonnement",
+    "cloturer_pilote",
     "creer_compte_pilote",
     "creer_jeton_activation",
     "deposer_logo_pilote",
     "lire_pilote",
     "lister_pilotes",
+    "purger_fichiers_entreprise_s3",
     "statistiques_comptes",
 ]
 
@@ -307,6 +309,27 @@ async def lister_pilotes(
 async def lire_pilote(s: AsyncSession, entreprise_id: UUID) -> Pilote | None:
     pilotes = await lister_pilotes(s, entreprise_id=entreprise_id, limite=1)
     return pilotes[0] if pilotes else None
+
+
+async def cloturer_pilote(
+    s: AsyncSession, entreprise_id: UUID, *, membre_id: UUID, motif: str
+) -> Pilote:
+    """Clôture et anonymisation RGPD par l'équipe (US-46, migration 0013).
+    Journalise atomiquement dans `journal_administration` sous `acteur_type = 'EQUIPE'`.
+    La purge S3 (logos, audios) est exécutée par l'appelant après validation."""
+    existant = await lire_pilote(s, entreprise_id)
+    if existant is None:
+        raise EntrepriseIntrouvable
+    if existant.statut_abonnement == "CLOTURE":
+        raise AbonnementCloture
+    await s.execute(
+        text("SELECT cloturer_compte_equipe(:eid, :mid, :motif)"),
+        {"eid": entreprise_id, "mid": membre_id, "motif": motif},
+    )
+    cloture = await lire_pilote(s, entreprise_id)
+    if cloture is None:  # pragma: no cover - existant juste au-dessus
+        raise EntrepriseIntrouvable
+    return cloture
 
 
 async def statistiques_comptes(s: AsyncSession) -> StatistiquesComptes:

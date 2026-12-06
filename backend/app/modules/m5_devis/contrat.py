@@ -339,3 +339,102 @@ async def envois_dictes(s: AsyncSession, depuis: datetime) -> list[EnvoiDicte]:
         {"d": depuis},
     )
     return [EnvoiDicte(lg.entreprise_id, lg.demande_source_id, lg.envoye_le) for lg in lignes]
+
+
+async def exporter_devis(s: AsyncSession) -> list[dict[str, object]]:
+    """Export complet des devis et lignes de l'entreprise courante sous RLS (US-46).
+    Tous les montants restent en texte (Decimal, jamais de float : RG_03)."""
+    devis_rows = (
+        (
+            await s.execute(
+                text(
+                    "SELECT id, dossier_id, snapshot_legal ->> 'numero_devis' AS numero, "
+                    "numero_version, statut, mode_creation, client_id, chantier_id, objet, "
+                    "date_emission, date_validite, duree_validite_jours, delai_intervention, "
+                    "conditions_paiement, penalites_retard, mention_dechets, "
+                    "remise_globale_type, remise_globale_valeur, total_ht, total_tva, total_ttc, "
+                    "valide_le, envoye_le, reponse_client_le, archive_le, created_at "
+                    "FROM devis ORDER BY created_at DESC, id DESC"
+                )
+            )
+        )
+        .mappings()
+        .all()
+    )
+    lignes_rows = (
+        (
+            await s.execute(
+                text(
+                    "SELECT id, devis_id, ordre, designation, type_ligne, unite, quantite, "
+                    "prix_unitaire_ht, taux_tva, remise_ligne_type, remise_ligne_valeur, "
+                    "total_ligne_ht, prix_a_renseigner "
+                    "FROM ligne_devis ORDER BY devis_id, ordre, id"
+                )
+            )
+        )
+        .mappings()
+        .all()
+    )
+    par_devis: dict[UUID, list[dict[str, object]]] = {}
+    for lg in lignes_rows:
+        par_devis.setdefault(lg["devis_id"], []).append(
+            {
+                "id": str(lg["id"]),
+                "ordre": int(lg["ordre"]),
+                "designation": lg["designation"],
+                "type_ligne": lg["type_ligne"],
+                "unite": lg["unite"],
+                "quantite": str(lg["quantite"]),
+                "prix_unitaire_ht": str(lg["prix_unitaire_ht"])
+                if lg["prix_unitaire_ht"] is not None
+                else None,
+                "taux_tva": str(lg["taux_tva"]),
+                "remise_type": lg["remise_ligne_type"],
+                "remise_valeur": str(lg["remise_ligne_valeur"])
+                if lg["remise_ligne_valeur"] is not None
+                else None,
+                "total_ligne_ht": str(lg["total_ligne_ht"])
+                if lg["total_ligne_ht"] is not None
+                else None,
+                "prix_a_renseigner": bool(lg["prix_a_renseigner"]),
+            }
+        )
+
+    def _iso(val: object) -> str | None:
+        return val.isoformat() if isinstance(val, (date, datetime)) else None
+
+    def _dec(val: object) -> str | None:
+        return str(val) if val is not None else None
+
+    return [
+        {
+            "id": str(d["id"]),
+            "dossier_id": str(d["dossier_id"]),
+            "numero": d["numero"],
+            "numero_version": int(d["numero_version"]),
+            "statut": d["statut"],
+            "mode_creation": d["mode_creation"],
+            "client_id": str(d["client_id"]) if d["client_id"] else None,
+            "chantier_id": str(d["chantier_id"]) if d["chantier_id"] else None,
+            "objet": d["objet"],
+            "date_emission": _iso(d["date_emission"]),
+            "date_validite": _iso(d["date_validite"]),
+            "duree_validite_jours": int(d["duree_validite_jours"]),
+            "delai_intervention": d["delai_intervention"],
+            "conditions_paiement": d["conditions_paiement"],
+            "penalites_retard": d["penalites_retard"],
+            "mention_dechets": d["mention_dechets"],
+            "remise_globale_type": d["remise_globale_type"],
+            "remise_globale_valeur": _dec(d["remise_globale_valeur"]),
+            "total_ht": _dec(d["total_ht"]),
+            "total_tva": _dec(d["total_tva"]),
+            "total_ttc": _dec(d["total_ttc"]),
+            "valide_le": _iso(d["valide_le"]),
+            "envoye_le": _iso(d["envoye_le"]),
+            "reponse_client_le": _iso(d["reponse_client_le"]),
+            "archive_le": _iso(d["archive_le"]),
+            "created_at": _iso(d["created_at"]),
+            "lignes": par_devis.get(d["id"], []),
+        }
+        for d in devis_rows
+    ]
