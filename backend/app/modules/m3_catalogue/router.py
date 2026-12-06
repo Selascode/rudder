@@ -9,10 +9,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import TenantContext, get_tenant_context, get_tenant_db
 from app.modules.m3_catalogue import service
 from app.modules.m3_catalogue.import_csv import TAILLE_MAX_OCTETS, modele_csv
+from app.modules.m3_catalogue.metiers import Metier, MetierCatalogue
 from app.modules.m3_catalogue.schemas import (
+    CatalogueMetierResume,
     PrestationCreate,
     PrestationOut,
     PrestationUpdate,
+    ResultatCatalogueMetier,
     ResultatImport,
 )
 
@@ -26,11 +29,17 @@ Connecte = Annotated[TenantContext, Depends(get_tenant_context)]
 @prestations.get("", response_model=list[PrestationOut])
 async def lister_prestations(
     s: TenantDb,
-    q: Annotated[str | None, Query(max_length=100, description="Contient (casse ignorée)")] = None,
+    q: Annotated[
+        str | None, Query(max_length=100, description="Contient (désignation ou alias vocal)")
+    ] = None,
     inclure_inactives: bool = False,
     actif: Annotated[
         bool | None,
         Query(description="Filtre exact (prioritaire sur inclure_inactives) : false = désactivées"),
+    ] = None,
+    metier: Annotated[
+        Metier | None,
+        Query(description="Filtre par métier (US-26)"),
     ] = None,
     decalage: Annotated[
         int, Query(ge=0, le=100_000, description="Prestations à sauter (page suivante)")
@@ -38,7 +47,12 @@ async def lister_prestations(
 ) -> list[PrestationOut]:
     """Prestations de l'entreprise, triées par désignation (200 au plus par page)."""
     return await service.lister(
-        s, q=q, inclure_inactives=inclure_inactives, actif=actif, decalage=decalage
+        s,
+        q=q,
+        inclure_inactives=inclure_inactives,
+        actif=actif,
+        metier=metier,
+        decalage=decalage,
     )
 
 
@@ -57,6 +71,24 @@ async def modifier_prestation(
     prestation_id: UUID, data: PrestationUpdate, s: TenantDb
 ) -> PrestationOut:
     return await service.modifier(s, prestation_id, data)
+
+
+@catalogue.get("/metiers", response_model=list[CatalogueMetierResume])
+async def lister_metiers(_: Connecte) -> list[CatalogueMetierResume]:
+    """Catalogues de départ disponibles par métier BTP (US-26, sans aucun prix inventé)."""
+    return service.lister_metiers()
+
+
+@catalogue.post("/metiers/{code}", response_model=ResultatCatalogueMetier)
+async def charger_catalogue_metier(
+    code: MetierCatalogue, s: TenantDb
+) -> ResultatCatalogueMetier:
+    """Charge un catalogue de départ par métier dans le catalogue de l'entreprise (US-26).
+
+    Idempotent : ne modifie jamais les prestations déjà présentes ; chaque nouvelle prestation
+    est créée sans prix (`prix_a_confirmer = true`, RG_02).
+    """
+    return await service.charger_catalogue_metier(s, code)
 
 
 @catalogue.get(

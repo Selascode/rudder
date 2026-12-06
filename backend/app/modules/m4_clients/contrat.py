@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.m4_clients import repository as repo
@@ -116,4 +117,60 @@ async def notes_du_devis(s: AsyncSession, devis_id: UUID) -> list[NoteDevis]:
     return [
         NoteDevis(id=n["id"], texte=n["texte_note"], created_at=n["created_at"])
         for n in await repo.notes_devis(s, devis_id)
+    ]
+
+
+async def exporter_clients(s: AsyncSession) -> list[dict[str, object]]:
+    """Export complet des clients et chantiers de l'entreprise courante sous RLS (US-46)."""
+    clients = (
+        (
+            await s.execute(
+                text(
+                    "SELECT id, nom_ou_raison_sociale, type_client, siret, email, telephone, "
+                    "adresse_facturation, actif, created_at FROM client "
+                    "ORDER BY lower(nom_ou_raison_sociale), id"
+                )
+            )
+        )
+        .mappings()
+        .all()
+    )
+    chantiers = (
+        (
+            await s.execute(
+                text(
+                    "SELECT id, client_id, libelle, adresse_chantier, notes_acces, actif, "
+                    "created_at FROM chantier ORDER BY created_at, id"
+                )
+            )
+        )
+        .mappings()
+        .all()
+    )
+    par_client: dict[UUID, list[dict[str, object]]] = {}
+    for ch in chantiers:
+        par_client.setdefault(ch["client_id"], []).append(
+            {
+                "id": str(ch["id"]),
+                "libelle": ch["libelle"],
+                "adresse_chantier": ch["adresse_chantier"],
+                "notes_acces": ch["notes_acces"],
+                "actif": bool(ch["actif"]),
+                "created_at": ch["created_at"].isoformat(),
+            }
+        )
+    return [
+        {
+            "id": str(c["id"]),
+            "nom_ou_raison_sociale": c["nom_ou_raison_sociale"],
+            "type_client": c["type_client"],
+            "siret": c["siret"],
+            "email": c["email"],
+            "telephone": c["telephone"],
+            "adresse_facturation": c["adresse_facturation"],
+            "actif": bool(c["actif"]),
+            "created_at": c["created_at"].isoformat(),
+            "chantiers": par_client.get(c["id"], []),
+        }
+        for c in clients
     ]

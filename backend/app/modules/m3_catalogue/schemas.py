@@ -1,8 +1,8 @@
-"""Schémas Pydantic du module m3_catalogue (US-24, US-25).
+"""Schémas Pydantic du module m3_catalogue (US-24, US-25, US-26, US-27).
 
 Requêtes en `extra="forbid"` : `prix_a_confirmer`, `entreprise_id` ou `id` envoyés par le
-client sont refusés (422). Les listes d'unités et de types sont celles du MPD
-(`ck_cat_unite`, `ck_cat_type`).
+client sont refusés (422). Les listes d'unités, de types et de métiers sont celles du MPD
+(`ck_cat_unite`, `ck_cat_type`, `ck_cat_metier`).
 """
 
 from datetime import datetime
@@ -10,13 +10,33 @@ from decimal import Decimal
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, StringConstraints, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 from app.core.types_api import PrixHT, TexteNonVide
+from app.modules.m3_catalogue.metiers import Metier, MetierCatalogue
 
 TypeLigne = Literal["MAIN_OEUVRE", "FOURNITURE", "FORFAIT"]
 Unite = Literal["HEURE", "JOUR", "UNITE", "FORFAIT", "LOT", "M", "ML", "M2", "M3", "KG"]
 Designation = Annotated[TexteNonVide, StringConstraints(max_length=255)]
+AliasTerme = Annotated[TexteNonVide, StringConstraints(max_length=100)]
+
+MAX_ALIAS_PAR_PRESTATION = 20
+
+
+def _dedoublonner_alias(termes: list[str] | None) -> list[str] | None:
+    """Supprime les doublons insensibles à la casse dans une même liste d'alias."""
+    if termes is None:
+        return None
+    if len(termes) > MAX_ALIAS_PAR_PRESTATION:
+        raise ValueError(f"Au plus {MAX_ALIAS_PAR_PRESTATION} alias par prestation")
+    vus: set[str] = set()
+    propres: list[str] = []
+    for t in termes:
+        cle = t.casefold()
+        if cle not in vus:
+            vus.add(cle)
+            propres.append(t)
+    return propres
 
 
 class PrestationCreate(BaseModel):
@@ -27,6 +47,14 @@ class PrestationCreate(BaseModel):
     unite: Unite
     # RG_02 : absent ou null => « à renseigner » (prix_a_confirmer calculé par le serveur).
     prix_unitaire_ht: PrixHT | None = None
+    metier: Metier | None = None
+    alias: list[AliasTerme] = Field(default_factory=list)
+
+    @field_validator("alias")
+    @classmethod
+    def _valider_alias(cls, v: list[str]) -> list[str]:
+        resultat = _dedoublonner_alias(v)
+        return resultat if resultat is not None else []
 
 
 class PrestationUpdate(BaseModel):
@@ -39,15 +67,22 @@ class PrestationUpdate(BaseModel):
     type_ligne: TypeLigne | None = None
     unite: Unite | None = None
     prix_unitaire_ht: PrixHT | None = None
+    metier: Metier | None = None
+    alias: list[AliasTerme] | None = None
     actif: bool | None = None
 
-    @field_validator("designation", "type_ligne", "unite", "actif")
+    @field_validator("designation", "type_ligne", "unite", "actif", "alias")
     @classmethod
     def _non_nul(cls, v: object) -> object:
-        # Colonnes NOT NULL : omettre le champ pour ne pas le modifier.
+        # Colonnes NOT NULL ou liste remplacée explicitement par [] : omettre pour ne pas modifier.
         if v is None:
             raise ValueError("ce champ ne peut pas être null")
         return v
+
+    @field_validator("alias")
+    @classmethod
+    def _valider_alias(cls, v: list[str] | None) -> list[str] | None:
+        return _dedoublonner_alias(v)
 
 
 class PrestationOut(BaseModel):
@@ -60,6 +95,8 @@ class PrestationOut(BaseModel):
     prix_unitaire_ht: Decimal | None
     # Lecture seule : vrai si et seulement si le prix est vide (RG_02, DEC-019).
     prix_a_confirmer: bool
+    metier: Metier | None
+    alias: list[str]
     actif: bool
     created_at: datetime
 
@@ -75,3 +112,22 @@ class ResultatImport(BaseModel):
     nb_importees: int
     nb_mises_a_jour: int
     erreurs: list[ErreurImport]
+
+
+class CatalogueMetierResume(BaseModel):
+    """Catalogue de départ disponible par métier (US-26)."""
+
+    code: MetierCatalogue
+    libelle: str
+    description: str
+    nb_prestations: int
+    exemples: list[str]
+
+
+class ResultatCatalogueMetier(BaseModel):
+    """Résultat du chargement d'un catalogue de départ par métier (US-26)."""
+
+    metier: MetierCatalogue
+    libelle: str
+    nb_ajoutees: int
+    nb_deja_presentes: int

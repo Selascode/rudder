@@ -27,14 +27,8 @@ export const BIENTOT = {
   'e04.autres-couvertures': { libelle: 'RC Pro, multirisque et autres couvertures', ecran: 'E04', activation: 'Non planifié (US-05 ne couvre que la décennale)' },
   'e05.acompte': { libelle: 'Demander un acompte', ecran: 'E05', activation: 'US-38 (V2, facture d’acompte)' },
   'e05.scan-rib': { libelle: 'Scanner un RIB', ecran: 'E05', activation: 'V2 (lecture du RIB par l’IA)' },
-  'e29.export': { libelle: 'Exporter mes données', ecran: 'E29', activation: 'US-46' },
-  'e29.suppression': { libelle: 'Supprimer mon compte', ecran: 'E29', activation: 'US-46' },
   // M3 — catalogue
   'e16.import-pdf': { libelle: 'Importer un PDF de tarifs', ecran: 'E16', activation: 'US-28 (V2)' },
-  'e16.catalogue-type': { libelle: 'Catalogue type par métier', ecran: 'E16', activation: 'US-26' },
-  'e16.metiers': { libelle: 'Regroupement par métier', ecran: 'E16', activation: 'US-26' },
-  'e17.filtres-metier': { libelle: 'Filtrer par métier', ecran: 'E17', activation: 'US-26' },
-  'e17.alias': { libelle: 'Alias et synonymes vocaux', ecran: 'E17', activation: 'US-27' },
   // M4 — clients
   'e18.devis-en-cours': { libelle: 'Devis en cours', ecran: 'E18', activation: 'US-33 (M5)' },
   'e19.itineraire': { libelle: 'Itinéraire', ecran: 'E19', activation: 'Non planifié (service de cartographie externe)' },
@@ -55,10 +49,8 @@ export const BIENTOT = {
   'b01.parametres': { libelle: 'Paramètres du back-office', ecran: 'B01 et B03', activation: 'Non planifié (aucune US)' },
   'b01.notifications': { libelle: 'Notifications', ecran: 'B01 et B03', activation: 'Non planifié (aucune US)' },
   'b01.contacter': { libelle: 'Contacter le pilote', ecran: 'B01', activation: 'Non planifié (aucune US)' },
-  'b01.cloturer': { libelle: 'Clôturer et anonymiser', ecran: 'B01', activation: 'US-46 (clôture et anonymisation RGPD)' },
   'b02.sirene': { libelle: 'Remplissage et vérification depuis le SIRET', ecran: 'B02', activation: 'Hors V1 (API Sirene de l’Insee, service externe)' },
   'b02.brouillon': { libelle: 'Enregistrer le brouillon', ecran: 'B02', activation: 'Non planifié (aucune US)' },
-  'b02.catalogue-type': { libelle: 'Catalogue type par métier', ecran: 'B02', activation: 'US-26' },
   'b03.recherche': { libelle: 'Recherche dans le journal', ecran: 'B03', activation: 'Non planifié (aucune US)' },
 } as const satisfies Record<string, EntreeBientot>
 

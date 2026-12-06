@@ -15,11 +15,15 @@ import { Icone } from '../../ui/Icone'
 import { Logo, PanneauSombre } from '../composants/Trame'
 import {
   type ImportCatalogue,
+  type MetierCatalogueBo,
   type PiloteCreation,
   type ProfilEntreprise,
+  type ResultatCatalogueMetierBo,
+  useChargerCatalogueMetierPilote,
   useCreerPilote,
   useDeposerLogoPilote,
   useImporterCatalogue,
+  useMetiersCatalogueBo,
 } from '../requetes'
 
 // Mêmes listes et limites que l'onboarding de l'artisan (E03) et que l'API.
@@ -162,12 +166,16 @@ function CarteLogo({ fichier, onChange }: { fichier: File | null; onChange: (f: 
   )
 }
 
-/** Étape 3 : catalogue de départ importé depuis un fichier (mêmes règles que US-23). */
+/** Étape 3 : catalogue de départ importé depuis un fichier (US-23) ou un métier type (US-26). */
 function Catalogue({ id }: { id: string }) {
   const idChamp = useId()
   const importer = useImporterCatalogue()
+  const metiers = useMetiersCatalogueBo()
+  const chargerMetier = useChargerCatalogueMetierPilote()
   const [refus, setRefus] = useState<string | null>(null)
   const [rapport, setRapport] = useState<ImportCatalogue | null>(null)
+  const [metierChoisi, setMetierChoisi] = useState<string>('')
+  const [resultatMetier, setResultatMetier] = useState<ResultatCatalogueMetierBo | null>(null)
 
   const choisir = (e: ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0]
@@ -176,6 +184,13 @@ function Catalogue({ id }: { id: string }) {
     if (f.size > CATALOGUE_TAILLE_MAX) return setRefus('Fichier trop lourd : 1 Mo maximum.')
     setRefus(null)
     importer.mutate({ id, fichier: f }, { onSuccess: setRapport })
+  }
+
+  const lancerMetier = () => {
+    const trouve = metiers.data?.find((m) => m.code === metierChoisi)
+    if (!trouve) return
+    setResultatMetier(null)
+    chargerMetier.mutate({ id, metier: trouve.code as MetierCatalogueBo }, { onSuccess: setResultatMetier })
   }
 
   return (
@@ -221,7 +236,37 @@ function Catalogue({ id }: { id: string }) {
           )}
         </Alerte>
       )}
-      <Bientot id="b02.catalogue-type" icone="liste" sousTitre="Prestations types du métier du pilote" />
+      <div className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4" aria-busy={chargerMetier.isPending}>
+        <div className="flex items-center gap-4">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-[12px] bg-primary-soft">
+            <Icone nom="liste" className="size-6 text-accent" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-bold">Catalogue type par métier</span>
+            <span className="block text-meta text-secondary">Prestations types et alias vocaux du métier du pilote (prix à renseigner par l’artisan)</span>
+          </span>
+        </div>
+        <div className="flex items-end gap-3">
+          <ChampSelection
+            libelle="Métier du pilote"
+            options={(metiers.data ?? []).map((m) => ({ valeur: m.code, libelle: `${m.libelle} (${m.nb_prestations} prestations)` }))}
+            value={metierChoisi}
+            onChange={(ev) => setMetierChoisi(ev.target.value)}
+            disabled={metiers.isPending || chargerMetier.isPending}
+            className="min-w-0 flex-1"
+          />
+          <Bouton variante="secondaire" enCours={chargerMetier.isPending} disabled={!metierChoisi} onClick={lancerMetier}>
+            Charger ce métier
+          </Bouton>
+        </div>
+        {chargerMetier.isError && <Alerte ton="erreur">{messageErreur(chargerMetier.error.erreur, 'Le chargement du catalogue métier n’a pas abouti.')}</Alerte>}
+        {resultatMetier && (
+          <Alerte ton="succes">
+            {resultatMetier.nb_ajoutees} prestation{resultatMetier.nb_ajoutees > 1 ? 's' : ''} ajoutée{resultatMetier.nb_ajoutees > 1 ? 's' : ''} ({resultatMetier.libelle})
+            {resultatMetier.nb_deja_presentes > 0 && ` · ${resultatMetier.nb_deja_presentes} déjà présente${resultatMetier.nb_deja_presentes > 1 ? 's' : ''}`} — prix à renseigner par l’artisan.
+          </Alerte>
+        )}
+      </div>
     </div>
   )
 }

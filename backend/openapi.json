@@ -94,6 +94,52 @@
         "title": "Body_put_logo_entreprise_logo_put",
         "type": "object"
       },
+      "CatalogueMetierResume": {
+        "description": "Catalogue de départ disponible par métier (US-26).",
+        "properties": {
+          "code": {
+            "enum": [
+              "PLOMBERIE",
+              "ELECTRICITE",
+              "PEINTURE",
+              "MACONNERIE",
+              "CARRELAGE",
+              "MENUISERIE",
+              "PLATRERIE"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "exemples": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Exemples",
+            "type": "array"
+          },
+          "libelle": {
+            "title": "Libelle",
+            "type": "string"
+          },
+          "nb_prestations": {
+            "title": "Nb Prestations",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "libelle",
+          "description",
+          "nb_prestations",
+          "exemples"
+        ],
+        "title": "CatalogueMetierResume",
+        "type": "object"
+      },
       "ChantierCreate": {
         "additionalProperties": false,
         "properties": {
@@ -591,6 +637,29 @@
           }
         },
         "title": "ClientUpdate",
+        "type": "object"
+      },
+      "ClotureCompteRequest": {
+        "additionalProperties": false,
+        "description": "Confirmation explicite de clôture et anonymisation RGPD (US-46).",
+        "properties": {
+          "confirmation": {
+            "const": "SUPPRIMER",
+            "title": "Confirmation",
+            "type": "string"
+          },
+          "mot_de_passe": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Mot De Passe",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mot_de_passe",
+          "confirmation"
+        ],
+        "title": "ClotureCompteRequest",
         "type": "object"
       },
       "CompteurClients": {
@@ -3073,11 +3142,41 @@
       "PrestationCreate": {
         "additionalProperties": false,
         "properties": {
+          "alias": {
+            "items": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            },
+            "title": "Alias",
+            "type": "array"
+          },
           "designation": {
             "maxLength": 255,
             "minLength": 1,
             "title": "Designation",
             "type": "string"
+          },
+          "metier": {
+            "anyOf": [
+              {
+                "enum": [
+                  "PLOMBERIE",
+                  "ELECTRICITE",
+                  "PEINTURE",
+                  "MACONNERIE",
+                  "CARRELAGE",
+                  "MENUISERIE",
+                  "PLATRERIE",
+                  "AUTRE"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metier"
           },
           "prix_unitaire_ht": {
             "anyOf": [
@@ -3143,6 +3242,13 @@
             "title": "Actif",
             "type": "boolean"
           },
+          "alias": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Alias",
+            "type": "array"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -3156,6 +3262,27 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "metier": {
+            "anyOf": [
+              {
+                "enum": [
+                  "PLOMBERIE",
+                  "ELECTRICITE",
+                  "PEINTURE",
+                  "MACONNERIE",
+                  "CARRELAGE",
+                  "MENUISERIE",
+                  "PLATRERIE",
+                  "AUTRE"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metier"
           },
           "prix_a_confirmer": {
             "title": "Prix A Confirmer",
@@ -3188,6 +3315,8 @@
           "unite",
           "prix_unitaire_ht",
           "prix_a_confirmer",
+          "metier",
+          "alias",
           "actif",
           "created_at"
         ],
@@ -3209,6 +3338,22 @@
             ],
             "title": "Actif"
           },
+          "alias": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 100,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alias"
+          },
           "designation": {
             "anyOf": [
               {
@@ -3221,6 +3366,27 @@
               }
             ],
             "title": "Designation"
+          },
+          "metier": {
+            "anyOf": [
+              {
+                "enum": [
+                  "PLOMBERIE",
+                  "ELECTRICITE",
+                  "PEINTURE",
+                  "MACONNERIE",
+                  "CARRELAGE",
+                  "MENUISERIE",
+                  "PLATRERIE",
+                  "AUTRE"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metier"
           },
           "prix_unitaire_ht": {
             "anyOf": [
@@ -3443,6 +3609,44 @@
           "nouveau_mot_de_passe"
         ],
         "title": "ResetPasswordRequest",
+        "type": "object"
+      },
+      "ResultatCatalogueMetier": {
+        "description": "Résultat du chargement d'un catalogue de départ par métier (US-26).",
+        "properties": {
+          "libelle": {
+            "title": "Libelle",
+            "type": "string"
+          },
+          "metier": {
+            "enum": [
+              "PLOMBERIE",
+              "ELECTRICITE",
+              "PEINTURE",
+              "MACONNERIE",
+              "CARRELAGE",
+              "MENUISERIE",
+              "PLATRERIE"
+            ],
+            "title": "Metier",
+            "type": "string"
+          },
+          "nb_ajoutees": {
+            "title": "Nb Ajoutees",
+            "type": "integer"
+          },
+          "nb_deja_presentes": {
+            "title": "Nb Deja Presentes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "metier",
+          "libelle",
+          "nb_ajoutees",
+          "nb_deja_presentes"
+        ],
+        "title": "ResultatCatalogueMetier",
         "type": "object"
       },
       "ResultatImport": {
@@ -4161,6 +4365,94 @@
           }
         ],
         "summary": "Importer Csv",
+        "tags": [
+          "catalogue"
+        ]
+      }
+    },
+    "/catalogue/metiers": {
+      "get": {
+        "description": "Catalogues de départ disponibles par métier BTP (US-26, sans aucun prix inventé).",
+        "operationId": "lister_metiers_catalogue_metiers_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CatalogueMetierResume"
+                  },
+                  "title": "Response Lister Metiers Catalogue Metiers Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lister Metiers",
+        "tags": [
+          "catalogue"
+        ]
+      }
+    },
+    "/catalogue/metiers/{code}": {
+      "post": {
+        "description": "Charge un catalogue de départ par métier dans le catalogue de l'entreprise (US-26).\n\nIdempotent : ne modifie jamais les prestations déjà présentes ; chaque nouvelle prestation\nest créée sans prix (`prix_a_confirmer = true`, RG_02).",
+        "operationId": "charger_catalogue_metier_catalogue_metiers__code__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "enum": [
+                "PLOMBERIE",
+                "ELECTRICITE",
+                "PEINTURE",
+                "MACONNERIE",
+                "CARRELAGE",
+                "MENUISERIE",
+                "PLATRERIE"
+              ],
+              "title": "Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultatCatalogueMetier"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Charger Catalogue Metier",
         "tags": [
           "catalogue"
         ]
@@ -6351,6 +6643,76 @@
         ]
       }
     },
+    "/me/cloturer": {
+      "post": {
+        "description": "Clôture et anonymisation RGPD du compte par son propriétaire (US-46).\nPurge les logos et audios sur S3 après validation de la transaction ; conserve les devis\nvalidés selon l'obligation comptable légale.",
+        "operationId": "cloturer_compte_me_cloturer_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClotureCompteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Cloturer Compte",
+        "tags": [
+          "profil"
+        ]
+      }
+    },
+    "/me/export": {
+      "get": {
+        "description": "Portabilité RGPD (US-46) : archive ZIP (donnees.json + CSV clients, catalogue, devis).",
+        "operationId": "export_donnees_me_export_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/zip": {}
+            },
+            "description": "Archive RGPD ZIP"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Export Donnees",
+        "tags": [
+          "profil"
+        ]
+      }
+    },
     "/me/preferences": {
       "patch": {
         "description": "Active ou désactive les notifications e-mail de fin de dictée (US-11).",
@@ -6404,7 +6766,7 @@
         "operationId": "lister_prestations_prestations_get",
         "parameters": [
           {
-            "description": "Contient (casse ignorée)",
+            "description": "Contient (désignation ou alias vocal)",
             "in": "query",
             "name": "q",
             "required": false,
@@ -6418,7 +6780,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Contient (casse ignorée)",
+              "description": "Contient (désignation ou alias vocal)",
               "title": "Q"
             }
           },
@@ -6448,6 +6810,34 @@
               ],
               "description": "Filtre exact (prioritaire sur inclure_inactives) : false = désactivées",
               "title": "Actif"
+            }
+          },
+          {
+            "description": "Filtre par métier (US-26)",
+            "in": "query",
+            "name": "metier",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "PLOMBERIE",
+                    "ELECTRICITE",
+                    "PEINTURE",
+                    "MACONNERIE",
+                    "CARRELAGE",
+                    "MENUISERIE",
+                    "PLATRERIE",
+                    "AUTRE"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtre par métier (US-26)",
+              "title": "Metier"
             }
           },
           {

@@ -162,6 +162,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/catalogue/metiers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister Metiers
+         * @description Catalogues de départ disponibles par métier BTP (US-26, sans aucun prix inventé).
+         */
+        get: operations["lister_metiers_catalogue_metiers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalogue/metiers/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Charger Catalogue Metier
+         * @description Charge un catalogue de départ par métier dans le catalogue de l'entreprise (US-26).
+         *
+         *     Idempotent : ne modifie jamais les prestations déjà présentes ; chaque nouvelle prestation
+         *     est créée sans prix (`prix_a_confirmer = true`, RG_02).
+         */
+        post: operations["charger_catalogue_metier_catalogue_metiers__code__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/catalogue/modele-csv": {
         parameters: {
             query?: never;
@@ -834,6 +877,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/cloturer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cloturer Compte
+         * @description Clôture et anonymisation RGPD du compte par son propriétaire (US-46).
+         *     Purge les logos et audios sur S3 après validation de la transaction ; conserve les devis
+         *     validés selon l'obligation comptable légale.
+         */
+        post: operations["cloturer_compte_me_cloturer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Donnees
+         * @description Portabilité RGPD (US-46) : archive ZIP (donnees.json + CSV clients, catalogue, devis).
+         */
+        get: operations["export_donnees_me_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/preferences": {
         parameters: {
             query?: never;
@@ -961,6 +1046,25 @@ export interface components {
              * @description Logo PNG ou JPG, 2 Mo au plus
              */
             fichier: string;
+        };
+        /**
+         * CatalogueMetierResume
+         * @description Catalogue de départ disponible par métier (US-26).
+         */
+        CatalogueMetierResume: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "PLOMBERIE" | "ELECTRICITE" | "PEINTURE" | "MACONNERIE" | "CARRELAGE" | "MENUISERIE" | "PLATRERIE";
+            /** Description */
+            description: string;
+            /** Exemples */
+            exemples: string[];
+            /** Libelle */
+            libelle: string;
+            /** Nb Prestations */
+            nb_prestations: number;
         };
         /** ChantierCreate */
         ChantierCreate: {
@@ -1113,6 +1217,19 @@ export interface components {
             telephone?: string | null;
             /** Type Client */
             type_client?: ("PARTICULIER" | "PRO") | null;
+        };
+        /**
+         * ClotureCompteRequest
+         * @description Confirmation explicite de clôture et anonymisation RGPD (US-46).
+         */
+        ClotureCompteRequest: {
+            /**
+             * Confirmation
+             * @constant
+             */
+            confirmation: "SUPPRIMER";
+            /** Mot De Passe */
+            mot_de_passe: string;
         };
         /**
          * CompteurClients
@@ -1811,8 +1928,12 @@ export interface components {
         };
         /** PrestationCreate */
         PrestationCreate: {
+            /** Alias */
+            alias?: string[];
             /** Designation */
             designation: string;
+            /** Metier */
+            metier?: ("PLOMBERIE" | "ELECTRICITE" | "PEINTURE" | "MACONNERIE" | "CARRELAGE" | "MENUISERIE" | "PLATRERIE" | "AUTRE") | null;
             /** Prix Unitaire Ht */
             prix_unitaire_ht?: (number | string) | null;
             /**
@@ -1830,6 +1951,8 @@ export interface components {
         PrestationOut: {
             /** Actif */
             actif: boolean;
+            /** Alias */
+            alias: string[];
             /**
              * Created At
              * Format: date-time
@@ -1842,6 +1965,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Metier */
+            metier: ("PLOMBERIE" | "ELECTRICITE" | "PEINTURE" | "MACONNERIE" | "CARRELAGE" | "MENUISERIE" | "PLATRERIE" | "AUTRE") | null;
             /** Prix A Confirmer */
             prix_a_confirmer: boolean;
             /** Prix Unitaire Ht */
@@ -1859,8 +1984,12 @@ export interface components {
         PrestationUpdate: {
             /** Actif */
             actif?: boolean | null;
+            /** Alias */
+            alias?: string[] | null;
             /** Designation */
             designation?: string | null;
+            /** Metier */
+            metier?: ("PLOMBERIE" | "ELECTRICITE" | "PEINTURE" | "MACONNERIE" | "CARRELAGE" | "MENUISERIE" | "PLATRERIE" | "AUTRE") | null;
             /** Prix Unitaire Ht */
             prix_unitaire_ht?: (number | string) | null;
             /** Type Ligne */
@@ -1923,6 +2052,23 @@ export interface components {
             nouveau_mot_de_passe: string;
             /** Token */
             token: string;
+        };
+        /**
+         * ResultatCatalogueMetier
+         * @description Résultat du chargement d'un catalogue de départ par métier (US-26).
+         */
+        ResultatCatalogueMetier: {
+            /** Libelle */
+            libelle: string;
+            /**
+             * Metier
+             * @enum {string}
+             */
+            metier: "PLOMBERIE" | "ELECTRICITE" | "PEINTURE" | "MACONNERIE" | "CARRELAGE" | "MENUISERIE" | "PLATRERIE";
+            /** Nb Ajoutees */
+            nb_ajoutees: number;
+            /** Nb Deja Presentes */
+            nb_deja_presentes: number;
         };
         /**
          * ResultatImport
@@ -2344,6 +2490,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResultatImport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lister_metiers_catalogue_metiers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueMetierResume"][];
+                };
+            };
+        };
+    };
+    charger_catalogue_metier_catalogue_metiers__code__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: "PLOMBERIE" | "ELECTRICITE" | "PEINTURE" | "MACONNERIE" | "CARRELAGE" | "MENUISERIE" | "PLATRERIE";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultatCatalogueMetier"];
                 };
             };
             /** @description Validation Error */
@@ -3732,6 +3929,59 @@ export interface operations {
             };
         };
     };
+    cloturer_compte_me_cloturer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClotureCompteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_donnees_me_export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Archive RGPD ZIP */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": unknown;
+                };
+            };
+        };
+    };
     patch_preferences_me_preferences_patch: {
         parameters: {
             query?: never;
@@ -3768,11 +4018,13 @@ export interface operations {
     lister_prestations_prestations_get: {
         parameters: {
             query?: {
-                /** @description Contient (casse ignorée) */
+                /** @description Contient (désignation ou alias vocal) */
                 q?: string | null;
                 inclure_inactives?: boolean;
                 /** @description Filtre exact (prioritaire sur inclure_inactives) : false = désactivées */
                 actif?: boolean | null;
+                /** @description Filtre par métier (US-26) */
+                metier?: ("PLOMBERIE" | "ELECTRICITE" | "PEINTURE" | "MACONNERIE" | "CARRELAGE" | "MENUISERIE" | "PLATRERIE" | "AUTRE") | null;
                 /** @description Prestations à sauter (page suivante) */
                 decalage?: number;
             };

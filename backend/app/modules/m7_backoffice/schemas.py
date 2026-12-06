@@ -9,6 +9,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.modules.m1_auth.schemas import Email, EntrepriseUpdate
+from app.modules.m3_catalogue.metiers import MetierCatalogue
 
 _Texte = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 CodeTotp = Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^[0-9 ]{6,7}$")]
@@ -110,6 +111,27 @@ class ImportCatalogueOut(BaseModel):
     erreurs: list[ErreurImportOut]
 
 
+class CatalogueMetierBoOut(BaseModel):
+    """Catalogue de départ disponible par métier pour l'installation d'un pilote (US-26, B02)."""
+
+    code: MetierCatalogue
+    libelle: str
+    description: str
+    nb_prestations: int
+    exemples: list[str]
+
+
+class ChargerCatalogueMetierRequest(_Requete):
+    metier: MetierCatalogue
+
+
+class ResultatCatalogueMetierBoOut(BaseModel):
+    metier: MetierCatalogue
+    libelle: str
+    nb_ajoutees: int
+    nb_deja_presentes: int
+
+
 # --- Abonnement (US-49) -------------------------------------------------------
 
 
@@ -117,6 +139,12 @@ class AbonnementUpdate(_Requete):
     statut: Literal["ACTIF", "SUSPENDU"]
     # Motif interne (facturation, relance...) : ni donnée bancaire ni contenu métier.
     motif: Annotated[_Texte, StringConstraints(max_length=500)] | None = None
+
+
+class CloturePiloteRequest(_Requete):
+    """Clôture et anonymisation RGPD d'un pilote par l'équipe (US-46) : motif obligatoire."""
+
+    motif: Annotated[_Texte, StringConstraints(min_length=3, max_length=500)]
 
 
 class AbonnementOut(BaseModel):

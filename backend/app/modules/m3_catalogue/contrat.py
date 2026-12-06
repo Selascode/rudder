@@ -17,7 +17,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.m3_catalogue import repository as repo
 from app.modules.m3_catalogue import service
-from app.modules.m3_catalogue.schemas import PrestationCreate, ResultatImport, TypeLigne, Unite
+from app.modules.m3_catalogue.metiers import MetierCatalogue
+from app.modules.m3_catalogue.schemas import (
+    CatalogueMetierResume,
+    PrestationCreate,
+    ResultatCatalogueMetier,
+    ResultatImport,
+    TypeLigne,
+    Unite,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,6 +127,18 @@ async def importer_catalogue(s: AsyncSession, contenu: bytes) -> ResultatImport:
     return await service.importer_csv(s, contenu)
 
 
+def lister_metiers() -> list[CatalogueMetierResume]:
+    """Catalogues types BTP disponibles par métier (US-26, partagé avec le back-office B02)."""
+    return service.lister_metiers()
+
+
+async def charger_catalogue_metier(
+    s: AsyncSession, code: MetierCatalogue
+) -> ResultatCatalogueMetier:
+    """Charge un catalogue de départ par métier pour l'entreprise ciblée (US-26, B02)."""
+    return await service.charger_catalogue_metier(s, code)
+
+
 async def nombre_prestations(s: AsyncSession, entreprise_id: UUID) -> int:
     """Prestations actives d'un pilote (fiche du back-office, US-47) : un nombre, jamais le
     contenu. Filtre explicite : la politique ``backoffice_access`` ne cloisonne pas."""
@@ -127,3 +147,41 @@ async def nombre_prestations(s: AsyncSession, entreprise_id: UUID) -> int:
         {"e": entreprise_id},
     )
     return int(nombre or 0)
+
+
+async def exporter_catalogue(s: AsyncSession) -> list[dict[str, object]]:
+    """Export complet du catalogue de l'entreprise courante sous RLS (US-46)."""
+    lignes = (
+        (
+            await s.execute(
+                text(
+                    "SELECT p.id, p.designation, p.type_ligne, p.unite, p.prix_unitaire_ht, "
+                    "p.prix_a_confirmer, p.metier, p.actif, p.created_at, "
+                    "COALESCE(array_agg(a.terme_alias ORDER BY a.terme_alias) "
+                    "FILTER (WHERE a.terme_alias IS NOT NULL), ARRAY[]::text[]) AS alias "
+                    "FROM prestation_catalogue p "
+                    "LEFT JOIN alias_prestation a ON a.prestation_id = p.id "
+                    "GROUP BY p.id ORDER BY lower(p.designation), p.id"
+                )
+            )
+        )
+        .mappings()
+        .all()
+    )
+    return [
+        {
+            "id": str(lg["id"]),
+            "designation": lg["designation"],
+            "type_ligne": lg["type_ligne"],
+            "unite": lg["unite"],
+            "prix_unitaire_ht": str(lg["prix_unitaire_ht"])
+            if lg["prix_unitaire_ht"] is not None
+            else None,
+            "prix_a_confirmer": bool(lg["prix_a_confirmer"]),
+            "metier": lg["metier"],
+            "actif": bool(lg["actif"]),
+            "alias": list(lg["alias"]),
+            "created_at": lg["created_at"].isoformat(),
+        }
+        for lg in lignes
+    ]

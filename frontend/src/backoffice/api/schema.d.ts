@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/admin/catalogue/metiers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister Metiers Catalogue
+         * @description Catalogues types BTP disponibles pour pré-remplir un pilote (US-26, B02).
+         */
+        get: operations["lister_metiers_catalogue_admin_catalogue_metiers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/connexion": {
         parameters: {
             query?: never;
@@ -180,6 +200,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/pilotes/{entreprise_id}/catalogue-metier": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Charger Catalogue Metier
+         * @description Charge un catalogue de départ par métier sur le compte d'un pilote (US-26, B02).
+         */
+        post: operations["charger_catalogue_metier_admin_pilotes__entreprise_id__catalogue_metier_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/pilotes/{entreprise_id}/cloturer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cloturer Pilote
+         * @description Clôture et anonymisation RGPD irréversible d'un pilote (US-46, B01).
+         *     Purge les logos et audios sur S3 après validation ; conserve les devis validés.
+         */
+        post: operations["cloturer_pilote_admin_pilotes__entreprise_id__cloturer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/pilotes/{entreprise_id}/invitation": {
         parameters: {
             query?: never;
@@ -299,6 +360,25 @@ export interface components {
              */
             fichier: string;
         };
+        /**
+         * CatalogueMetierBoOut
+         * @description Catalogue de départ disponible par métier pour l'installation d'un pilote (US-26, B02).
+         */
+        CatalogueMetierBoOut: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "PLOMBERIE" | "ELECTRICITE" | "PEINTURE" | "MACONNERIE" | "CARRELAGE" | "MENUISERIE" | "PLATRERIE";
+            /** Description */
+            description: string;
+            /** Exemples */
+            exemples: string[];
+            /** Libelle */
+            libelle: string;
+            /** Nb Prestations */
+            nb_prestations: number;
+        };
         /** ChangementAbonnement */
         ChangementAbonnement: {
             /** Ancien Statut */
@@ -314,6 +394,22 @@ export interface components {
             nouveau_statut: string;
             /** Par */
             par: string | null;
+        };
+        /** ChargerCatalogueMetierRequest */
+        ChargerCatalogueMetierRequest: {
+            /**
+             * Metier
+             * @enum {string}
+             */
+            metier: "PLOMBERIE" | "ELECTRICITE" | "PEINTURE" | "MACONNERIE" | "CARRELAGE" | "MENUISERIE" | "PLATRERIE";
+        };
+        /**
+         * CloturePiloteRequest
+         * @description Clôture et anonymisation RGPD d'un pilote par l'équipe (US-46) : motif obligatoire.
+         */
+        CloturePiloteRequest: {
+            /** Motif */
+            motif: string;
         };
         /** ConnexionEquipe */
         ConnexionEquipe: {
@@ -651,6 +747,20 @@ export interface components {
             /** Statut Abonnement */
             statut_abonnement: string;
         };
+        /** ResultatCatalogueMetierBoOut */
+        ResultatCatalogueMetierBoOut: {
+            /** Libelle */
+            libelle: string;
+            /**
+             * Metier
+             * @enum {string}
+             */
+            metier: "PLOMBERIE" | "ELECTRICITE" | "PEINTURE" | "MACONNERIE" | "CARRELAGE" | "MENUISERIE" | "PLATRERIE";
+            /** Nb Ajoutees */
+            nb_ajoutees: number;
+            /** Nb Deja Presentes */
+            nb_deja_presentes: number;
+        };
         /**
          * SignalementIAOut
          * @description Signalement envoyé par un artisan (objet + commentaire, jamais de transcription).
@@ -705,6 +815,26 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    lister_metiers_catalogue_admin_catalogue_metiers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueMetierBoOut"][];
+                };
+            };
+        };
+    };
     connexion_admin_connexion_post: {
         parameters: {
             query?: never;
@@ -1009,6 +1139,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportCatalogueOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    charger_catalogue_metier_admin_pilotes__entreprise_id__catalogue_metier_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entreprise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChargerCatalogueMetierRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultatCatalogueMetierBoOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cloturer_pilote_admin_pilotes__entreprise_id__cloturer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entreprise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloturePiloteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PiloteOut"];
                 };
             };
             /** @description Validation Error */
