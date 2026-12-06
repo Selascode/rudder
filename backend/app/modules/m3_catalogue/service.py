@@ -10,16 +10,25 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.erreurs_sql import UNIQUE_VIOLATION, contrainte_violee, sqlstate
 from app.modules.m3_catalogue import repository as repo
 from app.modules.m3_catalogue.import_csv import FichierInvalide, lire_fichier
+from app.modules.m3_catalogue.import_pdf import (
+    PdfFormatInvalide,
+    PdfIllisible,
+    PdfTropVolumineux,
+    analyser_pdf,
+)
 from app.modules.m3_catalogue.metiers import CATALOGUES_METIERS, ORDRE_METIERS, MetierCatalogue
 from app.modules.m3_catalogue.schemas import (
+    ApercuImportPdf,
     CatalogueMetierResume,
     CompteursCatalogue,
     ErreurImport,
     PrestationCreate,
     PrestationOut,
+    PrestationPdfProposee,
     PrestationUpdate,
     ResultatCatalogueMetier,
     ResultatImport,
+    ValidationImportPdf,
 )
 
 _INTROUVABLE = "Prestation introuvable"
@@ -183,3 +192,63 @@ async def importer_csv(s: AsyncSession, contenu: bytes) -> ResultatImport:
             for e in lecture.erreurs
         ],
     )
+
+
+def analyser_import_pdf(contenu: bytes) -> ApercuImportPdf:
+    """US-28 étape 1 : lit les propositions de tarifs d'un PDF sans rien écrire en base (RG_01)."""
+    try:
+        analyse = analyser_pdf(contenu)
+    except PdfTropVolumineux as exc:
+        raise _http(status.HTTP_413_CONTENT_TOO_LARGE, str(exc)) from None
+    except PdfFormatInvalide as exc:
+        raise _http(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, str(exc)) from None
+    except PdfIllisible as exc:
+        raise _http(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from None
+    return ApercuImportPdf(
+        nb_pages=analyse.nb_pages,
+        lignes=[
+            PrestationPdfProposee(
+                designation=p.designation,
+                type_ligne=p.type_ligne,
+                unite=p.unite,
+                prix_unitaire_ht=p.prix_unitaire_ht,
+                confiance=p.confiance,
+                ligne_source=p.ligne_source,
+            )
+            for p in analyse.lignes
+        ],
+        avertissements=analyse.avertissements,
+    )
+
+
+async def valider_import_pdf(s: AsyncSession, data: ValidationImportPdf) -> ResultatImport:
+    """US-28 étape 2 : importe les prestations vérifiées et validées par l'artisan (RG_01, RG_02).
+
+    Même règle d'upsert que l'import CSV : création ou mise à jour par désignation active, un
+    prix vide ne supprime jamais un prix déjà enregistré. Les doublons dans la sélection sont
+    rapportés sans annuler le reste.
+    """
+    creees = 0
+    mises_a_jour = 0
+    deja_vues: dict[str, int] = {}
+    erreurs: list[ErreurImport] = []
+
+    for numero, prestation in enumerate(data.prestations, start=1):
+        cle = prestation.designation.lower()
+        if cle in deja_vues:
+            erreurs.append(
+                ErreurImport(
+                    numero_ligne=numero,
+                    motif_rejet=f"Doublon de la ligne {deja_vues[cle]} de la sélection",
+                )
+            )
+            continue
+        deja_vues[cle] = numero
+        champs = _avec_prix_a_confirmer(prestation.model_dump())
+        champs.pop("alias", None)
+        if await repo.importer(s, champs):
+            creees += 1
+        else:
+            mises_a_jour += 1
+
+    return ResultatImport(nb_importees=creees, nb_mises_a_jour=mises_a_jour, erreurs=erreurs)

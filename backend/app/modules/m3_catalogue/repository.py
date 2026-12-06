@@ -227,23 +227,25 @@ async def importer(s: AsyncSession, champs: Mapping[str, Any]) -> bool:
     Mise à jour : type et unité ; le prix seulement s'il est fourni (DEC-028 : une cellule
     vide ne supprime jamais un prix existant). La désignation existante est conservée.
     """
+    params = {"metier": None, **champs}
     return bool(
         (
             await s.execute(
                 text(
                     "INSERT INTO prestation_catalogue AS p (entreprise_id, designation, "
-                    "type_ligne, unite, prix_unitaire_ht, prix_a_confirmer) VALUES "
+                    "type_ligne, unite, prix_unitaire_ht, prix_a_confirmer, metier) VALUES "
                     "(app_entreprise_id(), :designation, :type_ligne, :unite, "
-                    ":prix_unitaire_ht, :prix_a_confirmer) "
+                    ":prix_unitaire_ht, :prix_a_confirmer, :metier) "
                     "ON CONFLICT (entreprise_id, lower(btrim(designation))) WHERE actif "
                     "DO UPDATE SET type_ligne = EXCLUDED.type_ligne, unite = EXCLUDED.unite, "
                     "prix_unitaire_ht = COALESCE(EXCLUDED.prix_unitaire_ht, p.prix_unitaire_ht), "
                     "prix_a_confirmer = COALESCE(EXCLUDED.prix_unitaire_ht, p.prix_unitaire_ht) "
-                    "IS NULL "
+                    "IS NULL, "
+                    "metier = COALESCE(EXCLUDED.metier, p.metier) "
                     # xmax = 0 : ligne insérée par cette instruction (sinon mise à jour).
                     "RETURNING (xmax = 0) AS creee"
                 ),
-                dict(champs),
+                params,
             )
         ).scalar_one()
     )

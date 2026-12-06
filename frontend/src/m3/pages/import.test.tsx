@@ -34,6 +34,7 @@ function simulerApi({ total = 2, modele = true }: { total?: number; modele?: boo
   const toutes = Array.from({ length: total }, (_, i) => prestation(i))
   GET.mockImplementation(((chemin: string, options?: Options) => {
     if (chemin === '/me') return Promise.resolve(reponseApi(200, { utilisateur: { prenom: 'Camille' }, entreprise: { id: 'e1', profil_complet: true, decennale_expiree: false } }))
+    if (chemin === '/catalogue/compteurs') return Promise.resolve(reponseApi(200, { total_actives: total, par_metier: {} }))
     if (chemin === '/prestations') {
       const debut = options?.params?.query?.decalage ?? 0
       return Promise.resolve(reponseApi(200, toutes.slice(debut, debut + 200)))
@@ -185,5 +186,94 @@ describe('E17 — pagination au-delà de 200', () => {
     expect(GET).toHaveBeenCalledWith('/prestations', { params: { query: { q: undefined, actif: true, decalage: 200 } } })
     expect(screen.getByText('205 prestations actives')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Afficher plus' })).not.toBeInTheDocument()
+  })
+})
+
+describe('import PDF (US-28)', () => {
+  const fichierPdf = (nom = 'tarifs-2026.pdf') => new File(['%PDF-1.4\n'], nom, { type: 'application/pdf' })
+
+  it('s’ouvre depuis E16, analyse sans enregistrer, laisse corriger puis importe la sélection', async () => {
+    simulerApi()
+    POST.mockImplementation(((chemin: string) => {
+      if (chemin === '/catalogue/import-pdf/analyser') {
+        return Promise.resolve(
+          reponseApi(200, {
+            nb_pages: 2,
+            lignes: [
+              {
+                designation: 'Pose de carrelage',
+                type_ligne: 'MAIN_OEUVRE',
+                unite: 'M2',
+                prix_unitaire_ht: '48.50',
+                metier: null,
+                confiance: 'HAUTE',
+                ligne_source: 'Pose de carrelage | m² | 48,50 €',
+              },
+              {
+                designation: 'Pose de plinthes',
+                type_ligne: 'MAIN_OEUVRE',
+                unite: 'ML',
+                prix_unitaire_ht: null,
+                metier: null,
+                confiance: 'A_VERIFIER',
+                ligne_source: 'Pose de plinthes | ml | Sur devis',
+              },
+            ],
+            avertissements: ['1 prestation sans prix détecté (laissée « à renseigner », aucun prix inventé).'],
+          }),
+        )
+      }
+      if (chemin === '/catalogue/import-pdf/valider') {
+        return Promise.resolve(reponseApi(200, { nb_importees: 1, nb_mises_a_jour: 0, erreurs: [] }))
+      }
+      return Promise.resolve(reponseApi(404, { detail: 'Introuvable' }))
+    }) as never)
+
+    const { routeur } = rendreApplication('/catalogue', connecte)
+    await userEvent.click(await screen.findByRole('link', { name: /Importer un PDF de tarifs/ }))
+    expect(routeur.state.location.pathname).toBe('/catalogue/import-pdf')
+    expect(screen.getByRole('button', { name: 'Analyser le PDF' })).toBeDisabled()
+
+    await userEvent.upload(screen.getByLabelText('Choisir un fichier PDF'), fichierPdf())
+    await userEvent.click(screen.getByRole('button', { name: 'Analyser le PDF' }))
+
+    const liste = await screen.findByRole('list', { name: 'Prestations détectées dans le PDF' })
+    const items = within(liste).getAllByRole('listitem')
+    expect(items).toHaveLength(2)
+    expect(within(items[0]!).getByText('Lu')).toBeInTheDocument()
+    expect(within(items[1]!).getByText('À vérifier')).toBeInTheDocument()
+
+    // L'artisan ajuste le tarif de la 1re ligne, décoche la 2e et choisit le métier Carrelage.
+    const champPrix = within(items[0]!).getByLabelText('Prix unitaire HT (€)')
+    await userEvent.clear(champPrix)
+    await userEvent.type(champPrix, '49,50')
+    await userEvent.click(within(items[1]!).getByRole('checkbox', { name: 'Inclure Pose de plinthes' }))
+    await userEvent.selectOptions(screen.getByLabelText('Métier à associer (facultatif)'), 'CARRELAGE')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Importer 1 prestation' }))
+
+    expect(await screen.findByText(/1 prestation ajoutée, 0 mise à jour\./)).toBeInTheDocument()
+    expect(POST).toHaveBeenLastCalledWith('/catalogue/import-pdf/valider', {
+      body: {
+        prestations: [
+          {
+            designation: 'Pose de carrelage',
+            type_ligne: 'MAIN_OEUVRE',
+            unite: 'M2',
+            prix_unitaire_ht: '49.50',
+            metier: 'CARRELAGE',
+          },
+        ],
+      },
+    })
+  })
+
+  it('affiche l’erreur d’un PDF scanné ou illisible', async () => {
+    simulerApi()
+    POST.mockResolvedValue(reponseApi(422, { detail: 'Ce PDF ne contient pas de texte lisible (document scanné ?).' }) as never)
+    rendreApplication('/catalogue/import-pdf', connecte)
+    await userEvent.upload(await screen.findByLabelText('Choisir un fichier PDF'), fichierPdf('scan.pdf'))
+    await userEvent.click(screen.getByRole('button', { name: 'Analyser le PDF' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('document scanné')
   })
 })

@@ -27,8 +27,6 @@ export const BIENTOT = {
   'e04.autres-couvertures': { libelle: 'RC Pro, multirisque et autres couvertures', ecran: 'E04', activation: 'Non planifié (US-05 ne couvre que la décennale)' },
   'e05.acompte': { libelle: 'Demander un acompte', ecran: 'E05', activation: 'US-38 (V2, facture d’acompte)' },
   'e05.scan-rib': { libelle: 'Scanner un RIB', ecran: 'E05', activation: 'V2 (lecture du RIB par l’IA)' },
-  // M3 — catalogue
-  'e16.import-pdf': { libelle: 'Importer un PDF de tarifs', ecran: 'E16', activation: 'US-28 (V2)' },
   // M4 — clients
   'e19.itineraire': { libelle: 'Itinéraire', ecran: 'E19', activation: 'Non planifié (service de cartographie externe)' },
   // M5 — devis

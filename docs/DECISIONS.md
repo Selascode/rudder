@@ -363,3 +363,10 @@
 - **Contexte** : décision du porteur de projet de passer US-21 (suggestions de postes souvent oubliés sur E10 et E10 bis 6) en V1.
 - **Choix** : migration `0016` ajoutant `devis.oublis_possibles jsonb NOT NULL DEFAULT '[]'::jsonb` (illisible par `backoffice_user`). L'extraction IA (`PROMPT_EXTRACTION`, `SCHEMA_EXTRACTION`, `SimulateurExtraction`, `Extraction.oublis_possibles`) propose 0 à 5 postes connexes absents des lignes extraites **strictement sans prix** (`RG_02`, tout prix renvoyé par le modèle est ignoré par `OubliSuggere`) ; le worker rapproche chaque suggestion avec le catalogue (`m3.rapprocher`) pour obtenir éventuellement `prestation_id`. Routes `POST /devis/{id}/oublis/{oubli_id}/ajouter` (crée une ligne réelle au tarif catalogue de l'artisan si rapprochée, sinon « À renseigner ») et `DELETE /devis/{id}/oublis/{oubli_id}` (ignorer), uniquement sur devis modifiable (`RG_01`, `RG_05`).
 - **Impact** : `e10.oublis` et `e10bis.oublis` retirés de `bientot.ts` ; composant `OublisPossibles` partagé entre E10 et E10 bis 6.
+
+## DEC-060 — Import PDF de tarifs en deux étapes avec validation explicite (US-28 promu V1)
+- **Date** : 2026-12-06
+- **Décision** : Promouvoir US-28 en V1 sous la forme d'un flux en deux étapes strictement séparées (`RG_01`, `RG_02`, `RG_03`) :
+  1. `POST /catalogue/import-pdf/analyser` extrait les propositions de lignes depuis le texte du PDF (`pypdf` promu de `dev` en dépendance principale, 5 Mo et 30 pages max, 500 lignes max) **sans aucune écriture en base**. Un tarif absent ou « Sur devis » reste `None` (`confiance = "A_VERIFIER"`, aucun prix inventé) ; un PDF scanné sans couche texte renvoie `422` avec un message explicite.
+  2. `POST /catalogue/import-pdf/valider` enregistre uniquement la sélection vérifiée et éventuellement corrigée par l'artisan sur l'écran dédié `/catalogue/import-pdf`, via le même upsert transactionnel que l'import CSV (un prix vide ne remplace jamais un prix existant ; métier optionnel associé).
+- **Impact** : `e16.import-pdf` retiré de `bientot.ts` (plus aucun élément « Bientôt » sur M3) ; image Docker `api` embarque désormais `pypdf` (`uv.lock` mis à jour).
