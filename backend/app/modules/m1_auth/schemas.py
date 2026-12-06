@@ -23,6 +23,7 @@ from pydantic import (
     model_validator,
 )
 
+from app.core.types_api import CapitalSocial, TauxTVATexte
 from app.modules.m1_auth.constants import FUSEAU_LEGAL, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH
 
 Email = Annotated[EmailStr, StringConstraints(max_length=255)]
@@ -151,7 +152,7 @@ class EntrepriseUpdate(_Requete):
 
     nom_commercial: Annotated[_Texte, StringConstraints(max_length=255)] | None = None
     forme_juridique: Annotated[_Texte, StringConstraints(max_length=50)] | None = None
-    capital_social: Decimal | None = Field(default=None, ge=0, max_digits=14, decimal_places=2)
+    capital_social: CapitalSocial | None = None
     siret: Annotated[str, StringConstraints(pattern=r"^[0-9]{14}$")] | None = None
     immatriculation_registre: Annotated[_Texte, StringConstraints(max_length=120)] | None = None
     numero_tva_intracom: (
@@ -170,9 +171,7 @@ class EntrepriseUpdate(_Requete):
     decennale_date_validite: DateIso | None = None
     code_ape: CodeApe | None = None
     regime_tva: Literal["ASSUJETTI", "FRANCHISE_BASE"] | None = None
-    taux_tva_defaut: Decimal | None = Field(
-        default=None, ge=0, le=100, max_digits=5, decimal_places=2
-    )
+    taux_tva_defaut: TauxTVATexte | None = None
     conditions_paiement_defaut: _Texte | None = None
     penalites_retard_defaut: _Texte | None = None
     mention_dechets_defaut: _Texte | None = None

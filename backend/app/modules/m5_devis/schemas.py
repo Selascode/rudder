@@ -210,6 +210,14 @@ class DevisUpdate(BaseModel):
     _champs_non_nuls = field_validator("duree_validite_jours")(_non_nul)
 
 
+class MotifRefusIn(BaseModel):
+    """Motif indiqué par le client lors d'un refus (US-32, E15 bis)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    motif_refus: TexteCondition | None = None
+
+
 class DupliquerIn(BaseModel):
     """Duplication dans un nouveau dossier (US-19), pour un autre client si besoin."""
 
@@ -312,4 +320,5 @@ class DevisDetail(DevisResume):
     # Raisons qui empêchent la validation (vide : validable). Toujours vide après validation.
     blocages_validation: list[str]
     notes: list[NoteOut]
+    motif_refus: str | None = None
     snapshot_legal: dict[str, Any] | None  # figé à la validation (mentions RG_07)

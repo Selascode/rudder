@@ -105,3 +105,20 @@ export function useSignalerDictee(id: string) {
     },
   })
 }
+
+/** GET /demandes/{id}/audio (US-13) : audio de la dictée vocale (tant que < 7 jours). */
+export function useAudioDemande(id: string, actif: boolean) {
+  return useQuery({
+    queryKey: [...CLE_DEMANDES, 'audio', id],
+    enabled: actif && Boolean(id),
+    staleTime: 5 * 60 * 1000,
+    queryFn: async () => {
+      const { data, error } = await api.GET('/demandes/{demande_id}/audio', {
+        params: { path: { demande_id: id } },
+        parseAs: 'blob',
+      })
+      if (!data) throw new Error(messageErreur(error, 'Audio indisponible ou déjà effacé.'))
+      return data
+    },
+  })
+}

@@ -189,6 +189,22 @@ export function useActionDevis(id: string) {
   })
 }
 
+/** PATCH /devis/{id}/motif-refus : motif de refus indiqué par le client (US-32, E15 bis). */
+export function useModifierMotifRefus(id: string) {
+  const apres = useApresEcriture()
+  return useMutation<Devis, EchecApi, string | null>({
+    mutationFn: async (motif_refus) => {
+      const { data, error, response } = await api.PATCH('/devis/{devis_id}/motif-refus', {
+        params: { path: { devis_id: id } },
+        body: { motif_refus },
+      })
+      if (!data) throw echec(response.status, error)
+      return data
+    },
+    onSuccess: apres,
+  })
+}
+
 /** DELETE /devis/{id} : brouillon seulement (un devis validé s'archive, US-20). */
 export function useSupprimerDevis(id: string) {
   const queryClient = useQueryClient()

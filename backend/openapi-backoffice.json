@@ -341,10 +341,10 @@
           "capital_social": {
             "anyOf": [
               {
-                "minimum": 0.0,
-                "type": "number"
-              },
-              {
+                "examples": [
+                  "10000.00"
+                ],
+                "pattern": "^[0-9]{1,12}(\\.[0-9]{1,2})?$",
                 "type": "string"
               },
               {
@@ -593,11 +593,10 @@
           "taux_tva_defaut": {
             "anyOf": [
               {
-                "maximum": 100.0,
-                "minimum": 0.0,
-                "type": "number"
-              },
-              {
+                "examples": [
+                  "20.00"
+                ],
+                "pattern": "^[0-9]{1,3}(\\.[0-9]{1,2})?$",
                 "type": "string"
               },
               {

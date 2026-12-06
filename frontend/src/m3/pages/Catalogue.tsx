@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { messageErreur } from '../../api/erreurs'
-import { LIMITE_LISTE, nombreEnTexte } from '../../listes'
+import { nombreEnTexte } from '../../listes'
 import { Alerte } from '../../ui/Alerte'
 import { Bientot } from '../../ui/Bientot'
 import { Bouton } from '../../ui/Bouton'
@@ -12,7 +12,7 @@ import { Icone } from '../../ui/Icone'
 import { useMoi } from '../../m1/requetes'
 import { CODES_METIER, libelleMetier, type Metier, type MetierCatalogue, type ResultatCatalogueMetier } from '../catalogue'
 import { lireRapport } from '../importCsv'
-import { useCataloguesMetiers, useChargerCatalogueMetier, usePrestations } from '../requetes'
+import { useCataloguesMetiers, useChargerCatalogueMetier, useCompteursCatalogue } from '../requetes'
 import { LiensImport } from './ImportCatalogue'
 
 /** Panneau dépliable de chargement d'un catalogue de départ par métier (US-26, RG_02). */
@@ -112,20 +112,16 @@ function CarteCatalogueType() {
  */
 export function Catalogue() {
   const navigate = useNavigate()
-  const prestations = usePrestations()
+  const compteurs = useCompteursCatalogue()
   const entrepriseId = useMoi().data?.entreprise.id
   const [recherche, setRecherche] = useState('')
-  const nombre = prestations.data?.length
+  const nombre = compteurs.data?.total_actives
 
-  // Comptage réel par métier parmi les prestations actives (aucune donnée inventée).
+  // Comptage exact côté serveur (sans plafond à 200).
   const parMetier: Array<{ code: Metier; total: number }> = []
-  if (prestations.data) {
-    const comptes = new Map<Metier, number>()
-    for (const p of prestations.data) {
-      if (p.metier) comptes.set(p.metier, (comptes.get(p.metier) ?? 0) + 1)
-    }
+  if (compteurs.data) {
     for (const code of CODES_METIER) {
-      const total = comptes.get(code)
+      const total = compteurs.data.par_metier[code]
       if (total) parMetier.push({ code, total })
     }
   }
@@ -172,8 +168,8 @@ export function Catalogue() {
               Tout voir
             </Link>
           </div>
-          {prestations.isPending && <Chargement libelle="Chargement du catalogue…" />}
-          {prestations.isError && <EchecChargement message={prestations.error.message} onReessayer={() => void prestations.refetch()} />}
+          {compteurs.isPending && <Chargement libelle="Chargement du catalogue…" />}
+          {compteurs.isError && <EchecChargement message={compteurs.error.message} onReessayer={() => void compteurs.refetch()} />}
           {nombre !== undefined && (
             <Link to="/catalogue/prestations" className="flex min-h-16 items-center gap-3 rounded-card border border-border bg-surface px-4 py-3">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-primary-soft">
@@ -183,7 +179,6 @@ export function Catalogue() {
                 <span className="block text-corps font-bold">Toutes mes prestations</span>
                 <span className="block text-meta text-secondary">
                   {nombre === 0 ? 'Aucune prestation pour l’instant' : nombreEnTexte(nombre, 'prestation', 'prestations')}
-                  {nombre >= LIMITE_LISTE && ' (affichage limité)'}
                 </span>
               </span>
               <Icone nom="chevron" className="size-5 text-secondary" />

@@ -13,6 +13,7 @@ from app.modules.m3_catalogue.import_csv import FichierInvalide, lire_fichier
 from app.modules.m3_catalogue.metiers import CATALOGUES_METIERS, ORDRE_METIERS, MetierCatalogue
 from app.modules.m3_catalogue.schemas import (
     CatalogueMetierResume,
+    CompteursCatalogue,
     ErreurImport,
     PrestationCreate,
     PrestationOut,
@@ -110,6 +111,12 @@ async def modifier(s: AsyncSession, prestation_id: UUID, data: PrestationUpdate)
             raise _http(status.HTTP_409_CONFLICT, _DOUBLON_ALIAS) from None
         raise
     return await lire(s, prestation_id)
+
+
+async def compter_catalogue(s: AsyncSession) -> CompteursCatalogue:
+    """Comptages exacts du catalogue actif sans plafond à 200 (E16)."""
+    total, par_metier = await repo.compter_actives(s)
+    return CompteursCatalogue(total_actives=total, par_metier=par_metier)
 
 
 def lister_metiers() -> list[CatalogueMetierResume]:

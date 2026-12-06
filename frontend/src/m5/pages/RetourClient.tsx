@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
 import { messageErreur } from '../../api/erreurs'
 import { formaterEuros } from '../../montants'
@@ -9,7 +9,7 @@ import { Bouton } from '../../ui/Bouton'
 import { cx } from '../../ui/classes'
 import { Icone } from '../../ui/Icone'
 import { dateCourte, type Devis, numeroDevis, titreDevis } from '../devis'
-import { useActionDevis } from '../requetes'
+import { useActionDevis, useModifierMotifRefus } from '../requetes'
 import { ActionSuite, BadgeStatut, Confirmation, GabaritDevis } from './commun'
 
 /** Frise Créé → Validé → Envoyé → Accepté / Refusé : étapes franchies, dates de l'API. */
@@ -37,6 +37,71 @@ function Frise({ devis }: { devis: Devis }) {
         )
       })}
     </ol>
+  )
+}
+
+/** US-32 / E15 bis : motif indiqué par le client lors d'un refus (consultable et éditable avant archivage). */
+function BlocMotifRefus({ devis, archive }: { devis: Devis; archive: boolean }) {
+  const idChamp = useId()
+  const modifier = useModifierMotifRefus(devis.id)
+  const [edition, setEdition] = useState(false)
+  const [texte, setTexte] = useState(devis.motif_refus ?? '')
+
+  const enregistrer = () => {
+    modifier.mutate(texte.trim() || null, {
+      onSuccess: () => setEdition(false),
+    })
+  }
+
+  return (
+    <div className="flex flex-col gap-2 rounded-field border border-border bg-bg p-3.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex items-center gap-2 text-libelle font-bold text-text">
+          <Icone nom="bulle" className="size-4 text-accent" />
+          Motif indiqué par le client
+        </span>
+        {!archive && !edition && (
+          <button
+            type="button"
+            onClick={() => {
+              setTexte(devis.motif_refus ?? '')
+              setEdition(true)
+            }}
+            className="text-libelle font-bold text-accent"
+          >
+            {devis.motif_refus ? 'Modifier' : 'Noter un motif'}
+          </button>
+        )}
+      </div>
+
+      {edition ? (
+        <div className="flex flex-col gap-2">
+          <label htmlFor={idChamp} className="sr-only">Motif indiqué par le client</label>
+          <textarea
+            id={idChamp}
+            rows={2}
+            maxLength={1000}
+            placeholder="Ex. Budget trop élevé, travaux reportés…"
+            value={texte}
+            onChange={(e) => setTexte(e.target.value)}
+            className="rounded-field border-[1.5px] border-border-control bg-surface p-2.5 text-corps font-medium text-text outline-none focus:border-2 focus:border-border-focus"
+          />
+          <div className="flex gap-2">
+            <Bouton variante="secondaire" onClick={() => setEdition(false)} disabled={modifier.isPending}>
+              Annuler
+            </Bouton>
+            <Bouton enCours={modifier.isPending} onClick={enregistrer}>
+              Enregistrer le motif
+            </Bouton>
+          </div>
+          {modifier.isError && <Alerte ton="erreur">{messageErreur(modifier.error.erreur)}</Alerte>}
+        </div>
+      ) : (
+        <p className="text-corps whitespace-pre-wrap text-secondary">
+          {devis.motif_refus ?? 'Aucun motif renseigné.'}
+        </p>
+      )}
+    </div>
   )
 }
 
@@ -82,7 +147,7 @@ function Contenu({ devis }: { devis: Devis }) {
             <span className="text-corps font-bold">Montant TTC</span>
             <span className="text-[22px] font-extrabold">{formaterEuros(devis.total_ttc)}</span>
           </div>
-          {accepte ? <Bientot id="e15.acompte" icone="horloge" sousTitre="Montant et date d’exigibilité" /> : <Bientot id="e15bis.motif" icone="bulle" sousTitre="Raison donnée en refusant le devis" />}
+          {accepte ? <Bientot id="e15.acompte" icone="horloge" sousTitre="Montant et date d’exigibilité" /> : <BlocMotifRefus devis={devis} archive={archive} />}
         </section>
 
         {archive ? (
@@ -136,12 +201,7 @@ function Contenu({ devis }: { devis: Devis }) {
   )
 }
 
-/**
- * E15 et E15 bis — Retour du client (US-18) : réponse enregistrée par l'artisan. Refus :
- * rectifier (nouvelle version, US-19) ou clore le dossier (archivage, US-20). Acompte,
- * planification, copie signée et motif du client : « Bientôt ». « Signé » n'est pas affiché :
- * aucune signature n'est recueillie en V1 (US-38).
- */
+/** E15 et E15 bis — Retour du client (US-18, US-32). */
 export function RetourClient() {
   return <GabaritDevis retour={(id) => `/devis/${id}`} contenu={(d) => <Contenu key={d.id} devis={d} />} />
 }

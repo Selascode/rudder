@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { type EchecApi, messageErreur } from '../../api/erreurs'
 import { libelleType, uniteCourte } from '../../m3/catalogue'
-import { usePrestations } from '../../m3/requetes'
+import { usePagesPrestations } from '../../m3/requetes'
 import { formaterEuros } from '../../montants'
 import { Alerte } from '../../ui/Alerte'
 import { Badge } from '../../ui/Badge'
@@ -33,7 +33,8 @@ export function ChoixPrestations() {
   const navigate = useNavigate()
   const [recherche, setRecherche] = useState('')
   const q = useDiffere(recherche.trim())
-  const prestations = usePrestations({ q })
+  const prestations = usePagesPrestations({ q, actif: true })
+  const affichees = prestations.data?.pages.flat()
   const [choisies, setChoisies] = useState<string[]>([])
   const [erreur, setErreur] = useState<string | null>(null)
   const creer = useCreerDevis()
@@ -64,17 +65,17 @@ export function ChoixPrestations() {
           <h1 className="text-carte leading-tight font-extrabold">Ajoutez vos prestations</h1>
           <ChampRecherche libelle="Rechercher une prestation" placeholder="Rechercher une prestation…" value={recherche} onChange={(e) => setRecherche(e.target.value)} />
           {prestations.isPending && <Chargement libelle="Chargement du catalogue…" />}
-          {prestations.isError && <EchecChargement message={prestations.error.message} onReessayer={() => void prestations.refetch()} />}
-          {prestations.data?.length === 0 && (
+          {prestations.isError && !prestations.isFetchNextPageError && <EchecChargement message={prestations.error.message} onReessayer={() => void prestations.refetch()} />}
+          {affichees?.length === 0 && (
             <p className="text-corps text-secondary">
               {q ? `Aucune prestation ne contient « ${q} ».` : 'Votre catalogue est vide : ajoutez une ligne libre, ou '}
               {!q && <Link to="/catalogue" className="font-bold text-accent">créez vos prestations</Link>}
               {!q && '.'}
             </p>
           )}
-          {prestations.data && prestations.data.length > 0 && (
+          {affichees && affichees.length > 0 && (
             <div role="group" aria-label="Prestations du catalogue" aria-busy={prestations.isFetching} className="flex flex-col gap-2">
-              {prestations.data.map((p) => (
+              {affichees.map((p) => (
                 <Choix
                   key={p.id}
                   role="checkbox"
@@ -86,6 +87,11 @@ export function ChoixPrestations() {
                 />
               ))}
             </div>
+          )}
+          {prestations.hasNextPage && (
+            <Bouton variante="secondaire" pleineLargeur enCours={prestations.isFetchingNextPage} onClick={() => void prestations.fetchNextPage()}>
+              Afficher plus
+            </Bouton>
           )}
           <button
             type="button"

@@ -61,6 +61,11 @@ interface Options {
 function simulerApi(liste: Prestation[] = [prestation(), forfait], toutes: Prestation[] = [...liste, ancienne]) {
   GET.mockImplementation(((chemin: string, options?: Options) => {
     if (chemin === '/me') return Promise.resolve(reponseApi(200, { utilisateur: { prenom: 'Camille' }, entreprise: { profil_complet: true, decennale_expiree: false } }))
+    if (chemin === '/catalogue/compteurs') {
+      const par_metier: Record<string, number> = {}
+      for (const p of liste) if (p.metier) par_metier[p.metier] = (par_metier[p.metier] ?? 0) + 1
+      return Promise.resolve(reponseApi(200, { total_actives: liste.length, par_metier }))
+    }
     if (chemin === '/catalogue/metiers') return Promise.resolve(reponseApi(200, METIERS_API))
     if (chemin === '/prestations') {
       const query = options?.params?.query

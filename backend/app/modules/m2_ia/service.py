@@ -15,9 +15,9 @@ from fastapi import HTTPException, status
 from sqlalchemy import RowMapping
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import get_settings
+from app.core.config import MissingSettingError, get_settings
 from app.core.database import TenantContext
-from app.core.storage import StorageError, deposer_objet
+from app.core.storage import StorageError, deposer_objet, lire_objet
 from app.modules.m1_auth import contrat as m1
 from app.modules.m2_ia import audio
 from app.modules.m2_ia import repository as repo
@@ -170,6 +170,27 @@ async def lire(s: AsyncSession, demande_id: UUID) -> DemandeDetail:
             "signalements": [SignalementOut.model_validate(dict(r)) for r in signalements],
         }
     )
+
+
+async def lire_audio(
+    s: AsyncSession, ctx: TenantContext, demande_id: UUID
+) -> tuple[bytes, str]:
+    """Lit les octets audio d'une dictée vocale sur S3 tant qu'elle n'est pas purgée (US-13)."""
+    ligne = await repo.lire(s, demande_id)
+    if ligne is None or not ligne["fichier_audio_url"]:
+        raise _http(status.HTTP_404_NOT_FOUND, "Audio indisponible ou déjà effacé (7 jours).")
+    cle = str(ligne["fichier_audio_url"])
+    if not cle.startswith(prefixe_audios(ctx.entreprise_id)):
+        raise _http(status.HTTP_404_NOT_FOUND, _INTROUVABLE)
+    fmt = audio.format_de_la_cle(cle)
+    type_mime = fmt.type_mime if fmt is not None else "application/octet-stream"
+    try:
+        octets = await lire_objet(cle)
+    except (StorageError, MissingSettingError):
+        raise _http(
+            status.HTTP_503_SERVICE_UNAVAILABLE, "Stockage indisponible : réessayez plus tard."
+        ) from None
+    return octets, type_mime
 
 
 async def marquer_notification_vue(s: AsyncSession, demande_id: UUID) -> DemandeOut:

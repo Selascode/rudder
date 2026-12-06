@@ -466,7 +466,7 @@ export interface components {
             /** Adresse Siege */
             adresse_siege?: string | null;
             /** Capital Social */
-            capital_social?: number | string | null;
+            capital_social?: string | null;
             /** Code Ape */
             code_ape?: string | null;
             /** Conditions Paiement Defaut */
@@ -506,7 +506,7 @@ export interface components {
             /** Soumis Decennale */
             soumis_decennale?: boolean | null;
             /** Taux Tva Defaut */
-            taux_tva_defaut?: number | string | null;
+            taux_tva_defaut?: string | null;
             /** Telephone Contact */
             telephone_contact?: string | null;
         };

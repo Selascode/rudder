@@ -717,6 +717,28 @@
         "title": "CompteurClients",
         "type": "object"
       },
+      "CompteursCatalogue": {
+        "description": "Comptages exacts du catalogue actif sans plafond à 200 (E16).",
+        "properties": {
+          "par_metier": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Par Metier",
+            "type": "object"
+          },
+          "total_actives": {
+            "title": "Total Actives",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total_actives",
+          "par_metier"
+        ],
+        "title": "CompteursCatalogue",
+        "type": "object"
+      },
       "CompteursDevis": {
         "description": "Chiffres de l'accueil (E07), comptés sans plafond (la liste s'arrête à 200).\n\nSeuls les devis en préparation comptent : dernière version, non archivée, BROUILLON ou\nA_VALIDER. `prix_a_renseigner` compte des lignes (RG_02), `devis_prix_a_renseigner` des\ndevis ; `dernier_sans_prix` est le plus récent d'entre eux.",
         "properties": {
@@ -1403,6 +1425,17 @@
           "mode_creation": {
             "title": "Mode Creation",
             "type": "string"
+          },
+          "motif_refus": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motif Refus"
           },
           "notes": {
             "items": {
@@ -2301,10 +2334,10 @@
           "capital_social": {
             "anyOf": [
               {
-                "minimum": 0.0,
-                "type": "number"
-              },
-              {
+                "examples": [
+                  "10000.00"
+                ],
+                "pattern": "^[0-9]{1,12}(\\.[0-9]{1,2})?$",
                 "type": "string"
               },
               {
@@ -2553,11 +2586,10 @@
           "taux_tva_defaut": {
             "anyOf": [
               {
-                "maximum": 100.0,
-                "minimum": 0.0,
-                "type": "number"
-              },
-              {
+                "examples": [
+                  "20.00"
+                ],
+                "pattern": "^[0-9]{1,3}(\\.[0-9]{1,2})?$",
                 "type": "string"
               },
               {
@@ -2800,20 +2832,11 @@
           "prix_unitaire_ht": {
             "anyOf": [
               {
-                "anyOf": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "string"
-                  }
-                ],
-                "decimal_places": 2,
                 "examples": [
                   "45.50"
                 ],
-                "ge": 0,
-                "max_digits": 10
+                "pattern": "^[0-9]{1,8}(\\.[0-9]{1,2})?$",
+                "type": "string"
               },
               {
                 "type": "null"
@@ -3032,20 +3055,11 @@
           "prix_unitaire_ht": {
             "anyOf": [
               {
-                "anyOf": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "string"
-                  }
-                ],
-                "decimal_places": 2,
                 "examples": [
                   "45.50"
                 ],
-                "ge": 0,
-                "max_digits": 10
+                "pattern": "^[0-9]{1,8}(\\.[0-9]{1,2})?$",
+                "type": "string"
               },
               {
                 "type": "null"
@@ -3217,6 +3231,27 @@
           "message"
         ],
         "title": "MessageResponse",
+        "type": "object"
+      },
+      "MotifRefusIn": {
+        "additionalProperties": false,
+        "description": "Motif indiqué par le client lors d'un refus (US-32, E15 bis).",
+        "properties": {
+          "motif_refus": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motif Refus"
+          }
+        },
+        "title": "MotifRefusIn",
         "type": "object"
       },
       "NoteCreate": {
@@ -3423,20 +3458,11 @@
           "prix_unitaire_ht": {
             "anyOf": [
               {
-                "anyOf": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "string"
-                  }
-                ],
-                "decimal_places": 2,
                 "examples": [
                   "45.50"
                 ],
-                "ge": 0,
-                "max_digits": 10
+                "pattern": "^[0-9]{1,8}(\\.[0-9]{1,2})?$",
+                "type": "string"
               },
               {
                 "type": "null"
@@ -3633,20 +3659,11 @@
           "prix_unitaire_ht": {
             "anyOf": [
               {
-                "anyOf": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "string"
-                  }
-                ],
-                "decimal_places": 2,
                 "examples": [
                   "45.50"
                 ],
-                "ge": 0,
-                "max_digits": 10
+                "pattern": "^[0-9]{1,8}(\\.[0-9]{1,2})?$",
+                "type": "string"
               },
               {
                 "type": "null"
@@ -3768,21 +3785,12 @@
             "type": "string"
           },
           "valeur": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "string"
-              }
-            ],
-            "decimal_places": 2,
             "examples": [
               "45.50"
             ],
-            "ge": 0,
-            "max_digits": 10,
-            "title": "Valeur"
+            "pattern": "^[0-9]{1,8}(\\.[0-9]{1,2})?$",
+            "title": "Valeur",
+            "type": "string"
           }
         },
         "required": [
@@ -4562,6 +4570,33 @@
         "summary": "Verify Email",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/catalogue/compteurs": {
+      "get": {
+        "description": "Comptages exacts des prestations actives et par métier, sans plafond à 200 (E16).",
+        "operationId": "compter_catalogue_catalogue_compteurs_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompteursCatalogue"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Compter Catalogue",
+        "tags": [
+          "catalogue"
         ]
       }
     },
@@ -5561,6 +5596,80 @@
           }
         ],
         "summary": "Lire Demande",
+        "tags": [
+          "demandes"
+        ]
+      }
+    },
+    "/demandes/{demande_id}/audio": {
+      "get": {
+        "description": "Écoute de l'audio d'une dictée vocale (US-13, tant qu'il n'est pas purgé sous 7 j).",
+        "operationId": "lire_audio_demande_demandes__demande_id__audio_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "demande_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Demande Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "audio/mp4": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "audio/mpeg": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "audio/ogg": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "audio/wav": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "audio/webm": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lire Audio Demande",
         "tags": [
           "demandes"
         ]
@@ -6672,6 +6781,65 @@
         ]
       }
     },
+    "/devis/{devis_id}/motif-refus": {
+      "patch": {
+        "description": "Enregistre ou modifie le motif de refus indiqué par le client (US-32, E15 bis).",
+        "operationId": "modifier_motif_refus_devis__devis_id__motif_refus_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devis_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devis Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MotifRefusIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevisDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Modifier Motif Refus",
+        "tags": [
+          "devis"
+        ]
+      }
+    },
     "/devis/{devis_id}/nouvelle-version": {
       "post": {
         "operationId": "nouvelle_version_devis__devis_id__nouvelle_version_post",
@@ -6780,6 +6948,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/MotifRefusIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Data"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {

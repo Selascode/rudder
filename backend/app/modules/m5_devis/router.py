@@ -22,6 +22,7 @@ from app.modules.m5_devis.schemas import (
     DupliquerIn,
     LigneCreate,
     LigneUpdate,
+    MotifRefusIn,
     Statut,
 )
 from app.modules.m6_documents import contrat as m6
@@ -154,8 +155,20 @@ async def accepter_devis(devis_id: UUID, s: TenantDb) -> DevisDetail:
 
 
 @router.post("/{devis_id}/refuser", response_model=DevisDetail)
-async def refuser_devis(devis_id: UUID, s: TenantDb) -> DevisDetail:
-    return await service.refuser(s, devis_id)
+async def refuser_devis(
+    devis_id: UUID, s: TenantDb, data: MotifRefusIn | None = None
+) -> DevisDetail:
+    return await service.refuser(
+        s, devis_id, motif_refus=data.motif_refus if data is not None else None
+    )
+
+
+@router.patch("/{devis_id}/motif-refus", response_model=DevisDetail)
+async def modifier_motif_refus(
+    devis_id: UUID, data: MotifRefusIn, s: TenantDb
+) -> DevisDetail:
+    """Enregistre ou modifie le motif de refus indiqué par le client (US-32, E15 bis)."""
+    return await service.definir_motif_refus(s, devis_id, data.motif_refus)
 
 
 @router.post("/{devis_id}/archiver", response_model=DevisDetail)

@@ -131,3 +131,10 @@ class ResultatCatalogueMetier(BaseModel):
     libelle: str
     nb_ajoutees: int
     nb_deja_presentes: int
+
+
+class CompteursCatalogue(BaseModel):
+    """Comptages exacts du catalogue actif sans plafond à 200 (E16)."""
+
+    total_actives: int
+    par_metier: dict[str, int]
