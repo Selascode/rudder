@@ -29,10 +29,6 @@ export const BIENTOT = {
   'e05.scan-rib': { libelle: 'Scanner un RIB', ecran: 'E05', activation: 'V2 (lecture du RIB par l’IA)' },
   // M3 — catalogue
   'e16.import-pdf': { libelle: 'Importer un PDF de tarifs', ecran: 'E16', activation: 'US-28 (V2)' },
-  'e16.catalogue-type': { libelle: 'Catalogue type par métier', ecran: 'E16', activation: 'US-26' },
-  'e16.metiers': { libelle: 'Regroupement par métier', ecran: 'E16', activation: 'US-26' },
-  'e17.filtres-metier': { libelle: 'Filtrer par métier', ecran: 'E17', activation: 'US-26' },
-  'e17.alias': { libelle: 'Alias et synonymes vocaux', ecran: 'E17', activation: 'US-27' },
   // M4 — clients
   'e18.devis-en-cours': { libelle: 'Devis en cours', ecran: 'E18', activation: 'US-33 (M5)' },
   'e19.itineraire': { libelle: 'Itinéraire', ecran: 'E19', activation: 'Non planifié (service de cartographie externe)' },
@@ -55,7 +51,6 @@ export const BIENTOT = {
   'b01.contacter': { libelle: 'Contacter le pilote', ecran: 'B01', activation: 'Non planifié (aucune US)' },
   'b02.sirene': { libelle: 'Remplissage et vérification depuis le SIRET', ecran: 'B02', activation: 'Hors V1 (API Sirene de l’Insee, service externe)' },
   'b02.brouillon': { libelle: 'Enregistrer le brouillon', ecran: 'B02', activation: 'Non planifié (aucune US)' },
-  'b02.catalogue-type': { libelle: 'Catalogue type par métier', ecran: 'B02', activation: 'US-26' },
   'b03.recherche': { libelle: 'Recherche dans le journal', ecran: 'B03', activation: 'Non planifié (aucune US)' },
 } as const satisfies Record<string, EntreeBientot>
 

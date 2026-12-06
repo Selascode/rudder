@@ -54,7 +54,7 @@ const valide = devisDe({ statut: 'VALIDE', numero: 'D-2026-001', numero_dossier:
 
 const prestation = (surcharges: Partial<Prestation>): Prestation => ({
   id: 'p1', designation: 'Pose de faïence murale', type_ligne: 'MAIN_OEUVRE', unite: 'M2', prix_unitaire_ht: '45.00', actif: true,
-  prix_a_confirmer: false, created_at: '2026-11-01T00:00:00Z', ...surcharges,
+  prix_a_confirmer: false, metier: null, alias: [], created_at: '2026-11-01T00:00:00Z', ...surcharges,
 })
 
 const client = (surcharges: Partial<Client>): Client => ({

@@ -9,6 +9,9 @@ export type PiloteCreation = components['schemas']['PiloteCreate']
 export type ProfilEntreprise = components['schemas']['EntrepriseUpdate']
 export type MetriquesPilote = components['schemas']['MetriquesPilote']
 export type ImportCatalogue = components['schemas']['ImportCatalogueOut']
+export type CatalogueMetierBo = components['schemas']['CatalogueMetierBoOut']
+export type ResultatCatalogueMetierBo = components['schemas']['ResultatCatalogueMetierBoOut']
+export type MetierCatalogueBo = CatalogueMetierBo['code']
 export type EntreeJournal = components['schemas']['EntreeJournal']
 export type SignalementIA = components['schemas']['SignalementIAOut']
 export type FiltreStatut = 'ACTIF' | 'SUSPENDU' | 'CLOTURE'
@@ -171,6 +174,33 @@ export function useImporterCatalogue() {
       const { data, error, response } = await apiBo.POST('/admin/pilotes/{entreprise_id}/catalogue', {
         params: { path: { entreprise_id: id } },
         ...multipart(fichier),
+      })
+      if (!data) throw echec(response.status, error)
+      return data
+    },
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['bo'] }),
+  })
+}
+
+export function useMetiersCatalogueBo() {
+  return useQuery({
+    queryKey: ['bo', 'catalogue', 'metiers'],
+    staleTime: Number.POSITIVE_INFINITY,
+    queryFn: async () => {
+      const { data, error } = await apiBo.GET('/admin/catalogue/metiers')
+      if (!data) throw new Error(messageErreur(error))
+      return data
+    },
+  })
+}
+
+export function useChargerCatalogueMetierPilote() {
+  const queryClient = useQueryClient()
+  return useMutation<ResultatCatalogueMetierBo, EchecApi, { id: string; metier: MetierCatalogueBo }>({
+    mutationFn: async ({ id, metier }) => {
+      const { data, error, response } = await apiBo.POST('/admin/pilotes/{entreprise_id}/catalogue-metier', {
+        params: { path: { entreprise_id: id } },
+        body: { metier },
       })
       if (!data) throw echec(response.status, error)
       return data

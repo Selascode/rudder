@@ -1,4 +1,4 @@
-"""Règles métier du catalogue (US-23, US-24, US-25, RG_02)."""
+"""Règles métier du catalogue (US-23, US-24, US-25, US-26, US-27, RG_02)."""
 
 from typing import Any
 from uuid import UUID
@@ -10,16 +10,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.erreurs_sql import UNIQUE_VIOLATION, contrainte_violee, sqlstate
 from app.modules.m3_catalogue import repository as repo
 from app.modules.m3_catalogue.import_csv import FichierInvalide, lire_fichier
+from app.modules.m3_catalogue.metiers import CATALOGUES_METIERS, ORDRE_METIERS, MetierCatalogue
 from app.modules.m3_catalogue.schemas import (
+    CatalogueMetierResume,
     ErreurImport,
     PrestationCreate,
     PrestationOut,
     PrestationUpdate,
+    ResultatCatalogueMetier,
     ResultatImport,
 )
 
 _INTROUVABLE = "Prestation introuvable"
 _DOUBLON = "Une prestation active porte déjà cette désignation"
+_DOUBLON_ALIAS = "Un de ces alias vocaux est déjà utilisé par une autre prestation"
 
 
 def _http(code: int, detail: str) -> HTTPException:
@@ -38,12 +42,17 @@ def _doublon(exc: IntegrityError) -> bool:
     return sqlstate(exc) == UNIQUE_VIOLATION and contrainte_violee(exc, "uq_cat_designation_actif")
 
 
+def _doublon_alias(exc: IntegrityError) -> bool:
+    return sqlstate(exc) == UNIQUE_VIOLATION and contrainte_violee(exc, "uq_alias_terme")
+
+
 async def lister(
     s: AsyncSession,
     *,
     q: str | None,
     inclure_inactives: bool,
     actif: bool | None = None,
+    metier: str | None = None,
     decalage: int = 0,
 ) -> list[PrestationOut]:
     lignes = await repo.lister(
@@ -51,6 +60,7 @@ async def lister(
         q=q.strip() if q else None,
         inclure_inactives=inclure_inactives,
         actif=actif,
+        metier=metier,
         decalage=decalage,
     )
     return [PrestationOut.model_validate(r) for r in lignes]
@@ -65,28 +75,83 @@ async def lire(s: AsyncSession, prestation_id: UUID) -> PrestationOut:
 
 async def creer(s: AsyncSession, data: PrestationCreate) -> PrestationOut:
     champs = _avec_prix_a_confirmer(data.model_dump())
+    alias: list[str] = champs.pop("alias", [])
     try:
-        ligne = await repo.creer(s, champs)
+        prestation_id = await repo.creer(s, champs)
+        if alias:
+            await repo.remplacer_alias(s, prestation_id, alias)
     except IntegrityError as exc:
         if _doublon(exc):
             raise _http(status.HTTP_409_CONFLICT, _DOUBLON) from None
+        if _doublon_alias(exc):
+            raise _http(status.HTTP_409_CONFLICT, _DOUBLON_ALIAS) from None
         raise
-    return PrestationOut.model_validate(ligne)
+    return await lire(s, prestation_id)
 
 
 async def modifier(s: AsyncSession, prestation_id: UUID, data: PrestationUpdate) -> PrestationOut:
     champs = _avec_prix_a_confirmer(data.model_dump(exclude_unset=True))
-    if not champs:
+    alias: list[str] | None = champs.pop("alias", None)
+    if not champs and alias is None:
         return await lire(s, prestation_id)
     try:
-        ligne = await repo.modifier(s, prestation_id, champs)
+        if champs:
+            modifiee = await repo.modifier(s, prestation_id, champs)
+            if modifiee is None:
+                raise _http(status.HTTP_404_NOT_FOUND, _INTROUVABLE)
+        elif await repo.lire(s, prestation_id) is None:
+            raise _http(status.HTTP_404_NOT_FOUND, _INTROUVABLE)
+        if alias is not None:
+            await repo.remplacer_alias(s, prestation_id, alias)
     except IntegrityError as exc:
         if _doublon(exc):  # renommage ou réactivation en conflit avec une prestation active
             raise _http(status.HTTP_409_CONFLICT, _DOUBLON) from None
+        if _doublon_alias(exc):
+            raise _http(status.HTTP_409_CONFLICT, _DOUBLON_ALIAS) from None
         raise
-    if ligne is None:
-        raise _http(status.HTTP_404_NOT_FOUND, _INTROUVABLE)
-    return PrestationOut.model_validate(ligne)
+    return await lire(s, prestation_id)
+
+
+def lister_metiers() -> list[CatalogueMetierResume]:
+    """Catalogues types BTP disponibles au chargement (US-26)."""
+    resumes: list[CatalogueMetierResume] = []
+    for code in ORDRE_METIERS:
+        cat = CATALOGUES_METIERS[code]
+        resumes.append(
+            CatalogueMetierResume(
+                code=cat.code,
+                libelle=cat.libelle,
+                description=cat.description,
+                nb_prestations=len(cat.prestations),
+                exemples=[p.designation for p in cat.prestations[:3]],
+            )
+        )
+    return resumes
+
+
+async def charger_catalogue_metier(
+    s: AsyncSession, code: MetierCatalogue
+) -> ResultatCatalogueMetier:
+    """Ajoute les prestations types d'un métier (US-26) sans prix (RG_02), idempotent."""
+    cat = CATALOGUES_METIERS[code]
+    ajoutees = 0
+    for modele in cat.prestations:
+        creee = await repo.inserer_prestation_metier(
+            s,
+            designation=modele.designation,
+            type_ligne=modele.type_ligne,
+            unite=modele.unite,
+            metier=cat.code,
+            alias=modele.alias,
+        )
+        if creee:
+            ajoutees += 1
+    return ResultatCatalogueMetier(
+        metier=cat.code,
+        libelle=cat.libelle,
+        nb_ajoutees=ajoutees,
+        nb_deja_presentes=len(cat.prestations) - ajoutees,
+    )
 
 
 async def importer_csv(s: AsyncSession, contenu: bytes) -> ResultatImport:
@@ -99,6 +164,8 @@ async def importer_csv(s: AsyncSession, contenu: bytes) -> ResultatImport:
     creees = 0
     for ligne in lecture.lignes:
         champs = _avec_prix_a_confirmer(ligne.prestation.model_dump())
+        champs.pop("alias", None)
+        champs.pop("metier", None)
         if await repo.importer(s, champs):
             creees += 1
     return ResultatImport(

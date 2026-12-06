@@ -43,12 +43,20 @@ describe('B02 — Nouveau pilote', () => {
     expect(POST).not.toHaveBeenCalled()
   })
 
-  it('crée le compte à l’étape 2, dépose le logo, puis importe le catalogue', async () => {
+  it('crée le compte à l’étape 2, dépose le logo, puis importe le catalogue et charge un métier type', async () => {
+    vi.mocked(apiBo.GET).mockImplementation(((chemin: string) =>
+      Promise.resolve(
+        chemin === '/admin/catalogue/metiers'
+          ? reponseApi(200, [{ code: 'PLATRERIE', libelle: 'Plâtrerie / Isolation', description: 'BA13', nb_prestations: 9, exemples: [] }])
+          : reponseApi(200, []),
+      )) as never)
     POST.mockImplementation(((chemin: string) =>
       Promise.resolve(
         chemin === '/admin/pilotes'
           ? reponseApi(201, cree)
-          : reponseApi(200, { nb_importees: 86, nb_mises_a_jour: 0, erreurs: [{ numero_ligne: 4, motif_rejet: 'Unité inconnue' }] }),
+          : chemin === '/admin/pilotes/{entreprise_id}/catalogue-metier'
+            ? reponseApi(200, { metier: 'PLATRERIE', libelle: 'Plâtrerie / Isolation', nb_ajoutees: 9, nb_deja_presentes: 0 })
+            : reponseApi(200, { nb_importees: 86, nb_mises_a_jour: 0, erreurs: [{ numero_ligne: 4, motif_rejet: 'Unité inconnue' }] }),
       )) as never)
     PUT.mockResolvedValue(reponseApi(200, cree.pilote) as never)
     const { routeur } = rendreBackoffice('/pilotes/nouveau')
@@ -67,11 +75,20 @@ describe('B02 — Nouveau pilote', () => {
       body: { email: 'marc@exemple.fr', prenom: 'Marc', nom: null, entreprise: { nom_commercial: 'Bâti-Rhône', siret: '81234567800013', forme_juridique: 'SARL', code_ape: '4333Z' } },
     })
     await vi.waitFor(() => expect(PUT).toHaveBeenCalledWith('/admin/pilotes/{entreprise_id}/logo', expect.objectContaining({ params: { path: { entreprise_id: 'ent-9' } } })))
-    expect(screen.getByRole('group', { name: 'Catalogue type par métier : Bientôt disponible' })).toBeInTheDocument()
 
     await userEvent.upload(screen.getByLabelText('Choisir le fichier'), new File(['a;b'], 'tarifs.csv', { type: 'text/csv' }))
     expect(await screen.findByText(/86 prestations importées · 1 ligne refusée/)).toBeInTheDocument()
     expect(screen.getByText('Ligne 4 : Unité inconnue')).toBeInTheDocument()
+
+    // US-26 : chargement d'un catalogue type par métier sur le pilote (B02).
+    await userEvent.selectOptions(await screen.findByLabelText('Métier du pilote'), 'PLATRERIE')
+    await userEvent.click(screen.getByRole('button', { name: 'Charger ce métier' }))
+    expect(POST).toHaveBeenCalledWith('/admin/pilotes/{entreprise_id}/catalogue-metier', {
+      params: { path: { entreprise_id: 'ent-9' } },
+      body: { metier: 'PLATRERIE' },
+    })
+    expect(await screen.findByText(/9 prestations ajoutées \(Plâtrerie \/ Isolation\)/)).toBeInTheDocument()
+
     await userEvent.click(screen.getByRole('button', { name: 'Terminer' }))
     expect(routeur.state.location.pathname + routeur.state.location.search).toBe('/pilotes?pilote=ent-9')
   })
