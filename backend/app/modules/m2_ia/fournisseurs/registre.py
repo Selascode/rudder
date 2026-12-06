@@ -158,10 +158,9 @@ def _choix(reglages: Settings, capacite: Capacite, erreurs: list[str]) -> Choix 
     if adaptateur.serveur and localisation is not Localisation.LOCAL and cle is None:
         erreurs.append(f"{prefixe}API_KEY requise pour un fournisseur « {localisation} ».")
     if capacite == "LLM" and fournisseur == "compatible_openai":
-        if reglages.AI_LLM_SORTIE not in SORTIES:
-            erreurs.append(
-                f"AI_LLM_SORTIE « {reglages.AI_LLM_SORTIE} » invalide ({', '.join(SORTIES)})."
-            )
+        sortie = reglages.AI_LLM_SORTIE.strip()
+        if sortie not in SORTIES:
+            erreurs.append(f"AI_LLM_SORTIE « {sortie} » invalide ({', '.join(SORTIES)}).")
     if len(erreurs) > nb_erreurs:
         return None
     return Choix(capacite, fournisseur, localisation, modele, base_url, cle)
@@ -247,10 +246,11 @@ def _modele(choix: Choix) -> str:
 
 
 def _sortie(valeur: str) -> Sortie:
+    propre = valeur.strip()
     for sortie in SORTIES:  # rétrécit `str` en `Sortie` sans cast
-        if valeur == sortie:
+        if propre == sortie:
             return sortie
-    raise ConfigurationIAInvalide(f"AI_LLM_SORTIE « {valeur} » invalide.")
+    raise ConfigurationIAInvalide(f"AI_LLM_SORTIE « {propre} » invalide.")
 
 
 def _transcripteur(

@@ -618,6 +618,10 @@ def test_capacites_reglees_separement() -> None:
     # AI_PROVIDER=simulateur reste le repli de la capacité non réglée.
     f = fournisseurs(reglages(AI_PROVIDER="simulateur", **_llm_ue()))
     assert isinstance(f.transcripteur, SimulateurTranscription)
+    # Espaces en fin de ligne conservés par Docker Compose sur .env : tolérés sur les réglages.
+    f = fournisseurs(reglages(**_llm_ue(AI_LLM_MODEL=" modele  ", AI_LLM_SORTIE=" json_schema  ")))
+    assert isinstance(f.extracteur, ExtractionCompatibleOpenAI)
+    assert f.extracteur.requete("test", ())["model"] == "modele"
 
 
 def test_hors_ue_accepte_en_developpement_seulement() -> None:
