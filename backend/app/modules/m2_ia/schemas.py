@@ -134,6 +134,41 @@ class LigneExtraite(BaseModel):
     faible_confiance: bool = False
 
 
+OUBLIS_MAX = 5
+
+
+class OubliSuggere(BaseModel):
+    """Suggestion d'un poste connexe souvent oublié (US-21, RG_02 : jamais de prix)."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    designation: Designation
+    motif: Annotated[TexteNonVide, StringConstraints(max_length=200)]
+    reference_catalogue: Annotated[str, StringConstraints(max_length=255)] | None = None
+    unite: Unite | None = None
+    type_ligne: TypeLigne | None = None
+
+
+def _oublis_ou_rien(valeur: object) -> list[OubliSuggere]:
+    """Suggestions d'oublis (US-21) : un élément mal formé est ignoré sans bloquer la dictée."""
+    if not isinstance(valeur, list):
+        return []
+    valides: list[OubliSuggere] = []
+    vus: set[str] = set()
+    for brut in valeur:
+        if len(valides) >= OUBLIS_MAX:
+            break
+        try:
+            item = OubliSuggere.model_validate(brut)
+        except Exception:
+            continue
+        cle = item.designation.casefold()
+        if cle not in vus:
+            vus.add(cle)
+            valides.append(item)
+    return valides
+
+
 def _cite_ou_rien(longueur_max: int) -> BeforeValidator:
     """Élément cité par l'artisan (client, adresse) : vide, trop long ou d'un autre type =>
     ignoré (None). Un détail mal compris ne fait jamais échouer toute la dictée."""
@@ -215,6 +250,8 @@ class Extraction(BaseModel):
     # Ce qui a été demandé, recopié avant les lignes : contrôle des oublis (DEC-052).
     travaux: Annotated[list[str], BeforeValidator(_travaux_ou_rien)] = []
     lignes: Annotated[list[LigneExtraite], Field(max_length=LIGNES_MAX)]
+    # Suggestions de postes connexes souvent oubliés (US-21, RG_02 : sans aucun prix).
+    oublis_possibles: Annotated[list[OubliSuggere], BeforeValidator(_oublis_ou_rien)] = []
 
     @model_validator(mode="after")
     def _aucun_travail_oublie(self) -> Self:

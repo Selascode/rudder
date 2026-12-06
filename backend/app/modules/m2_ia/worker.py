@@ -161,6 +161,11 @@ async def _extraire(
             for lg in extraction.lignes
             for terme in (lg.reference_catalogue, lg.designation)
             if terme
+        ] + [
+            terme
+            for ob in extraction.oublis_possibles
+            for terme in (ob.reference_catalogue, ob.designation)
+            if terme
         ]
         rapprochees = await m3.rapprocher(s, references)
         client_id = await m4.client_au_nom(s, extraction.client) if extraction.client else None
@@ -171,6 +176,19 @@ async def _extraire(
             type_client=extraction.type_client,
             adresse=extraction.adresse_chantier,
         )
+        oublis_brouillon = [
+            m5.OubliBrouillon(
+                designation=ob.designation,
+                motif=ob.motif,
+                prestation_id=(
+                    (rapprochees.get(ob.reference_catalogue) if ob.reference_catalogue else None)
+                    or rapprochees.get(ob.designation)
+                ),
+                type_ligne=ob.type_ligne or "FORFAIT",
+                unite=ob.unite or "FORFAIT",
+            )
+            for ob in extraction.oublis_possibles
+        ]
         try:
             devis_id = await m5.creer_brouillon_ia(
                 s,
@@ -179,6 +197,7 @@ async def _extraire(
                 objet=extraction.objet or None,
                 lignes=[_ligne_brouillon(lg, rapprochees) for lg in extraction.lignes],
                 client_id=client_id,
+                oublis_possibles=oublis_brouillon,
             )
         except m5.BrouillonImpossible as exc:
             raise EchecTraitement(str(exc)) from None

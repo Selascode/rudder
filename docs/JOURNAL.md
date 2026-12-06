@@ -294,3 +294,8 @@
 - Fait : migration `0015` (`devis.motif_refus`) ; `GET /catalogue/compteurs` (E16 sans limite) + pagination infinie sur E18, E10 bis 1b et E30 ; `GET /demandes/{id}/audio` + `ExtraitDictee` (audio + transcription US-13) ; `PATCH /devis/{id}/motif-refus` + bloc E15 bis (US-32) ; `CapitalSocial` / `TauxTVATexte` / `PrixHT` en texte strict (`WithJsonSchema` OpenAPI, `RG_03`). Clés `e10bis.extrait-audio` et `e15bis.motif` retirées de `bientot.ts`.
 - Décision : DEC-058.
 - Tests : `test_v1_complements.py`, migration `0015` aller-retour, OpenAPI, `ruff`, `mypy` strict, Vitest et builds PWA + back-office verts.
+
+## 2026-12-06 — feat/us21-suggestions-oublis (US-21 promu V1 : suggestions d'oublis IA)
+- Fait : migration `0016` (`devis.oublis_possibles jsonb`) ; `OubliSuggere` dans `m2_ia` (strictement sans prix, `RG_02`), prompt + schéma LLM + simulateur déterministe, rapprochement catalogue dans le worker ; routes `POST /devis/{id}/oublis/{oubli_id}/ajouter` et `DELETE /devis/{id}/oublis/{oubli_id}` ; composant `OublisPossibles` sur E10 et E10 bis 6 (`e10.oublis` et `e10bis.oublis` retirés de `bientot.ts`).
+- Décision : DEC-059.
+- Tests : `test_us21_oublis.py`, `test_m2_fournisseurs.py`, migration `0016` aller-retour, OpenAPI, `ruff`, `mypy` strict, Vitest et builds PWA + back-office verts.

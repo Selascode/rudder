@@ -295,6 +295,17 @@ class NoteOut(BaseModel):
     created_at: datetime
 
 
+class OubliOut(BaseModel):
+    """Suggestion d'un poste souvent oublié par l'IA (US-21, RG_02 : sans prix inventé)."""
+
+    id: str
+    designation: str
+    motif: str
+    prestation_id: UUID | None = None
+    type_ligne: TypeLigne
+    unite: Unite
+
+
 class DevisDetail(DevisResume):
     # Dictée d'origine (m2, GET /demandes/{id}) : client et adresse cités (DEC-049). None :
     # devis manuel, ou version suivante d'un devis dicté.
@@ -320,5 +331,6 @@ class DevisDetail(DevisResume):
     # Raisons qui empêchent la validation (vide : validable). Toujours vide après validation.
     blocages_validation: list[str]
     notes: list[NoteOut]
+    oublis_possibles: list[OubliOut] = []
     motif_refus: str | None = None
     snapshot_legal: dict[str, Any] | None  # figé à la validation (mentions RG_07)

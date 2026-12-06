@@ -27,7 +27,7 @@ _COLONNES_DETAIL = """,
   d.chantier_id, ch.libelle AS chantier_libelle, d.date_emission, d.duree_validite_jours,
   d.date_validite, d.delai_intervention, d.conditions_paiement, d.penalites_retard,
   d.mention_dechets, d.remise_globale_type, d.remise_globale_valeur, d.total_tva,
-  d.motif_refus, d.snapshot_legal, d.demande_source_id
+  d.motif_refus, d.oublis_possibles, d.snapshot_legal, d.demande_source_id
 """
 _JOINTURES = """
   FROM devis d
@@ -261,6 +261,16 @@ async def definir_motif_refus(s: AsyncSession, devis_id: UUID, motif_refus: str 
     await s.execute(
         text("UPDATE devis SET motif_refus = :motif WHERE id = :id"),
         {"motif": motif_refus, "id": devis_id},
+    )
+
+
+async def definir_oublis(
+    s: AsyncSession, devis_id: UUID, oublis_json: str
+) -> None:
+    """Enregistre la liste JSONB des suggestions d'oublis sur un devis modifiable (US-21)."""
+    await s.execute(
+        text("UPDATE devis SET oublis_possibles = CAST(:oublis AS jsonb) WHERE id = :id"),
+        {"oublis": oublis_json, "id": devis_id},
     )
 
 

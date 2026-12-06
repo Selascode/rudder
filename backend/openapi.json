@@ -1481,6 +1481,14 @@
             ],
             "title": "Objet"
           },
+          "oublis_possibles": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/OubliOut"
+            },
+            "title": "Oublis Possibles",
+            "type": "array"
+          },
           "penalites_retard": {
             "anyOf": [
               {
@@ -3307,6 +3315,69 @@
           "created_at"
         ],
         "title": "NoteOut",
+        "type": "object"
+      },
+      "OubliOut": {
+        "description": "Suggestion d'un poste souvent oublié par l'IA (US-21, RG_02 : sans prix inventé).",
+        "properties": {
+          "designation": {
+            "title": "Designation",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "motif": {
+            "title": "Motif",
+            "type": "string"
+          },
+          "prestation_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prestation Id"
+          },
+          "type_ligne": {
+            "enum": [
+              "MAIN_OEUVRE",
+              "FOURNITURE",
+              "FORFAIT"
+            ],
+            "title": "Type Ligne",
+            "type": "string"
+          },
+          "unite": {
+            "enum": [
+              "HEURE",
+              "JOUR",
+              "UNITE",
+              "FORFAIT",
+              "LOT",
+              "M",
+              "ML",
+              "M2",
+              "M3",
+              "KG"
+            ],
+            "title": "Unite",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "designation",
+          "motif",
+          "type_ligne",
+          "unite"
+        ],
+        "title": "OubliOut",
         "type": "object"
       },
       "PieceDossierOut": {
@@ -6883,6 +6954,122 @@
           }
         ],
         "summary": "Nouvelle Version",
+        "tags": [
+          "devis"
+        ]
+      }
+    },
+    "/devis/{devis_id}/oublis/{oubli_id}": {
+      "delete": {
+        "description": "Ignore et retire une suggestion d'oubli IA du devis (US-21).",
+        "operationId": "ignorer_oubli_devis__devis_id__oublis__oubli_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devis_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devis Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "oubli_id",
+            "required": true,
+            "schema": {
+              "title": "Oubli Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevisDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Ignorer Oubli",
+        "tags": [
+          "devis"
+        ]
+      }
+    },
+    "/devis/{devis_id}/oublis/{oubli_id}/ajouter": {
+      "post": {
+        "description": "Ajoute une suggestion d'oubli IA comme ligne réelle du devis (US-21, RG_02).",
+        "operationId": "ajouter_oubli_devis__devis_id__oublis__oubli_id__ajouter_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devis_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devis Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "oubli_id",
+            "required": true,
+            "schema": {
+              "title": "Oubli Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevisDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Ajouter Oubli",
         "tags": [
           "devis"
         ]

@@ -58,6 +58,64 @@ def _reference(segment: str, catalogue: Sequence[EntreeCatalogue]) -> str | None
     return max(termes, key=len) if termes else None
 
 
+_OUBLIS_SIMULES: tuple[tuple[tuple[str, ...], str, str, str, str, tuple[str, ...]], ...] = (
+    (
+        ("carrelage", "faience", "carreaux"),
+        "Ragréage et préparation du support",
+        "Souvent nécessaire avant la pose de carrelage",
+        "M2",
+        "MAIN_OEUVRE",
+        ("ragreage", "preparation"),
+    ),
+    (
+        ("carrelage", "faience", "douche", "baignoire", "sanitaire"),
+        "Joints silicone périphériques",
+        "Finition d'étanchéité fréquemment oubliée",
+        "ML",
+        "FORFAIT",
+        ("silicone", "joint"),
+    ),
+    (
+        ("peinture", "enduit", "plafond"),
+        "Protection des sols et du mobilier",
+        "Bâchage et masquage avant peinture",
+        "FORFAIT",
+        "FORFAIT",
+        ("protection", "bachage"),
+    ),
+    (
+        ("demolition", "depose", "casse", "abattage"),
+        "Évacuation des gravats en déchetterie",
+        "Coût de mise en déchetterie après dépose",
+        "M3",
+        "FORFAIT",
+        ("gravats", "evacuation", "dechet"),
+    ),
+)
+
+
+def _suggerer_oublis(
+    texte: str, catalogue: Sequence[EntreeCatalogue]
+) -> list[dict[str, object]]:
+    """Suggestions déterministes en mode simulateur (US-21, RG_02 : sans prix)."""
+    norm = _normaliser(texte)
+    oublis: list[dict[str, object]] = []
+    for declencheurs, designation, motif, unite, type_ligne, deja in _OUBLIS_SIMULES:
+        if any(d in norm for d in declencheurs) and not any(x in norm for x in deja):
+            oublis.append(
+                {
+                    "designation": designation,
+                    "motif": motif,
+                    "reference_catalogue": _reference(designation, catalogue),
+                    "unite": unite,
+                    "type_ligne": type_ligne,
+                }
+            )
+            if len(oublis) >= 3:
+                break
+    return oublis
+
+
 class SimulateurExtraction:
     """Découpe le texte en segments « [quantité] [unité] [de] désignation ». Ne renvoie
     jamais de prix (RG_02) : comme un vrai modèle, il ne fait que citer le catalogue."""
@@ -83,4 +141,8 @@ class SimulateurExtraction:
                     "faible_confiance": quantite is None,
                 }
             )
-        return {"objet": None, "lignes": lignes}
+        return {
+            "objet": None,
+            "lignes": lignes,
+            "oublis_possibles": _suggerer_oublis(texte, catalogue),
+        }

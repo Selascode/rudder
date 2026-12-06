@@ -205,6 +205,36 @@ export function useModifierMotifRefus(id: string) {
   })
 }
 
+/** POST /devis/{id}/oublis/{oubli_id}/ajouter (US-21) : ajoute une suggestion au devis. */
+export function useAjouterOubli(id: string) {
+  const apres = useApresEcriture()
+  return useMutation<Devis, EchecApi, string>({
+    mutationFn: async (oubliId) => {
+      const { data, error, response } = await api.POST('/devis/{devis_id}/oublis/{oubli_id}/ajouter', {
+        params: { path: { devis_id: id, oubli_id: oubliId } },
+      })
+      if (!data) throw echec(response.status, error)
+      return data
+    },
+    onSuccess: apres,
+  })
+}
+
+/** DELETE /devis/{id}/oublis/{oubli_id} (US-21) : ignore une suggestion d'oubli. */
+export function useIgnorerOubli(id: string) {
+  const apres = useApresEcriture()
+  return useMutation<Devis, EchecApi, string>({
+    mutationFn: async (oubliId) => {
+      const { data, error, response } = await api.DELETE('/devis/{devis_id}/oublis/{oubli_id}', {
+        params: { path: { devis_id: id, oubli_id: oubliId } },
+      })
+      if (!data) throw echec(response.status, error)
+      return data
+    },
+    onSuccess: apres,
+  })
+}
+
 /** DELETE /devis/{id} : brouillon seulement (un devis validé s'archive, US-20). */
 export function useSupprimerDevis(id: string) {
   const queryClient = useQueryClient()
