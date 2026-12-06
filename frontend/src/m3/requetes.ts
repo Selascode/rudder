@@ -11,7 +11,19 @@ type MiseAJour = components['schemas']['PrestationUpdate']
 
 const CLE = ['prestations'] as const
 
-/** GET /prestations : première page (200 au plus), actives par défaut (E16). */
+/** GET /catalogue/compteurs (E16) : total des prestations actives et répartition par métier, sans plafond. */
+export function useCompteursCatalogue() {
+  return useQuery({
+    queryKey: [...CLE, 'compteurs'],
+    queryFn: async () => {
+      const { data, error } = await api.GET('/catalogue/compteurs')
+      if (!data) throw new Error(messageErreur(error, 'Impossible de charger le catalogue.'))
+      return data
+    },
+  })
+}
+
+/** GET /prestations : première page (200 au plus), actives par défaut. */
 export function usePrestations({ q = '', inclureInactives = false }: { q?: string; inclureInactives?: boolean } = {}) {
   return useQuery({
     queryKey: [...CLE, 'liste', { q, inclureInactives }],
@@ -61,6 +73,7 @@ function useApresEcriture() {
   return (prestation: Prestation) => {
     queryClient.setQueryData([...CLE, 'fiche', prestation.id], prestation)
     void queryClient.invalidateQueries({ queryKey: [...CLE, 'liste'] })
+    void queryClient.invalidateQueries({ queryKey: [...CLE, 'compteurs'] })
   }
 }
 

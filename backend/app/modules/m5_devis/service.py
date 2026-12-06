@@ -605,7 +605,9 @@ async def nouvelle_version(s: AsyncSession, devis_id: UUID) -> DevisDetail:
     return await lire(s, nouveau)
 
 
-async def _reponse_client(s: AsyncSession, devis_id: UUID, statut: Statut) -> DevisDetail:
+async def _reponse_client(
+    s: AsyncSession, devis_id: UUID, statut: Statut, *, motif_refus: str | None = None
+) -> DevisDetail:
     """US-18 : passage manuel d'un devis ENVOYE à ACCEPTE ou REFUSE."""
     devis = await _lire(s, devis_id, verrouiller=True)
     if devis["archive_le"] is not None:
@@ -616,7 +618,7 @@ async def _reponse_client(s: AsyncSession, devis_id: UUID, statut: Statut) -> De
             "Seul un devis envoyé peut être marqué accepté ou refusé.",
         )
     async with _regles_de_la_base():
-        await repo.changer_statut(s, devis_id, statut)
+        await repo.changer_statut(s, devis_id, statut, motif_refus=motif_refus)
     return await lire(s, devis_id)
 
 
@@ -624,8 +626,27 @@ async def accepter(s: AsyncSession, devis_id: UUID) -> DevisDetail:
     return await _reponse_client(s, devis_id, "ACCEPTE")
 
 
-async def refuser(s: AsyncSession, devis_id: UUID) -> DevisDetail:
-    return await _reponse_client(s, devis_id, "REFUSE")
+async def refuser(
+    s: AsyncSession, devis_id: UUID, *, motif_refus: str | None = None
+) -> DevisDetail:
+    return await _reponse_client(s, devis_id, "REFUSE", motif_refus=motif_refus)
+
+
+async def definir_motif_refus(
+    s: AsyncSession, devis_id: UUID, motif_refus: str | None
+) -> DevisDetail:
+    """Enregistre ou corrige le motif indiqué par le client sur un devis refusé non archivé."""
+    devis = await _lire(s, devis_id, verrouiller=True)
+    if devis["archive_le"] is not None:
+        raise _http(status.HTTP_409_CONFLICT, _ARCHIVE)
+    if devis["statut"] != "REFUSE":
+        raise _http(
+            status.HTTP_409_CONFLICT,
+            "Le motif de refus ne peut être renseigné que sur un devis refusé.",
+        )
+    async with _regles_de_la_base():
+        await repo.definir_motif_refus(s, devis_id, motif_refus)
+    return await lire(s, devis_id)
 
 
 async def archiver(s: AsyncSession, devis_id: UUID) -> DevisDetail:

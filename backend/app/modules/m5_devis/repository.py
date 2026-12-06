@@ -27,7 +27,7 @@ _COLONNES_DETAIL = """,
   d.chantier_id, ch.libelle AS chantier_libelle, d.date_emission, d.duree_validite_jours,
   d.date_validite, d.delai_intervention, d.conditions_paiement, d.penalites_retard,
   d.mention_dechets, d.remise_globale_type, d.remise_globale_valeur, d.total_tva,
-  d.snapshot_legal, d.demande_source_id
+  d.motif_refus, d.snapshot_legal, d.demande_source_id
 """
 _JOINTURES = """
   FROM devis d
@@ -242,10 +242,25 @@ async def modifier(s: AsyncSession, devis_id: UUID, champs: Mapping[str, Any]) -
     await s.execute(sql, {**champs, "_id": devis_id})
 
 
-async def changer_statut(s: AsyncSession, devis_id: UUID, statut: str) -> None:
+async def changer_statut(
+    s: AsyncSession, devis_id: UUID, statut: str, *, motif_refus: str | None = None
+) -> None:
     """Transition contrôlée par trg_devis_garde ; journalisée par trg_devis_audit."""
+    if motif_refus is not None:
+        await s.execute(
+            text("UPDATE devis SET statut = :st, motif_refus = :motif WHERE id = :id"),
+            {"st": statut, "motif": motif_refus, "id": devis_id},
+        )
+    else:
+        await s.execute(
+            text("UPDATE devis SET statut = :st WHERE id = :id"), {"st": statut, "id": devis_id}
+        )
+
+
+async def definir_motif_refus(s: AsyncSession, devis_id: UUID, motif_refus: str | None) -> None:
     await s.execute(
-        text("UPDATE devis SET statut = :st WHERE id = :id"), {"st": statut, "id": devis_id}
+        text("UPDATE devis SET motif_refus = :motif WHERE id = :id"),
+        {"motif": motif_refus, "id": devis_id},
     )
 
 

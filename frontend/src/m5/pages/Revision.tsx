@@ -121,7 +121,7 @@ function EtapeChantier({ devis, clientId, cites }: { devis: Devis; clientId: str
     <>
       <main className="flex flex-col gap-4 px-6 pt-5 pb-36">
         <div className={classe}>
-          <Chantiers clientId={clientId} choisi={chantierId} choisir={setChantierId} retour={urlRevision(devis.id, ETAPE_CHANTIER)} adresseCitee={cites?.adresse ?? null} objet={devis.objet} />
+          <Chantiers clientId={clientId} choisi={chantierId} choisir={setChantierId} retour={urlRevision(devis.id, ETAPE_CHANTIER)} adresseCitee={cites?.adresse ?? null} objet={devis.objet} cites={cites} />
         </div>
         {erreur && <Alerte ton="erreur">{erreur}</Alerte>}
       </main>

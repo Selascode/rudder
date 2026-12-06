@@ -485,7 +485,7 @@ describe('E10 bis 1 et 2 — client et adresse cités dans la dictée (DEC-049)'
     simulerApi({ devis: dicte, clients: [client({ id: 'c3', nom_ou_raison_sociale: 'Jean Garnier' })] })
     const { routeur } = rendreApplication('/devis/d1/client', connecte)
     expect(await screen.findByText('M. Garnier')).toBeInTheDocument()
-    expect(screen.getAllByRole('group', { name: 'Extrait audio de la dictée : Bientôt disponible' })).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Voir la transcription' })).toBeInTheDocument()
     expect(screen.getByRole('searchbox', { name: /Rechercher un client/ })).toHaveValue('Garnier')
     await waitFor(() => expect(GET).toHaveBeenCalledWith('/clients', expect.objectContaining({ params: { query: expect.objectContaining({ q: 'Garnier' }) } })))
     // Rien n'est rattaché ni créé tant que l'artisan n'a pas choisi (RG_01, US-15).
@@ -516,12 +516,13 @@ describe('E10 bis 1 et 2 — client et adresse cités dans la dictée (DEC-049)'
     expect(screen.getByDisplayValue('Salle de bain')).toBeInTheDocument()
   })
 
-  it('dictée sans client ni adresse cités : choix habituel, extrait audio en « Bientôt »', async () => {
-    simulerApi({ devis: dicte, demande: dictee({ client_cite: null, type_client_cite: null, adresse_citee: null }) })
+  it('dictée sans client ni adresse cités : choix habituel et accès à la transcription', async () => {
+    simulerApi({ devis: dicte, demande: dictee({ client_cite: null, type_client_cite: null, adresse_citee: null, texte: 'Pose de faïence murale' }) })
     rendreApplication('/devis/d1/client', connecte)
     expect(await screen.findByRole('link', { name: /Créer une fiche client/ })).toBeInTheDocument()
     expect(screen.queryByText('Cité dans la dictée')).not.toBeInTheDocument()
-    expect(screen.getByRole('group', { name: 'Extrait audio de la dictée : Bientôt disponible' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Voir la transcription' }))
+    expect(screen.getByText(/Pose de faïence/)).toBeInTheDocument()
   })
 })
 
@@ -647,12 +648,21 @@ describe('E15 et E15 bis — retour du client (US-18)', () => {
     expect(within(screen.getByRole('list', { name: 'Étapes du devis' })).getAllByRole('listitem')).toHaveLength(4)
   })
 
-  it('refusé : rectifier crée la version suivante ; clore archive après confirmation', async () => {
+  it('refusé : motif du client éditable, rectifier crée la version suivante, clore archive après confirmation', async () => {
     simulerApi({ devis: devisDe({ ...envoye, statut: 'REFUSE' }) })
+    PATCH.mockResolvedValue(reponseApi(200, devisDe({ ...envoye, statut: 'REFUSE', motif_refus: 'Trop cher' })) as never)
     POST.mockResolvedValue(reponseApi(201, devisDe({ id: 'd2', numero_version: 2 })) as never)
     const { routeur } = rendreApplication('/devis/d1/retour', connecte)
     expect(await screen.findByRole('heading', { name: 'Devis non accepté' })).toBeInTheDocument()
-    expect(screen.getByRole('group', { name: 'Motif indiqué par le client : Bientôt disponible' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Noter un motif' }))
+    await userEvent.type(screen.getByLabelText('Motif indiqué par le client'), 'Trop cher')
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer le motif' }))
+    await waitFor(() =>
+      expect(PATCH).toHaveBeenCalledWith('/devis/{devis_id}/motif-refus', {
+        params: { path: { devis_id: 'd1' } },
+        body: { motif_refus: 'Trop cher' },
+      }),
+    )
     await userEvent.click(screen.getByRole('button', { name: /Clore le dossier/ }))
     expect(POST).not.toHaveBeenCalled()
     await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Clore le dossier' }))

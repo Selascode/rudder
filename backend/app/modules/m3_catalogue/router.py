@@ -12,6 +12,7 @@ from app.modules.m3_catalogue.import_csv import TAILLE_MAX_OCTETS, modele_csv
 from app.modules.m3_catalogue.metiers import Metier, MetierCatalogue
 from app.modules.m3_catalogue.schemas import (
     CatalogueMetierResume,
+    CompteursCatalogue,
     PrestationCreate,
     PrestationOut,
     PrestationUpdate,
@@ -71,6 +72,12 @@ async def modifier_prestation(
     prestation_id: UUID, data: PrestationUpdate, s: TenantDb
 ) -> PrestationOut:
     return await service.modifier(s, prestation_id, data)
+
+
+@catalogue.get("/compteurs", response_model=CompteursCatalogue)
+async def compter_catalogue(s: TenantDb) -> CompteursCatalogue:
+    """Comptages exacts des prestations actives et par métier, sans plafond à 200 (E16)."""
+    return await service.compter_catalogue(s)
 
 
 @catalogue.get("/metiers", response_model=list[CatalogueMetierResume])

@@ -289,3 +289,8 @@
 - Fait : contrat m5 (`devis_en_cours_par_client`, `devis_du_client`) ; `GET /clients` paginé (`decalage`) + filtre `avec_devis_en_cours` + `nb_devis_en_cours` ; `GET /clients/{id}` enrichi (`devis`, `pieces`) ; `m4_clients/photo.py` (PNG/JPG ≤ 5 Mo, Pillow sans EXIF, S3 `medias/{eid}/pieces/` purgé au RGPD), `GET /clients/{id}/pieces`, `POST /clients/{id}/notes`, `POST /clients/{id}/photos`, `GET /pieces/{id}/contenu`, `DELETE /pieces/{id}` ; UI E18 (filtre « Devis en cours », badge, « Afficher plus »), E19 (photos, notes, devis du client), E10 bis 1a (photos à la création). Clés `e18.devis-en-cours`, `e19.photos-notes`, `e19.historique`, `e10bis1a.photos` retirées de `bientot.ts`.
 - Décision : DEC-057.
 - Tests : `pytest` (dont `test_m4_dossier_pieces.py` avec MinIO + RLS), `ruff`, `mypy` strict, Vitest et builds PWA + back-office verts.
+
+## 2026-12-06 — feat/v1-complements-pagination (Compléments V1 & fin du plafond 200)
+- Fait : migration `0015` (`devis.motif_refus`) ; `GET /catalogue/compteurs` (E16 sans limite) + pagination infinie sur E18, E10 bis 1b et E30 ; `GET /demandes/{id}/audio` + `ExtraitDictee` (audio + transcription US-13) ; `PATCH /devis/{id}/motif-refus` + bloc E15 bis (US-32) ; `CapitalSocial` / `TauxTVATexte` / `PrixHT` en texte strict (`WithJsonSchema` OpenAPI, `RG_03`). Clés `e10bis.extrait-audio` et `e15bis.motif` retirées de `bientot.ts`.
+- Décision : DEC-058.
+- Tests : `test_v1_complements.py`, migration `0015` aller-retour, OpenAPI, `ruff`, `mypy` strict, Vitest et builds PWA + back-office verts.

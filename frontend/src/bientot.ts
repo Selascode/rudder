@@ -34,12 +34,10 @@ export const BIENTOT = {
   // M5 — devis
   'e10.oublis': { libelle: 'Oublis possibles', ecran: 'E10', activation: 'US-21 (V2, suggestions de l’IA)' },
   'e10bis.oublis': { libelle: 'Suggestions de lignes souvent oubliées', ecran: 'E10 bis 6 (révision guidée)', activation: 'US-21 (V2, suggestions de l’IA)' },
-  'e10bis.extrait-audio': { libelle: 'Extrait audio de la dictée', ecran: 'E10 bis 1 et 2', activation: 'US-13 (audio et transcription à côté des champs extraits)' },
   'e11.acompte': { libelle: 'Acompte demandé', ecran: 'E11', activation: 'US-38 (V2, facture d’acompte)' },
   'e15.acompte': { libelle: 'Acompte exigible', ecran: 'E15', activation: 'US-38 (V2, facture d’acompte)' },
   'e15.planifier': { libelle: 'Planifier le chantier', ecran: 'E15', activation: 'Non planifié (aucune US, MAQUETTES)' },
   'e15.copie-signee': { libelle: 'Envoyer la copie signée', ecran: 'E15', activation: 'US-38 (V2, signature électronique)' },
-  'e15bis.motif': { libelle: 'Motif indiqué par le client', ecran: 'E15 bis', activation: 'US-32 (M6, réponse depuis le lien public)' },
   'd06.indicateurs': { libelle: 'Devis en cours et taux d’acceptation', ecran: 'D06', activation: 'Non planifié (aucune US)' },
   // M7 — back-office de l'équipe (application séparée, DEC-047)
   'b01.parametres': { libelle: 'Paramètres du back-office', ecran: 'B01 et B03', activation: 'Non planifié (aucune US)' },

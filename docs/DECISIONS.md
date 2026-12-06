@@ -349,3 +349,12 @@
 - **Choix** : contrat lecture seule `m5_devis.contrat` (`devis_en_cours_par_client`, `devis_du_client`) consommé par `m4_clients` (isolation respectée) ; `GET /clients` paginé via `decalage` + filtre `avec_devis_en_cours` + `nb_devis_en_cours` ; `GET /clients/{id}` renvoie aussi `devis` et `pieces`. Photos (`m4_clients/photo.py`) : PNG/JPG ≤ 5 Mo reconnus à la signature, réencodés par Pillow sans EXIF/GPS (1600 px max), rangés sous `medias/{entreprise_id}/pieces/` (donc automatiquement purgés à la clôture RGPD US-46), lus par `GET /pieces/{id}/contenu` sous RLS et supprimables via `DELETE /pieces/{id}` (nettoyage S3 en arrière-plan).
 - **Alternatives écartées** : URLs S3 publiques ou présignées longue durée (fuite hors session) ; accès SQL direct de `m4_clients` à la table `devis`.
 - **Impact** : `e18.devis-en-cours`, `e19.photos-notes`, `e19.historique` et `e10bis1a.photos` retirés de `bientot.ts` ; E18 paginé sans plafond à 200 (« Afficher plus »).
+
+## DEC-058 — Compléments V1 : fin du plafond 200, écoute audio US-13, motif de refus US-32, RG_03 OpenAPI (2026-12-06)
+- **Contexte** : demande du porteur de projet de lever la limitation à 200 éléments sur toutes les listes/compteurs, livrer les compléments V1 (`e10bis.extrait-audio`, `e15bis.motif`) et aligner les montants/taux sur le format texte strict (`RG_03`).
+- **Choix** :
+  1. Fin du plafond 200 : `GET /catalogue/compteurs` (`total_actives`, `par_metier`) alimente E16 sans limite ; pagination infinie (`usePagesClients` / `usePagesPrestations` + « Afficher plus ») généralisée sur E18, E10 bis 1b (`ClientDevis`) et E30 (`ChoixPrestations`).
+  2. US-13 (`e10bis.extrait-audio`) : `GET /demandes/{id}/audio` streame l'audio depuis S3 sous RLS (404 après purge 7 j) ; composant `ExtraitDictee` dans E10 bis 1 et 2 (écoute audio + transcription à la demande).
+  3. US-32 (`e15bis.motif`) : migration `0015` ajoutant `devis.motif_refus` (autorisé uniquement en statut `REFUSE`, ≤ 1 000 car., illisible par `backoffice_user`) ; `POST /devis/{id}/refuser` l'accepte en option et `PATCH /devis/{id}/motif-refus` permet de le noter/corriger sur E15 bis avant archivage.
+  4. `RG_03` / OpenAPI : `WithJsonSchema({"type": "string"})` sur `PrixHT`, `CapitalSocial` et `TauxTVATexte` (`PATCH /entreprise` refuse désormais les nombres JSON ; les schémas TypeScript générés imposent `string`).
+- **Impact** : `e10bis.extrait-audio` et `e15bis.motif` retirés de `bientot.ts` ; aucun écran ne reste plafonné à 200.

@@ -38,6 +38,34 @@ _MODIFIABLES = frozenset(
 )
 
 
+async def compter_actives(s: AsyncSession) -> tuple[int, dict[str, int]]:
+    """Total des prestations actives et répartition par métier, sans plafond à 200 (E16)."""
+    total = int(
+        (
+            await s.execute(
+                text(
+                    "SELECT count(*) FROM prestation_catalogue "
+                    "WHERE entreprise_id = app_entreprise_id() AND actif"
+                )
+            )
+        ).scalar_one()
+    )
+    lignes = (
+        (
+            await s.execute(
+                text(
+                    "SELECT metier, count(*)::int AS total FROM prestation_catalogue "
+                    "WHERE entreprise_id = app_entreprise_id() AND actif AND metier IS NOT NULL "
+                    "GROUP BY metier"
+                )
+            )
+        )
+        .mappings()
+        .all()
+    )
+    return total, {str(lg["metier"]): int(lg["total"]) for lg in lignes}
+
+
 async def lister(
     s: AsyncSession,
     *,

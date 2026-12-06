@@ -140,6 +140,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/catalogue/compteurs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compter Catalogue
+         * @description Comptages exacts des prestations actives et par métier, sans plafond à 200 (E16).
+         */
+        get: operations["compter_catalogue_catalogue_compteurs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/catalogue/import-csv": {
         parameters: {
             query?: never;
@@ -458,6 +478,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/demandes/{demande_id}/audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lire Audio Demande
+         * @description Écoute de l'audio d'une dictée vocale (US-13, tant qu'il n'est pas purgé sous 7 j).
+         */
+        get: operations["lire_audio_demande_demandes__demande_id__audio_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/demandes/{demande_id}/notification-vue": {
         parameters: {
             query?: never;
@@ -759,6 +799,26 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/devis/{devis_id}/motif-refus": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Modifier Motif Refus
+         * @description Enregistre ou modifie le motif de refus indiqué par le client (US-32, E15 bis).
+         */
+        patch: operations["modifier_motif_refus_devis__devis_id__motif_refus_patch"];
         trace?: never;
     };
     "/devis/{devis_id}/nouvelle-version": {
@@ -1362,6 +1422,18 @@ export interface components {
             clients: number;
         };
         /**
+         * CompteursCatalogue
+         * @description Comptages exacts du catalogue actif sans plafond à 200 (E16).
+         */
+        CompteursCatalogue: {
+            /** Par Metier */
+            par_metier: {
+                [key: string]: number;
+            };
+            /** Total Actives */
+            total_actives: number;
+        };
+        /**
          * CompteursDevis
          * @description Chiffres de l'accueil (E07), comptés sans plafond (la liste s'arrête à 200).
          *
@@ -1607,6 +1679,8 @@ export interface components {
             mention_dechets: string | null;
             /** Mode Creation */
             mode_creation: string;
+            /** Motif Refus */
+            motif_refus?: string | null;
             /** Notes */
             notes: components["schemas"]["NoteOut"][];
             /** Numero */
@@ -1834,7 +1908,7 @@ export interface components {
             /** Adresse Siege */
             adresse_siege?: string | null;
             /** Capital Social */
-            capital_social?: number | string | null;
+            capital_social?: string | null;
             /** Code Ape */
             code_ape?: string | null;
             /** Conditions Paiement Defaut */
@@ -1874,7 +1948,7 @@ export interface components {
             /** Soumis Decennale */
             soumis_decennale?: boolean | null;
             /** Taux Tva Defaut */
-            taux_tva_defaut?: number | string | null;
+            taux_tva_defaut?: string | null;
             /** Telephone Contact */
             telephone_contact?: string | null;
         };
@@ -1961,7 +2035,7 @@ export interface components {
             /** Prestation Id */
             prestation_id?: string | null;
             /** Prix Unitaire Ht */
-            prix_unitaire_ht?: (number | string) | null;
+            prix_unitaire_ht?: string | null;
             /**
              * Quantite
              * @default 1
@@ -2017,7 +2091,7 @@ export interface components {
             /** Designation */
             designation?: string | null;
             /** Prix Unitaire Ht */
-            prix_unitaire_ht?: (number | string) | null;
+            prix_unitaire_ht?: string | null;
             /** Quantite */
             quantite?: (number | string) | null;
             remise?: components["schemas"]["RemiseIn"] | null;
@@ -2049,6 +2123,14 @@ export interface components {
         MessageResponse: {
             /** Message */
             message: string;
+        };
+        /**
+         * MotifRefusIn
+         * @description Motif indiqué par le client lors d'un refus (US-32, E15 bis).
+         */
+        MotifRefusIn: {
+            /** Motif Refus */
+            motif_refus?: string | null;
         };
         /**
          * NoteCreate
@@ -2126,7 +2208,7 @@ export interface components {
             /** Metier */
             metier?: ("PLOMBERIE" | "ELECTRICITE" | "PEINTURE" | "MACONNERIE" | "CARRELAGE" | "MENUISERIE" | "PLATRERIE" | "AUTRE") | null;
             /** Prix Unitaire Ht */
-            prix_unitaire_ht?: (number | string) | null;
+            prix_unitaire_ht?: string | null;
             /**
              * Type Ligne
              * @enum {string}
@@ -2182,7 +2264,7 @@ export interface components {
             /** Metier */
             metier?: ("PLOMBERIE" | "ELECTRICITE" | "PEINTURE" | "MACONNERIE" | "CARRELAGE" | "MENUISERIE" | "PLATRERIE" | "AUTRE") | null;
             /** Prix Unitaire Ht */
-            prix_unitaire_ht?: (number | string) | null;
+            prix_unitaire_ht?: string | null;
             /** Type Ligne */
             type_ligne?: ("MAIN_OEUVRE" | "FOURNITURE" | "FORFAIT") | null;
             /** Unite */
@@ -2217,7 +2299,7 @@ export interface components {
              * Valeur
              * @example 45.50
              */
-            valeur: number | string;
+            valeur: string;
         };
         /** RemiseOut */
         RemiseOut: {
@@ -2657,6 +2739,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compter_catalogue_catalogue_compteurs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompteursCatalogue"];
                 };
             };
         };
@@ -3255,6 +3357,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DemandeDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lire_audio_demande_demandes__demande_id__audio_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                demande_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/mp4": string;
+                    "audio/mpeg": string;
+                    "audio/ogg": string;
+                    "audio/wav": string;
+                    "audio/webm": string;
                 };
             };
             /** @description Validation Error */
@@ -3918,6 +4055,41 @@ export interface operations {
             };
         };
     };
+    modifier_motif_refus_devis__devis_id__motif_refus_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                devis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MotifRefusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevisDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     nouvelle_version_devis__devis_id__nouvelle_version_post: {
         parameters: {
             query?: never;
@@ -3989,7 +4161,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["MotifRefusIn"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
