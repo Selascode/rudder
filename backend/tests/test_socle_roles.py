@@ -154,6 +154,13 @@ def test_compose_api_ne_recoit_que_app_et_auth() -> None:
 _VARIABLES_WORKER = {
     "APP_ENV",
     "DATABASE_URL_APP",
+    "FRONTEND_URL",
+    "SMTP_HOST",
+    "SMTP_PORT",
+    "SMTP_USER",
+    "SMTP_PASSWORD",
+    "MAIL_FROM_EMAIL",
+    "MAIL_FROM_NAME",
     "WORKER_POLL_INTERVAL_SECONDS",
     "S3_ENDPOINT_URL",
     "S3_REGION",

@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 _COLONNES = (
     "d.id, d.idempotency_key, d.type_source, d.statut, d.nb_tentatives, d.erreur_message, "
-    "d.created_at, d.updated_at"
+    "d.created_at, d.updated_at, d.notification_vue_le"
 )
 _DETAIL = (
     f"SELECT {_COLONNES}, COALESCE(v.transcription_texte, e.texte_saisi) AS texte, "
@@ -100,16 +100,64 @@ async def changer_statut(
     echec: bool = False,
 ) -> bool:
     """Transition gardée : rien n'est écrit si la demande n'est plus dans un statut `de`
-    (un autre worker l'a reprise ou terminée). `echec` compte une tentative ratée."""
+    (un autre worker l'a reprise ou terminée). `echec` compte une tentative ratée.
+    Un passage en ENVOYE (« Réessayer ») réinitialise l'accusé de notification (US-11)."""
     resultat = await s.execute(
         text(
             "UPDATE demande_source SET statut = :vers, erreur_message = :message, "
-            "nb_tentatives = nb_tentatives + CASE WHEN :echec THEN 1 ELSE 0 END "
+            "nb_tentatives = nb_tentatives + CASE WHEN :echec THEN 1 ELSE 0 END, "
+            "notification_vue_le = CASE WHEN :raz_notif THEN NULL "
+            "ELSE notification_vue_le END "
             "WHERE id = :id AND statut = ANY(CAST(:de AS text[])) RETURNING id"
         ),
-        {"id": demande_id, "de": list(de), "vers": vers, "message": erreur_message, "echec": echec},
+        {
+            "id": demande_id,
+            "de": list(de),
+            "vers": vers,
+            "message": erreur_message,
+            "echec": echec,
+            "raz_notif": vers == "ENVOYE",
+        },
     )
     return resultat.first() is not None
+
+
+async def marquer_notification_vue(s: AsyncSession, demande_id: UUID) -> RowMapping | None:
+    """Marque comme vue la notification in-app d'une demande (US-11)."""
+    sql = text(
+        "UPDATE demande_source d SET notification_vue_le = COALESCE(d.notification_vue_le, now()) "
+        f"WHERE d.id = :id RETURNING {_COLONNES}"
+    )
+    return (await s.execute(sql, {"id": demande_id})).mappings().first()
+
+
+async def inserer_signalement(
+    s: AsyncSession, demande_id: UUID, *, objet: str, commentaire: str | None
+) -> RowMapping:
+    """Enregistre un signalement d'erreur IA (US-12) sous RLS."""
+    sql = text(
+        "INSERT INTO signalement_ia (entreprise_id, demande_source_id, objet, commentaire) "
+        "VALUES (app_entreprise_id(), :demande_id, :objet, :commentaire) "
+        "RETURNING id, demande_source_id, objet, commentaire, created_at"
+    )
+    return (
+        (
+            await s.execute(
+                sql, {"demande_id": demande_id, "objet": objet, "commentaire": commentaire}
+            )
+        )
+        .mappings()
+        .one()
+    )
+
+
+async def lister_signalements_demande(s: AsyncSession, demande_id: UUID) -> list[RowMapping]:
+    sql = text(
+        "SELECT id, demande_source_id, objet, commentaire, created_at "
+        "FROM signalement_ia WHERE demande_source_id = :demande_id "
+        "ORDER BY created_at DESC, id DESC"
+    )
+    return list((await s.execute(sql, {"demande_id": demande_id})).mappings().all())
 
 
 async def enregistrer_transcription(s: AsyncSession, demande_id: UUID, texte: str) -> None:

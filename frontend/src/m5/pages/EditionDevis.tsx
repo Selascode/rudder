@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { messageErreur } from '../../api/erreurs'
+import { BoutonSignalement } from '../../m2/BoutonSignalement'
 import { libelleType, uniteCourte } from '../../m3/catalogue'
 import { useMoi } from '../../m1/requetes'
 import { formaterEuros } from '../../montants'
@@ -251,6 +252,7 @@ function Contenu({ devis }: { devis: Devis }) {
         )}
 
         <Versions devis={devis} />
+        {devis.demande_source_id && <BoutonSignalement demandeId={devis.demande_source_id} />}
         {!modifiable && (
           <>
             <Totaux devis={devis} franchise={franchise} />

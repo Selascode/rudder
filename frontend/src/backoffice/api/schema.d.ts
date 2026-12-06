@@ -217,6 +217,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/signalements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister Signalements
+         * @description Signalements d'erreur IA déposés par les artisans (objet et commentaire, US-12).
+         */
+        get: operations["lister_signalements_admin_signalements_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -631,6 +651,38 @@ export interface components {
             /** Statut Abonnement */
             statut_abonnement: string;
         };
+        /**
+         * SignalementIAOut
+         * @description Signalement envoyé par un artisan (objet + commentaire, jamais de transcription).
+         */
+        SignalementIAOut: {
+            /** Commentaire */
+            commentaire: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Demande Source Id
+             * Format: uuid
+             */
+            demande_source_id: string;
+            /**
+             * Entreprise Id
+             * Format: uuid
+             */
+            entreprise_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nom Commercial */
+            nom_commercial: string | null;
+            /** Objet */
+            objet: string;
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -1023,6 +1075,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PiloteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lister_signalements_admin_signalements_get: {
+        parameters: {
+            query?: {
+                entreprise_id?: string | null;
+                limite?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignalementIAOut"][];
                 };
             };
             /** @description Validation Error */

@@ -28,6 +28,13 @@ from pydantic import ValidationError
 
 from app.core.config import get_settings
 from app.core.database import dispose_engines, file_transaction, tenant_transaction
+from app.core.mail import (
+    EmailSender,
+    get_email_sender,
+    notification_dictee_erreur_email,
+    notification_dictee_prete_email,
+    send_safely,
+)
 from app.core.storage import StorageError, lire_objet
 from app.modules.m1_auth import contrat as m1
 from app.modules.m2_ia import audio
@@ -180,18 +187,48 @@ async def _extraire(
         return devis_id
 
 
-async def _marquer_erreur(entreprise_id: UUID, demande_id: UUID, message: str) -> None:
+async def _marquer_erreur(entreprise_id: UUID, demande_id: UUID, message: str) -> bool:
     async with tenant_transaction(entreprise_id) as s:
-        await repo.changer_statut(
+        return await repo.changer_statut(
             s, demande_id, de=EN_COURS, vers="ERREUR", erreur_message=message, echec=True
         )
 
 
-async def traiter(f: Fournisseurs, demande: repo.DemandeReclamee) -> UUID | None:
-    """Traite une demande réclamée ; rend le devis créé, sinon None (erreur ou reprise)."""
-    eid, did = demande.entreprise_id, demande.demande_id
+async def _notifier_par_email(
+    sender: EmailSender | None,
+    *,
+    entreprise_id: UUID,
+    utilisateur_id: UUID,
+    demande_id: UUID,
+    devis_id: UUID | None,
+) -> None:
+    """Notification neutre US-11 (hors transaction) : jamais de contenu métier ni de
+    transcription. Un échec SMTP est journalisé par `send_safely`, jamais bloquant."""
+    if sender is None:
+        return
     try:
-        source = await _source(eid, did, demande.utilisateur_id)
+        async with tenant_transaction(entreprise_id) as s:
+            dest = await m1.destinataire_notification(s, utilisateur_id)
+    except Exception:
+        logger.exception("Lecture du destinataire impossible pour la demande %s", demande_id)
+        return
+    if dest is None or not dest.notifications_email_actives:
+        return
+    email = (
+        notification_dictee_prete_email(dest.email, dest.prenom, str(devis_id))
+        if devis_id is not None
+        else notification_dictee_erreur_email(dest.email, dest.prenom, str(demande_id))
+    )
+    await send_safely(sender, email)
+
+
+async def traiter(
+    f: Fournisseurs, demande: repo.DemandeReclamee, *, sender: EmailSender | None = None
+) -> UUID | None:
+    """Traite une demande réclamée ; rend le devis créé, sinon None (erreur ou reprise)."""
+    eid, did, uid = demande.entreprise_id, demande.demande_id, demande.utilisateur_id
+    try:
+        source = await _source(eid, did, uid)
         texte = source.texte
         if demande.statut == "TRANSCRIPTION":
             texte = await _transcrire(f, eid, did, source)
@@ -201,12 +238,23 @@ async def traiter(f: Fournisseurs, demande: repo.DemandeReclamee) -> UUID | None
             raise EchecTraitement(
                 _TEXTE_EFFACE if source.type_source == "ECRIT" else _AUDIO_ILLISIBLE
             )
-        return await _extraire(f, eid, did, demande.type_source, texte)
+        devis_id = await _extraire(f, eid, did, demande.type_source, texte)
+        if devis_id is not None:
+            await _notifier_par_email(
+                sender, entreprise_id=eid, utilisateur_id=uid, demande_id=did, devis_id=devis_id
+            )
+        return devis_id
     except (EchecTraitement, FournisseurIndisponible) as exc:
-        await _marquer_erreur(eid, did, str(exc))
+        if await _marquer_erreur(eid, did, str(exc)):
+            await _notifier_par_email(
+                sender, entreprise_id=eid, utilisateur_id=uid, demande_id=did, devis_id=None
+            )
     except Exception:
         logger.exception("Demande %s : échec inattendu du traitement", did)
-        await _marquer_erreur(eid, did, _ERREUR_INTERNE)
+        if await _marquer_erreur(eid, did, _ERREUR_INTERNE):
+            await _notifier_par_email(
+                sender, entreprise_id=eid, utilisateur_id=uid, demande_id=did, devis_id=None
+            )
     return None
 
 
@@ -222,24 +270,29 @@ async def reclamer(entreprise_id: UUID | None = None) -> repo.DemandeReclamee | 
 
 
 async def traiter_une_demande(
-    f: Fournisseurs, *, entreprise_id: UUID | None = None
+    f: Fournisseurs,
+    *,
+    entreprise_id: UUID | None = None,
+    sender: EmailSender | None = None,
 ) -> repo.DemandeReclamee | None:
     """Réclame et traite la plus ancienne demande ; None si la file est vide.
     `entreprise_id` : file restreinte à une entreprise (tests sur la base partagée)."""
     demande = await reclamer(entreprise_id)
     if demande is not None and demande.statut in EN_COURS:
-        await traiter(f, demande)
+        await traiter(f, demande, sender=sender)
     return demande
 
 
 async def boucle() -> None:
     f = fournisseurs()
-    pause = get_settings().WORKER_POLL_INTERVAL_SECONDS
+    reglages = get_settings()
+    pause = reglages.WORKER_POLL_INTERVAL_SECONDS
+    sender = get_email_sender() if reglages.SMTP_HOST else None
     logger.info("Worker IA démarré (file interrogée toutes les %s s)", pause)
     try:
         while True:
             try:
-                demande = await traiter_une_demande(f)
+                demande = await traiter_une_demande(f, sender=sender)
             except Exception:
                 logger.exception("File IA indisponible")
                 demande = None

@@ -44,6 +44,7 @@ from app.modules.m7_backoffice.schemas import (
     PiloteDetail,
     PiloteOut,
     PiloteResume,
+    SignalementIAOut,
 )
 from app.modules.m7_backoffice.securite import Membre
 
@@ -405,3 +406,27 @@ async def metriques(s: AsyncSession, jours: int) -> Metriques:
         utilisateurs=comptes_stats.utilisateurs,
         pilotes=lignes,
     )
+
+
+async def lister_signalements(
+    s: AsyncSession, *, entreprise_id: UUID | None = None, limite: int = 50
+) -> list[SignalementIAOut]:
+    """Signalements d'erreur IA (US-12) : objet et commentaire, jamais de transcription."""
+    signalements = await dictees.lister_signalements(s, entreprise_id=entreprise_id, limite=limite)
+    if not signalements:
+        return []
+    noms = {
+        p.entreprise_id: p.nom_commercial for p in await comptes.lister_pilotes(s, limite=10_000)
+    }
+    return [
+        SignalementIAOut(
+            id=sig.id,
+            entreprise_id=sig.entreprise_id,
+            nom_commercial=noms.get(sig.entreprise_id),
+            demande_source_id=sig.demande_source_id,
+            objet=sig.objet,
+            commentaire=sig.commentaire,
+            created_at=sig.created_at,
+        )
+        for sig in signalements
+    ]

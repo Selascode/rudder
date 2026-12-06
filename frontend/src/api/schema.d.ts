@@ -355,6 +355,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/demandes/{demande_id}/notification-vue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Marquer Notification Vue
+         * @description Marque comme vue la notification in-app d'une demande (US-11).
+         */
+        post: operations["marquer_notification_vue_demandes__demande_id__notification_vue_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/demandes/{demande_id}/reessayer": {
         parameters: {
             query?: never;
@@ -369,6 +389,26 @@ export interface paths {
          * @description ERREUR -> ENVOYE (US-09). 409 si la demande n'est pas en erreur.
          */
         post: operations["reessayer_demande_demandes__demande_id__reessayer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/demandes/{demande_id}/signalements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Signaler Demande
+         * @description Signale une erreur de transcription ou d'extraction IA (US-12).
+         */
+        post: operations["signaler_demande_demandes__demande_id__signalements_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -794,6 +834,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Patch Preferences
+         * @description Active ou désactive les notifications e-mail de fin de dictée (US-11).
+         */
+        patch: operations["patch_preferences_me_preferences_patch"];
+        trace?: never;
+    };
     "/prestations": {
         parameters: {
             query?: never;
@@ -1143,6 +1203,13 @@ export interface components {
             idempotency_key: string;
             /** Nb Tentatives */
             nb_tentatives: number;
+            /** Notification Vue Le */
+            notification_vue_le?: string | null;
+            /**
+             * Signalements
+             * @default []
+             */
+            signalements: components["schemas"]["SignalementOut"][];
             /**
              * Statut
              * @enum {string}
@@ -1165,7 +1232,7 @@ export interface components {
         };
         /**
          * DemandeOut
-         * @description Suivi d'une demande (US-09). `devis_id` : brouillon créé, une fois PRET.
+         * @description Suivi d'une demande (US-09, US-11). `devis_id` : brouillon créé, une fois PRET.
          */
         DemandeOut: {
             /**
@@ -1189,6 +1256,8 @@ export interface components {
             idempotency_key: string;
             /** Nb Tentatives */
             nb_tentatives: number;
+            /** Notification Vue Le */
+            notification_vue_le?: string | null;
             /**
              * Statut
              * @enum {string}
@@ -1732,6 +1801,14 @@ export interface components {
             /** Texte */
             texte: string;
         };
+        /**
+         * PreferencesUpdate
+         * @description Préférences de l'utilisateur connecté (US-11).
+         */
+        PreferencesUpdate: {
+            /** Notifications Email Actives */
+            notifications_email_actives: boolean;
+        };
         /** PrestationCreate */
         PrestationCreate: {
             /** Designation */
@@ -1860,6 +1937,44 @@ export interface components {
             nb_mises_a_jour: number;
         };
         /**
+         * SignalementCreate
+         * @description Signalement d'une erreur IA par l'artisan (US-12).
+         */
+        SignalementCreate: {
+            /** Commentaire */
+            commentaire?: string | null;
+            /**
+             * Objet
+             * @enum {string}
+             */
+            objet: "TRANSCRIPTION" | "LIGNES" | "QUANTITE" | "CATALOGUE" | "CLIENT_ADRESSE" | "AUTRE";
+        };
+        /** SignalementOut */
+        SignalementOut: {
+            /** Commentaire */
+            commentaire: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Demande Source Id
+             * Format: uuid
+             */
+            demande_source_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Objet
+             * @enum {string}
+             */
+            objet: "TRANSCRIPTION" | "LIGNES" | "QUANTITE" | "CATALOGUE" | "CLIENT_ADRESSE" | "AUTRE";
+        };
+        /**
          * TokenResponse
          * @description Access token JWT. Le refresh token n'est JAMAIS dans le corps : cookie HttpOnly.
          */
@@ -1900,6 +2015,8 @@ export interface components {
             id: string;
             /** Nom */
             nom: string | null;
+            /** Notifications Email Actives */
+            notifications_email_actives: boolean;
             /** Prenom */
             prenom: string | null;
             /** Role */
@@ -2656,6 +2773,37 @@ export interface operations {
             };
         };
     };
+    marquer_notification_vue_demandes__demande_id__notification_vue_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                demande_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemandeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     reessayer_demande_demandes__demande_id__reessayer_post: {
         parameters: {
             query?: never;
@@ -2674,6 +2822,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DemandeDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    signaler_demande_demandes__demande_id__signalements_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                demande_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignalementCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignalementOut"];
                 };
             };
             /** @description Validation Error */
@@ -3545,6 +3728,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeOut"];
+                };
+            };
+        };
+    };
+    patch_preferences_me_preferences_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreferencesUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UtilisateurOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

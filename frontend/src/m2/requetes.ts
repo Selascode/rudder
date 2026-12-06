@@ -6,6 +6,17 @@ import type { Demande } from './file'
 
 export type DemandeDetail = components['schemas']['DemandeDetail']
 export type StatutDemande = Demande['statut']
+export type ObjetSignalement = components['schemas']['SignalementCreate']['objet']
+export type SignalementOut = components['schemas']['SignalementOut']
+
+export const OBJETS_SIGNALEMENT: ReadonlyArray<{ valeur: ObjetSignalement; libelle: string }> = [
+  { valeur: 'TRANSCRIPTION', libelle: 'Transcription erronée' },
+  { valeur: 'LIGNES', libelle: 'Lignes manquantes ou en trop' },
+  { valeur: 'QUANTITE', libelle: 'Quantité ou unité fausse' },
+  { valeur: 'CATALOGUE', libelle: 'Prestation du catalogue non reconnue' },
+  { valeur: 'CLIENT_ADRESSE', libelle: 'Client ou adresse mal compris' },
+  { valeur: 'AUTRE', libelle: 'Autre problème' },
+]
 
 export const CLE_DEMANDES = ['demandes'] as const
 const cleDemande = (id: string) => [...CLE_DEMANDES, 'fiche', id] as const
@@ -54,6 +65,43 @@ export function useReessayer(id: string) {
     onSuccess: (demande) => {
       queryClient.setQueryData(cleDemande(id), demande)
       void queryClient.invalidateQueries({ queryKey: [...CLE_DEMANDES, 'liste'] })
+    },
+  })
+}
+
+/** POST /demandes/{id}/notification-vue (US-11) : acquitte le bandeau in-app. */
+export function useMarquerNotificationVue() {
+  const queryClient = useQueryClient()
+  return useMutation<Demande, EchecApi, string>({
+    mutationFn: async (id) => {
+      const { data, error, response } = await api.POST('/demandes/{demande_id}/notification-vue', {
+        params: { path: { demande_id: id } },
+      })
+      if (!data) throw { statut: response.status, erreur: error } satisfies EchecApi
+      return data
+    },
+    onSuccess: (maj) => {
+      queryClient.setQueryData<Demande[] | undefined>([...CLE_DEMANDES, 'liste'], (liste) =>
+        liste?.map((d) => (d.id === maj.id ? maj : d)),
+      )
+    },
+  })
+}
+
+/** POST /demandes/{id}/signalements (US-12) : signale une erreur IA à l'équipe. */
+export function useSignalerDictee(id: string) {
+  const queryClient = useQueryClient()
+  return useMutation<SignalementOut, EchecApi, components['schemas']['SignalementCreate']>({
+    mutationFn: async (corps) => {
+      const { data, error, response } = await api.POST('/demandes/{demande_id}/signalements', {
+        params: { path: { demande_id: id } },
+        body: corps,
+      })
+      if (!data) throw { statut: response.status, erreur: error } satisfies EchecApi
+      return data
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: cleDemande(id) })
     },
   })
 }

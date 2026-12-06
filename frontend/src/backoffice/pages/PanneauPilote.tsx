@@ -9,7 +9,16 @@ import { Chargement, EchecChargement } from '../../ui/Etats'
 import { Icone, type NomIcone } from '../../ui/Icone'
 import { ZoneTexte } from '../../ui/ZoneTexte'
 import { contact, dateHeure, dateLongue, decimalFr, duree, pourcentage, STATUTS } from '../libelles'
-import { type MetriquesPilote, type PiloteDetail, useChangerAbonnement, useMetriques, usePilote, useRenvoyerInvitation } from '../requetes'
+import {
+  type MetriquesPilote,
+  type PiloteDetail,
+  type SignalementIA,
+  useChangerAbonnement,
+  useMetriques,
+  usePilote,
+  useRenvoyerInvitation,
+  useSignalementsPilote,
+} from '../requetes'
 
 type Jalon = { libelle: string; etat: 'fait' | 'a-venir' | 'arret' }
 
@@ -183,20 +192,66 @@ function RenvoyerInvitation({ id }: { id: string }) {
   )
 }
 
-/** Fiche du pilote choisi dans B01 : état du compte, usage, actions de l'équipe. */
-export function PanneauPilote({ id }: { id: string }) {
-  const pilote = usePilote(id)
-  const metriques = useMetriques()
+const LIBELLES_SIGNALEMENT: Record<string, string> = {
+  TRANSCRIPTION: 'Transcription erronée',
+  LIGNES: 'Lignes manquantes / en trop',
+  QUANTITE: 'Quantité ou unité fausse',
+  CATALOGUE: 'Prestation non reconnue',
+  CLIENT_ADRESSE: 'Client ou adresse',
+  AUTRE: 'Autre problème',
+}
+
+function SignalementsIA({ signalements }: { signalements: SignalementIA[] | undefined }) {
+  if (!signalements || signalements.length === 0) return null
   return (
-    <section aria-label="Fiche du pilote" className="sticky top-6 flex w-[408px] shrink-0 flex-col gap-5 rounded-card border border-border bg-surface p-5">
-      {pilote.isPending && <Chargement />}
-      {pilote.isError && <EchecChargement message={pilote.error.message} onReessayer={() => void pilote.refetch()} />}
-      {pilote.data && <Fiche pilote={pilote.data} m={metriques.data?.pilotes.find((m) => m.entreprise_id === id)} />}
+    <section aria-labelledby="signalements-ia" className="flex flex-col gap-2">
+      <h3 id="signalements-ia" className="text-corps font-bold">
+        Signalements IA ({signalements.length})
+      </h3>
+      <ul className="flex flex-col gap-2">
+        {signalements.map((sig) => (
+          <li key={sig.id} className="flex flex-col gap-1 rounded-field border border-border bg-bg px-3 py-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <Badge ton="alerte">{LIBELLES_SIGNALEMENT[sig.objet] ?? sig.objet}</Badge>
+              <span className="text-meta text-secondary">{dateHeure(sig.created_at)}</span>
+            </div>
+            {sig.commentaire && <p className="text-libelle font-medium break-words text-text">« {sig.commentaire} »</p>}
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }
 
-function Fiche({ pilote: p, m }: { pilote: PiloteDetail; m: MetriquesPilote | undefined }) {
+/** Fiche du pilote choisi dans B01 : état du compte, usage, actions de l'équipe. */
+export function PanneauPilote({ id }: { id: string }) {
+  const pilote = usePilote(id)
+  const metriques = useMetriques()
+  const signalements = useSignalementsPilote(id)
+  return (
+    <section aria-label="Fiche du pilote" className="sticky top-6 flex w-[408px] shrink-0 flex-col gap-5 rounded-card border border-border bg-surface p-5">
+      {pilote.isPending && <Chargement />}
+      {pilote.isError && <EchecChargement message={pilote.error.message} onReessayer={() => void pilote.refetch()} />}
+      {pilote.data && (
+        <Fiche
+          pilote={pilote.data}
+          m={metriques.data?.pilotes.find((m) => m.entreprise_id === id)}
+          signalements={signalements.data}
+        />
+      )}
+    </section>
+  )
+}
+
+function Fiche({
+  pilote: p,
+  m,
+  signalements,
+}: {
+  pilote: PiloteDetail
+  m: MetriquesPilote | undefined
+  signalements: SignalementIA[] | undefined
+}) {
   const statut = STATUTS[p.statut_abonnement]
   const changement = p.dernier_changement_abonnement
   const cloture = p.statut_abonnement === 'CLOTURE'
@@ -225,6 +280,7 @@ function Fiche({ pilote: p, m }: { pilote: PiloteDetail; m: MetriquesPilote | un
         </div>
       )}
       <Usage m={m} nbPrestations={p.nb_prestations} />
+      <SignalementsIA signalements={signalements} />
       <section aria-labelledby="et-maintenant" className="flex flex-col gap-3">
         <h3 id="et-maintenant" className="text-corps font-bold">Et maintenant ?</h3>
         {cloture ? (

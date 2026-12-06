@@ -793,6 +793,26 @@
             "title": "Nb Tentatives",
             "type": "integer"
           },
+          "notification_vue_le": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notification Vue Le"
+          },
+          "signalements": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SignalementOut"
+            },
+            "title": "Signalements",
+            "type": "array"
+          },
           "statut": {
             "enum": [
               "ATTENTE_ENVOI",
@@ -866,7 +886,7 @@
         "type": "object"
       },
       "DemandeOut": {
-        "description": "Suivi d'une demande (US-09). `devis_id` : brouillon créé, une fois PRET.",
+        "description": "Suivi d'une demande (US-09, US-11). `devis_id` : brouillon créé, une fois PRET.",
         "properties": {
           "created_at": {
             "format": "date-time",
@@ -909,6 +929,18 @@
           "nb_tentatives": {
             "title": "Nb Tentatives",
             "type": "integer"
+          },
+          "notification_vue_le": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notification Vue Le"
           },
           "statut": {
             "enum": [
@@ -3023,6 +3055,21 @@
         "title": "NoteOut",
         "type": "object"
       },
+      "PreferencesUpdate": {
+        "additionalProperties": false,
+        "description": "Préférences de l'utilisateur connecté (US-11).",
+        "properties": {
+          "notifications_email_actives": {
+            "title": "Notifications Email Actives",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "notifications_email_actives"
+        ],
+        "title": "PreferencesUpdate",
+        "type": "object"
+      },
       "PrestationCreate": {
         "additionalProperties": false,
         "properties": {
@@ -3425,6 +3472,93 @@
         "title": "ResultatImport",
         "type": "object"
       },
+      "SignalementCreate": {
+        "additionalProperties": false,
+        "description": "Signalement d'une erreur IA par l'artisan (US-12).",
+        "properties": {
+          "commentaire": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commentaire"
+          },
+          "objet": {
+            "enum": [
+              "TRANSCRIPTION",
+              "LIGNES",
+              "QUANTITE",
+              "CATALOGUE",
+              "CLIENT_ADRESSE",
+              "AUTRE"
+            ],
+            "title": "Objet",
+            "type": "string"
+          }
+        },
+        "required": [
+          "objet"
+        ],
+        "title": "SignalementCreate",
+        "type": "object"
+      },
+      "SignalementOut": {
+        "properties": {
+          "commentaire": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commentaire"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "demande_source_id": {
+            "format": "uuid",
+            "title": "Demande Source Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "objet": {
+            "enum": [
+              "TRANSCRIPTION",
+              "LIGNES",
+              "QUANTITE",
+              "CATALOGUE",
+              "CLIENT_ADRESSE",
+              "AUTRE"
+            ],
+            "title": "Objet",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "demande_source_id",
+          "objet",
+          "commentaire",
+          "created_at"
+        ],
+        "title": "SignalementOut",
+        "type": "object"
+      },
       "TokenResponse": {
         "description": "Access token JWT. Le refresh token n'est JAMAIS dans le corps : cookie HttpOnly.",
         "properties": {
@@ -3500,6 +3634,10 @@
             ],
             "title": "Nom"
           },
+          "notifications_email_actives": {
+            "title": "Notifications Email Actives",
+            "type": "boolean"
+          },
           "prenom": {
             "anyOf": [
               {
@@ -3522,7 +3660,8 @@
           "nom",
           "prenom",
           "role",
-          "email_verifie"
+          "email_verifie",
+          "notifications_email_actives"
         ],
         "title": "UtilisateurOut",
         "type": "object"
@@ -4679,6 +4818,55 @@
         ]
       }
     },
+    "/demandes/{demande_id}/notification-vue": {
+      "post": {
+        "description": "Marque comme vue la notification in-app d'une demande (US-11).",
+        "operationId": "marquer_notification_vue_demandes__demande_id__notification_vue_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "demande_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Demande Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemandeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Marquer Notification Vue",
+        "tags": [
+          "demandes"
+        ]
+      }
+    },
     "/demandes/{demande_id}/reessayer": {
       "post": {
         "description": "ERREUR -> ENVOYE (US-09). 409 si la demande n'est pas en erreur.",
@@ -4723,6 +4911,65 @@
           }
         ],
         "summary": "Reessayer Demande",
+        "tags": [
+          "demandes"
+        ]
+      }
+    },
+    "/demandes/{demande_id}/signalements": {
+      "post": {
+        "description": "Signale une erreur de transcription ou d'extraction IA (US-12).",
+        "operationId": "signaler_demande_demandes__demande_id__signalements_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "demande_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Demande Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignalementCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignalementOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Signaler Demande",
         "tags": [
           "demandes"
         ]
@@ -6099,6 +6346,53 @@
           }
         ],
         "summary": "Me",
+        "tags": [
+          "profil"
+        ]
+      }
+    },
+    "/me/preferences": {
+      "patch": {
+        "description": "Active ou désactive les notifications e-mail de fin de dictée (US-11).",
+        "operationId": "patch_preferences_me_preferences_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreferencesUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UtilisateurOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Patch Preferences",
         "tags": [
           "profil"
         ]

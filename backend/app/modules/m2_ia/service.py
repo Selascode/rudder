@@ -21,7 +21,13 @@ from app.core.storage import StorageError, deposer_objet
 from app.modules.m1_auth import contrat as m1
 from app.modules.m2_ia import audio
 from app.modules.m2_ia import repository as repo
-from app.modules.m2_ia.schemas import DemandeDetail, DemandeOut, TypeSource
+from app.modules.m2_ia.schemas import (
+    DemandeDetail,
+    DemandeOut,
+    SignalementCreate,
+    SignalementOut,
+    TypeSource,
+)
 from app.modules.m5_devis import contrat as m5
 
 CONSENTEMENT_REQUIS = (
@@ -145,18 +151,49 @@ async def lire_resume(s: AsyncSession, demande_id: UUID) -> DemandeOut:
     return DemandeOut.model_validate(detail.model_dump(include=set(DemandeOut.model_fields)))
 
 
+_PAS_TRAITEE = "Vous pourrez signaler une erreur une fois le traitement terminé."
+_MAX_SIGNALEMENTS_PAR_DEMANDE = 5
+_TROP_DE_SIGNALEMENTS = "Cette dictée a déjà été signalée plusieurs fois."
+
+
 async def lire(s: AsyncSession, demande_id: UUID) -> DemandeDetail:
     ligne = await repo.lire(s, demande_id)
     if ligne is None:
         raise _http(status.HTTP_404_NOT_FOUND, _INTROUVABLE)
     devis = await m5.devis_des_demandes(s, [demande_id])
+    signalements = await repo.lister_signalements_demande(s, demande_id)
     return DemandeDetail.model_validate(
         {
             **ligne,
             "devis_id": devis.get(demande_id),
             "audio_disponible": ligne["fichier_audio_url"] is not None,
+            "signalements": [SignalementOut.model_validate(dict(r)) for r in signalements],
         }
     )
+
+
+async def marquer_notification_vue(s: AsyncSession, demande_id: UUID) -> DemandeOut:
+    """Accusé de lecture du bandeau in-app (US-11) ; idempotent."""
+    ligne = await repo.marquer_notification_vue(s, demande_id)
+    if ligne is None:
+        raise _http(status.HTTP_404_NOT_FOUND, _INTROUVABLE)
+    return (await _avec_devis(s, [ligne]))[0]
+
+
+async def signaler(s: AsyncSession, demande_id: UUID, data: SignalementCreate) -> SignalementOut:
+    """Signale une erreur de transcription ou d'extraction (US-12)."""
+    ligne = await repo.lire(s, demande_id, verrouiller=True)
+    if ligne is None:
+        raise _http(status.HTTP_404_NOT_FOUND, _INTROUVABLE)
+    if ligne["statut"] not in ("PRET", "ERREUR"):
+        raise _http(status.HTTP_409_CONFLICT, _PAS_TRAITEE)
+    existants = await repo.lister_signalements_demande(s, demande_id)
+    if len(existants) >= _MAX_SIGNALEMENTS_PAR_DEMANDE:
+        raise _http(status.HTTP_409_CONFLICT, _TROP_DE_SIGNALEMENTS)
+    cree = await repo.inserer_signalement(
+        s, demande_id, objet=data.objet, commentaire=data.commentaire
+    )
+    return SignalementOut.model_validate(dict(cree))
 
 
 async def reessayer(s: AsyncSession, ctx: TenantContext, demande_id: UUID) -> DemandeDetail:

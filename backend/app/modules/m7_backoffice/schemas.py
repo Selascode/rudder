@@ -169,3 +169,18 @@ class Metriques(BaseModel):
     entreprises_par_statut: dict[str, int]
     utilisateurs: int
     pilotes: list[MetriquesPilote]
+
+
+# --- Signalements d'erreur IA (US-12) -----------------------------------------
+
+
+class SignalementIAOut(BaseModel):
+    """Signalement envoyé par un artisan (objet + commentaire, jamais de transcription)."""
+
+    id: UUID
+    entreprise_id: UUID
+    nom_commercial: str | None
+    demande_source_id: UUID
+    objet: str
+    commentaire: str | None
+    created_at: datetime

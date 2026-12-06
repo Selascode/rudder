@@ -27,14 +27,38 @@ from app.modules.m3_catalogue.schemas import Designation, TypeLigne, Unite
 
 TypeSource = Literal["VOCAL", "ECRIT"]
 StatutDemande = Literal["ATTENTE_ENVOI", "ENVOYE", "TRANSCRIPTION", "EXTRACTION", "PRET", "ERREUR"]
+ObjetSignalement = Literal[
+    "TRANSCRIPTION", "LIGNES", "QUANTITE", "CATALOGUE", "CLIENT_ADRESSE", "AUTRE"
+]
 
 # Saisie écrite (US-08.1) : de quoi dicter un devis, pas un roman.
 TEXTE_MAX_CARACTERES = 2000  # compteur « / 2 000 » de E09
+COMMENTAIRE_SIGNALEMENT_MAX = 1000
 TexteSaisi = Annotated[TexteNonVide, StringConstraints(max_length=TEXTE_MAX_CARACTERES)]
+CommentaireSignalement = Annotated[
+    TexteNonVide, StringConstraints(max_length=COMMENTAIRE_SIGNALEMENT_MAX)
+]
+
+
+class SignalementCreate(BaseModel):
+    """Signalement d'une erreur IA par l'artisan (US-12)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    objet: ObjetSignalement
+    commentaire: CommentaireSignalement | None = None
+
+
+class SignalementOut(BaseModel):
+    id: UUID
+    demande_source_id: UUID
+    objet: ObjetSignalement
+    commentaire: str | None
+    created_at: datetime
 
 
 class DemandeOut(BaseModel):
-    """Suivi d'une demande (US-09). `devis_id` : brouillon créé, une fois PRET."""
+    """Suivi d'une demande (US-09, US-11). `devis_id` : brouillon créé, une fois PRET."""
 
     id: UUID
     idempotency_key: UUID
@@ -45,6 +69,7 @@ class DemandeOut(BaseModel):
     created_at: datetime
     updated_at: datetime
     devis_id: UUID | None
+    notification_vue_le: datetime | None = None
 
 
 class DemandeDetail(DemandeOut):
@@ -57,6 +82,7 @@ class DemandeDetail(DemandeOut):
     client_cite: str | None
     type_client_cite: Literal["PARTICULIER", "PRO"] | None
     adresse_citee: str | None
+    signalements: list[SignalementOut] = []
 
 
 # ---------------------------------------------------------------------------

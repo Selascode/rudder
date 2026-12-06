@@ -21,7 +21,7 @@ const demande = (statut: Demande['statut'], plus: Partial<Demande> = {}): Demand
   id: 'dem-1', idempotency_key: 'cle-1', type_source: 'ECRIT', statut, devis_id: null, erreur_message: null, nb_tentatives: 1, created_at: maintenant, updated_at: maintenant, ...plus,
 })
 const detail = (statut: DemandeDetail['statut'], plus: Partial<DemandeDetail> = {}): DemandeDetail => ({
-  ...demande(statut), texte: null, duree_secondes: null, audio_disponible: false, client_cite: null, type_client_cite: null, adresse_citee: null, ...plus,
+  ...demande(statut), texte: null, duree_secondes: null, audio_disponible: false, client_cite: null, type_client_cite: null, adresse_citee: null, signalements: [], ...plus,
 })
 
 /** Corps multipart des POST /demandes, dans l'ordre. */

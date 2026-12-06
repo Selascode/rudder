@@ -61,6 +61,7 @@ from app.modules.m1_auth.schemas import (
     EntrepriseUpdate,
     LoginRequest,
     MeOut,
+    PreferencesUpdate,
     RegisterRequest,
     UtilisateurOut,
 )
@@ -294,6 +295,17 @@ async def get_me(s: AsyncSession, ctx: TenantContext) -> MeOut:
         utilisateur=UtilisateurOut.model_validate(utilisateur),
         entreprise=EntrepriseOut.model_validate(entreprise),
     )
+
+
+async def update_preferences(
+    s: AsyncSession, ctx: TenantContext, data: PreferencesUpdate
+) -> UtilisateurOut:
+    row = await repo.maj_preferences_utilisateur(
+        s, ctx.utilisateur_id, notifications_email_actives=data.notifications_email_actives
+    )
+    if row is None:
+        raise _http(status.HTTP_401_UNAUTHORIZED, "Authentification requise", bearer=True)
+    return UtilisateurOut.model_validate(row)
 
 
 async def update_entreprise(

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import { messageErreur } from '../../api/erreurs'
+import { BoutonSignalement } from '../../m2/BoutonSignalement'
 import { useMoi } from '../../m1/requetes'
 import { Alerte } from '../../ui/Alerte'
 import { Badge } from '../../ui/Badge'
@@ -176,6 +177,7 @@ function EtapeOublis({ devis, etape }: { devis: Devis; etape: number }) {
               Ajouter une ligne à la main
             </Link>
           </Carte>
+          {devis.demande_source_id && <BoutonSignalement demandeId={devis.demande_source_id} />}
         </div>
       </main>
       <BarreActions>

@@ -19,9 +19,25 @@ export function useMoi() {
 
 export type MiseAJourEntreprise = components['schemas']['EntrepriseUpdate']
 export type Entreprise = components['schemas']['EntrepriseOut']
+export type Utilisateur = components['schemas']['UtilisateurOut']
 
 /** Erreur de PATCH /entreprise : statut HTTP et corps (detail) pour l'affichage par champ. */
 export type { EchecApi }
+
+/** PATCH /me/preferences (US-11) : active/désactive les e-mails de fin de dictée. */
+export function useModifierPreferences() {
+  const queryClient = useQueryClient()
+  return useMutation<Utilisateur, EchecApi, components['schemas']['PreferencesUpdate']>({
+    mutationFn: async (champs) => {
+      const { data, error, response } = await api.PATCH('/me/preferences', { body: champs })
+      if (!data) throw { statut: response.status, erreur: error } satisfies EchecApi
+      return data
+    },
+    onSuccess: (utilisateur) => {
+      queryClient.setQueryData<Moi | undefined>(CLE_MOI, (moi) => (moi ? { ...moi, utilisateur } : moi))
+    },
+  })
+}
 
 /** PATCH /entreprise (mise à jour partielle) ; met à jour le cache de GET /me. */
 export function useModifierEntreprise() {
