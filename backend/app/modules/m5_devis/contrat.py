@@ -438,3 +438,89 @@ async def exporter_devis(s: AsyncSession) -> list[dict[str, object]]:
         }
         for d in devis_rows
     ]
+
+
+# ---------------------------------------------------------------------------
+# Dossier client simplifié pour m4_clients (US-34)
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class ResumeDevisClient:
+    """Résumé d'un devis d'un client pour sa fiche E19 (US-34, lecture seule sous RLS)."""
+
+    id: UUID
+    numero: str | None
+    numero_version: int
+    statut: str
+    objet: str | None
+    total_ttc: Decimal | None
+    date_emission: date | None
+    created_at: datetime
+
+
+_STATUTS_EN_COURS = ("BROUILLON", "A_VALIDER", "VALIDE", "ENVOYE")
+
+
+async def devis_en_cours_par_client(s: AsyncSession) -> dict[UUID, int]:
+    """Nombre de devis actifs en cours par client_id (E18 filtre « Devis en cours », US-34)."""
+    lignes = (
+        (
+            await s.execute(
+                text(
+                    "SELECT client_id, count(*)::int AS total "
+                    "FROM devis "
+                    "WHERE entreprise_id = app_entreprise_id() "
+                    "AND client_id IS NOT NULL "
+                    "AND archive_le IS NULL "
+                    "AND statut = ANY(:statuts) "
+                    "GROUP BY client_id"
+                ),
+                {"statuts": list(_STATUTS_EN_COURS)},
+            )
+        )
+        .mappings()
+        .all()
+    )
+    return {lg["client_id"]: int(lg["total"]) for lg in lignes}
+
+
+async def devis_du_client(s: AsyncSession, client_id: UUID) -> tuple[ResumeDevisClient, ...]:
+    """Dernière version non archivée de chaque dossier devis du client (E19, US-34)."""
+    lignes = (
+        (
+            await s.execute(
+                text(
+                    "SELECT id, numero, numero_version, statut, objet, total_ttc, "
+                    "date_emission, created_at "
+                    "FROM ("
+                    "  SELECT DISTINCT ON (dossier_id) "
+                    "    id, snapshot_legal ->> 'numero_devis' AS numero, numero_version, "
+                    "    statut, objet, total_ttc, date_emission, created_at "
+                    "  FROM devis "
+                    "  WHERE entreprise_id = app_entreprise_id() "
+                    "    AND client_id = :client_id "
+                    "    AND archive_le IS NULL "
+                    "  ORDER BY dossier_id, numero_version DESC"
+                    ") derniers "
+                    "ORDER BY created_at DESC, id DESC LIMIT 100"
+                ),
+                {"client_id": client_id},
+            )
+        )
+        .mappings()
+        .all()
+    )
+    return tuple(
+        ResumeDevisClient(
+            id=lg["id"],
+            numero=lg["numero"],
+            numero_version=int(lg["numero_version"]),
+            statut=lg["statut"],
+            objet=lg["objet"],
+            total_ttc=lg["total_ttc"],
+            date_emission=lg["date_emission"],
+            created_at=lg["created_at"],
+        )
+        for lg in lignes
+    )

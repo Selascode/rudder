@@ -1,16 +1,37 @@
-import type { ReactNode } from 'react'
+import { type ChangeEvent, type ReactNode, useEffect, useId, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { messageErreur } from '../../api/erreurs'
+import { formaterEuros } from '../../montants'
+import { dateCourte, STATUTS } from '../../m5/devis'
+import { Alerte } from '../../ui/Alerte'
+import { Badge } from '../../ui/Badge'
 import { BarreActions } from '../../ui/BarreActions'
 import { Bientot } from '../../ui/Bientot'
 import { Bouton } from '../../ui/Bouton'
 import { Carte } from '../../ui/Carte'
+import { ChampSelection } from '../../ui/ChampSelection'
 import { Chargement, EchecChargement } from '../../ui/Etats'
 import { Icone, type NomIcone } from '../../ui/Icone'
-import { type FicheClient as Fiche, libelleTypeClient } from '../clients'
-import { useClient } from '../requetes'
+import { type FicheClient as Fiche, libelleTypeClient, type PieceDossier } from '../clients'
+import { useAjouterNote, useAjouterPhoto, useClient, usePhotoBlob, useSupprimerPiece } from '../requetes'
 import { Avatar } from './Clients'
 
+const PHOTO_TYPES = ['image/png', 'image/jpeg']
+const PHOTO_TAILLE_MAX = 5 * 1024 * 1024
+
 const moisAnnee = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { month: 'short', year: 'numeric', timeZone: 'Europe/Paris' })
+
+function tonStatut(statut: string): 'accent' | 'succes' | 'neutre' | 'alerte' | 'erreur' {
+  if (statut === 'ACCEPTE') return 'succes'
+  if (statut === 'REFUSE') return 'erreur'
+  if (statut === 'A_VALIDER') return 'alerte'
+  if (statut === 'VALIDE' || statut === 'ENVOYE') return 'accent'
+  return 'neutre'
+}
+
+function libelleStatutSimple(statut: string): string {
+  return Object.hasOwn(STATUTS, statut) ? STATUTS[statut as keyof typeof STATUTS] : statut
+}
 
 /** Raccourci « Appeler » / « E-mail » : lien natif si la coordonnée existe, sinon tuile inactive. */
 function Raccourci({ icone, libelle, href, absent }: { icone: NomIcone; libelle: string; href: string | null; absent: string }) {
@@ -20,14 +41,12 @@ function Raccourci({ icone, libelle, href, absent }: { icone: NomIcone; libelle:
       {libelle}
     </>
   )
-  // Tuile verticale (icône au-dessus du libellé) : trois tuiles tiennent à 390 px sans retour à la ligne.
   const classes = 'flex h-20 flex-col items-center justify-center gap-1 rounded-cta border-[1.5px] text-libelle font-bold'
   return href ? (
     <a href={href} className={`${classes} border-border-control bg-surface text-text`}>
       {contenu}
     </a>
   ) : (
-    // Coordonnée non renseignée : rien à appeler (ce n'est pas une fonctionnalité « Bientôt »).
     <span aria-disabled="true" title={absent} className={`${classes} border-border bg-bg text-secondary opacity-90`}>
       {contenu}
       <span className="sr-only"> ({absent})</span>
@@ -41,6 +60,204 @@ function Ligne({ libelle, children }: { libelle: string; children: ReactNode }) 
       <p className="text-meta font-semibold text-label">{libelle}</p>
       <p className="text-corps font-medium break-words">{children}</p>
     </div>
+  )
+}
+
+/** Miniature authentifiée d'une photo de chantier stockée sur S3 privé (US-35). */
+function MiniaturePhoto({ piece, onSupprimer, enSuppression }: { piece: PieceDossier; onSupprimer: () => void; enSuppression: boolean }) {
+  const blob = usePhotoBlob(piece.id)
+  const [url, setUrl] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!blob.data) return setUrl(null)
+    const objet = URL.createObjectURL(blob.data)
+    setUrl(objet)
+    return () => URL.revokeObjectURL(objet)
+  }, [blob.data])
+
+  return (
+    <li className="overflow-hidden rounded-field border border-border bg-bg">
+      <div className="relative flex aspect-[4/3] items-center justify-center bg-surface">
+        {url ? (
+          <a href={url} target="_blank" rel="noreferrer" className="block size-full">
+            <img src={url} alt={piece.chantier_libelle ? `Photo ${piece.chantier_libelle}` : 'Photo de chantier'} className="size-full object-cover" />
+          </a>
+        ) : (
+          <Icone nom="appareilPhoto" className="size-6 text-secondary" />
+        )}
+      </div>
+      <div className="flex items-center justify-between gap-2 px-2.5 py-2">
+        <span className="min-w-0 truncate text-meta text-secondary">
+          {piece.chantier_libelle ?? 'Client'} · {dateCourte(piece.created_at)}
+        </span>
+        <button
+          type="button"
+          aria-label="Supprimer la photo"
+          disabled={enSuppression}
+          onClick={onSupprimer}
+          className="flex size-8 shrink-0 items-center justify-center rounded-field text-secondary hover:bg-border hover:text-error"
+        >
+          <Icone nom="corbeille" className="size-4" />
+        </button>
+      </div>
+    </li>
+  )
+}
+
+/** US-35 : ajout et consultation de photos et notes rattachées au client ou à un chantier. */
+function CartePieces({ fiche }: { fiche: Fiche }) {
+  const idPhoto = useId()
+  const idNote = useId()
+  const ajouterNote = useAjouterNote(fiche.id)
+  const ajouterPhoto = useAjouterPhoto(fiche.id)
+  const supprimer = useSupprimerPiece(fiche.id)
+  const [texteNote, setTexteNote] = useState('')
+  const [chantierId, setChantierId] = useState('')
+  const [erreurLocale, setErreurLocale] = useState<string | null>(null)
+
+  const photos = fiche.pieces.filter((p) => p.type_element === 'PHOTO')
+  const notes = fiche.pieces.filter((p) => p.type_element === 'NOTE')
+
+  const soumettreNote = () => {
+    const propre = texteNote.trim()
+    if (!propre) return
+    setErreurLocale(null)
+    ajouterNote.mutate(
+      { texte_note: propre, chantier_id: chantierId || null },
+      { onSuccess: () => setTexteNote('') },
+    )
+  }
+
+  const choisirPhoto = (e: ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0]
+    e.target.value = ''
+    if (!f) return
+    if (f.type && !PHOTO_TYPES.includes(f.type)) {
+      setErreurLocale('Format non pris en charge : PNG ou JPG uniquement.')
+      return
+    }
+    if (f.size > PHOTO_TAILLE_MAX) {
+      setErreurLocale('Photo trop lourde : 5 Mo maximum.')
+      return
+    }
+    setErreurLocale(null)
+    ajouterPhoto.mutate({ fichier: f, chantierId: chantierId || undefined })
+  }
+
+  return (
+    <Carte titre="Photos et notes de chantier">
+      {fiche.chantiers.length > 0 && (
+        <ChampSelection
+          libelle="Rattacher au chantier (facultatif)"
+          options={fiche.chantiers.map((c) => ({ valeur: c.id, libelle: c.libelle }))}
+          value={chantierId}
+          onChange={(e) => setChantierId(e.target.value)}
+        />
+      )}
+
+      <div className="flex flex-col gap-2">
+        <label htmlFor={idNote} className="text-libelle font-semibold text-text">Ajouter une note</label>
+        <textarea
+          id={idNote}
+          rows={2}
+          maxLength={2000}
+          placeholder="Code d’accès, consignes, relevé de cotes…"
+          value={texteNote}
+          onChange={(e) => setTexteNote(e.target.value)}
+          className="rounded-field border-[1.5px] border-border-control bg-surface p-3 text-corps font-medium text-text outline-none focus:border-2 focus:border-border-focus"
+        />
+        <div className="flex flex-wrap items-center gap-2">
+          <Bouton variante="secondaire" enCours={ajouterNote.isPending} disabled={!texteNote.trim()} onClick={soumettreNote}>
+            Ajouter la note
+          </Bouton>
+          <label
+            htmlFor={idPhoto}
+            className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-cta border-[1.5px] border-border-control bg-surface px-4 text-libelle font-bold text-text"
+          >
+            <Icone nom="appareilPhoto" className="size-4 text-accent" />
+            <input id={idPhoto} type="file" accept="image/png,image/jpeg" className="sr-only" disabled={ajouterPhoto.isPending} onChange={choisirPhoto} />
+            {ajouterPhoto.isPending ? 'Envoi…' : 'Ajouter une photo'}
+          </label>
+        </div>
+      </div>
+
+      {erreurLocale && <Alerte ton="erreur">{erreurLocale}</Alerte>}
+      {ajouterNote.isError && <Alerte ton="erreur">{messageErreur(ajouterNote.error.erreur)}</Alerte>}
+      {ajouterPhoto.isError && <Alerte ton="erreur">{messageErreur(ajouterPhoto.error.erreur)}</Alerte>}
+      {supprimer.isError && <Alerte ton="erreur">{messageErreur(supprimer.error.erreur)}</Alerte>}
+
+      {photos.length > 0 && (
+        <ul aria-label="Photos du dossier" className="grid grid-cols-2 gap-2">
+          {photos.map((p) => (
+            <MiniaturePhoto key={p.id} piece={p} enSuppression={supprimer.isPending} onSupprimer={() => supprimer.mutate(p.id)} />
+          ))}
+        </ul>
+      )}
+
+      {notes.length > 0 && (
+        <ul aria-label="Notes du dossier" className="flex flex-col gap-2">
+          {notes.map((n) => (
+            <li key={n.id} className="flex items-start gap-2 rounded-field border border-border bg-bg p-3">
+              <div className="min-w-0 flex-1">
+                <p className="text-corps whitespace-pre-wrap break-words">{n.texte_note}</p>
+                <p className="mt-1 text-meta text-secondary">
+                  {n.chantier_libelle ? `${n.chantier_libelle} · ` : ''}{dateCourte(n.created_at)}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Supprimer la note"
+                disabled={supprimer.isPending}
+                onClick={() => supprimer.mutate(n.id)}
+                className="flex size-8 shrink-0 items-center justify-center rounded-field text-secondary hover:bg-border hover:text-error"
+              >
+                <Icone nom="corbeille" className="size-4" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {photos.length === 0 && notes.length === 0 && (
+        <p className="text-meta text-secondary">Aucune photo ni note enregistrée pour ce dossier.</p>
+      )}
+    </Carte>
+  )
+}
+
+/** US-34 : liste des devis rattachés au client dans sa fiche E19. */
+function CarteDevisClient({ fiche }: { fiche: Fiche }) {
+  return (
+    <Carte titre="Devis du client">
+      {fiche.devis.length === 0 ? (
+        <p className="text-corps text-secondary">Aucun devis pour ce client pour l’instant.</p>
+      ) : (
+        <ul aria-label="Devis du client" className="-my-2 divide-y divide-border">
+          {fiche.devis.map((d) => (
+            <li key={d.id}>
+              <Link to={`/devis/${d.id}`} className="flex min-h-16 items-center gap-3 py-2.5">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-primary-soft">
+                  <Icone nom="document" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="text-corps font-bold">{d.numero ?? 'Brouillon'}</span>
+                    <Badge ton={tonStatut(d.statut)}>{libelleStatutSimple(d.statut)}</Badge>
+                  </span>
+                  <span className="block truncate text-meta text-secondary">
+                    {d.objet ?? 'Devis sans objet'} · {dateCourte(d.date_emission ?? d.created_at)}
+                  </span>
+                </span>
+                {d.total_ttc !== null && (
+                  <span className="shrink-0 text-right text-corps font-extrabold">{formaterEuros(d.total_ttc)}</span>
+                )}
+                <Icone nom="chevron" className="size-5 shrink-0 text-secondary" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Carte>
   )
 }
 
@@ -87,17 +304,15 @@ function Contenu({ fiche }: { fiche: Fiche }) {
         )}
       </Carte>
 
-      <Bientot id="e19.photos-notes" icone="appareilPhoto" sousTitre="Photos du chantier, code d’accès, consignes" />
-      <Bientot id="e19.historique" icone="document" sousTitre="Onglets Devis, Factures et Historique" />
+      <CartePieces fiche={fiche} />
+      <CarteDevisClient fiche={fiche} />
     </>
   )
 }
 
 /**
- * E19 — Fiche client réduite (D9, US-34 : coordonnées ; US-15 : chantiers). Itinéraire,
- * photos et notes, onglets Devis / Factures / Historique : « Bientôt ». « Nouveau devis »
- * ouvre E30 pour ce client.
- * Actions rapprochées du contenu (fond clair) : le composant « Bientôt » est prévu pour lui.
+ * E19 — Fiche client (US-15, US-34, US-35) : coordonnées, chantiers, photos et notes,
+ * devis rattachés. « Nouveau devis » ouvre E30 pour ce client.
  */
 export function FicheClient() {
   const { id = '' } = useParams()
@@ -139,7 +354,6 @@ export function FicheClient() {
         {f && <Contenu fiche={f} />}
       </main>
       <BarreActions>
-        {/* Sans dictée pour l'instant (M2) : devis depuis le catalogue, client prérempli (US-15, US-16). */}
         <Bouton className="flex-1" disabled={!f} onClick={() => navigate(`/devis/catalogue?client=${id}`)}>
           Nouveau devis
         </Bouton>

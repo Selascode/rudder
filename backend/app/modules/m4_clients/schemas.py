@@ -1,12 +1,13 @@
-"""Schémas Pydantic du module m4_clients (fiches clients et chantiers, version minimale).
+"""Schémas Pydantic du module m4_clients (fiches clients, chantiers, dossier US-34 & US-35).
 
 Requêtes en `extra="forbid"`. Champ facultatif : texte non vide ou `null` (convention m1 ;
 `null` efface la valeur en PATCH). Types et formats repris du MPD (`ck_client_type`,
-`ck_client_siret`, `ck_chantier_champs`).
+`ck_client_siret`, `ck_chantier_champs`, `ck_pj_contenu`).
 """
 
 import re
-from datetime import datetime
+from datetime import date, datetime
+from decimal import Decimal
 from typing import Annotated, Literal, Self
 from uuid import UUID
 
@@ -23,7 +24,9 @@ from pydantic import (
 from app.core.types_api import TexteNonVide
 
 TypeClient = Literal["PARTICULIER", "PRO"]
+TypePiece = Literal["PHOTO", "NOTE"]
 Texte255 = Annotated[TexteNonVide, StringConstraints(max_length=255)]
+TexteNote = Annotated[TexteNonVide, StringConstraints(max_length=2000)]
 Telephone = Annotated[TexteNonVide, StringConstraints(max_length=30)]
 Email = Annotated[EmailStr, StringConstraints(max_length=255)]
 
@@ -90,6 +93,50 @@ class ChantierOut(BaseModel):
 
 
 # ---------------------------------------------------------------------------
+# Dossier client (US-34 : devis du client ; US-35 : photos et notes)
+# ---------------------------------------------------------------------------
+
+
+class DevisClientOut(BaseModel):
+    """Devis rattaché au client dans sa fiche E19 (US-34)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    numero: str | None
+    numero_version: int
+    statut: str
+    objet: str | None
+    total_ttc: Decimal | None
+    date_emission: date | None
+    created_at: datetime
+
+
+class NoteCreate(BaseModel):
+    """Note libre rattachée au client ou à l'un de ses chantiers (US-35)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    texte_note: TexteNote
+    chantier_id: UUID | None = None
+
+
+class PieceDossierOut(BaseModel):
+    """Photo ou note du dossier client / chantier (US-35)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    type_element: TypePiece
+    client_id: UUID | None
+    chantier_id: UUID | None
+    chantier_libelle: str | None
+    texte_note: str | None
+    taille_octets: int | None
+    created_at: datetime
+
+
+# ---------------------------------------------------------------------------
 # Client
 # ---------------------------------------------------------------------------
 
@@ -149,16 +196,19 @@ class ClientOut(BaseModel):
     telephone: str | None
     adresse_facturation: str | None
     actif: bool
+    nb_devis_en_cours: int = 0
     created_at: datetime
 
 
 class ClientDetail(ClientOut):
-    """Fiche client (E19 réduite) : coordonnées et chantiers ACTIFS."""
+    """Fiche client (E19, US-34 & US-35) : coordonnées, chantiers actifs, devis et pièces."""
 
     chantiers: list[ChantierOut]
+    devis: list[DevisClientOut]
+    pieces: list[PieceDossierOut]
 
 
 class CompteurClients(BaseModel):
-    """Nombre de clients actifs (accueil E07) : la liste, elle, s'arrête à 200."""
+    """Nombre de clients actifs (accueil E07) : sans plafond."""
 
     clients: int

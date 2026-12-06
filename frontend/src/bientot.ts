@@ -30,11 +30,7 @@ export const BIENTOT = {
   // M3 — catalogue
   'e16.import-pdf': { libelle: 'Importer un PDF de tarifs', ecran: 'E16', activation: 'US-28 (V2)' },
   // M4 — clients
-  'e18.devis-en-cours': { libelle: 'Devis en cours', ecran: 'E18', activation: 'US-33 (M5)' },
   'e19.itineraire': { libelle: 'Itinéraire', ecran: 'E19', activation: 'Non planifié (service de cartographie externe)' },
-  'e19.photos-notes': { libelle: 'Photos et notes de chantier', ecran: 'E19', activation: 'US-35' },
-  'e19.historique': { libelle: 'Devis, factures et historique du client', ecran: 'E19', activation: 'US-34 avec M5 (devis), US-39 et US-41 (V2, factures), US-36 (V2, historique)' },
-  'e10bis1a.photos': { libelle: 'Photos du chantier', ecran: 'E10 bis 1a', activation: 'US-35' },
   // M5 — devis
   'e10.oublis': { libelle: 'Oublis possibles', ecran: 'E10', activation: 'US-21 (V2, suggestions de l’IA)' },
   'e10bis.oublis': { libelle: 'Suggestions de lignes souvent oubliées', ecran: 'E10 bis 6 (révision guidée)', activation: 'US-21 (V2, suggestions de l’IA)' },

@@ -1,28 +1,56 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api/client'
 import { type EchecApi, messageErreur } from '../api/erreurs'
 import type { components } from '../api/schema'
-import type { Chantier, FicheClient, TypeClient } from './clients'
+import { LIMITE_LISTE } from '../listes'
+import type { Chantier, FicheClient, PieceDossier, TypeClient } from './clients'
 
 type CreationClient = components['schemas']['ClientCreate']
 type MiseAJourClient = components['schemas']['ClientUpdate']
 type CreationChantier = components['schemas']['ChantierCreate']
 type MiseAJourChantier = components['schemas']['ChantierUpdate']
+type CreationNote = components['schemas']['NoteCreate']
 
 const CLE = ['clients'] as const
 const cleFiche = (id: string) => [...CLE, 'fiche', id] as const
 const echec = (statut: number, erreur: unknown): EchecApi => ({ statut, erreur })
 
-/** GET /clients : recherche sur le nom, filtre par type, actifs seulement (200 au plus). */
-export function useClients({ q = '', type }: { q?: string; type?: TypeClient } = {}) {
+/** GET /clients : recherche sur le nom, filtre par type, actifs seulement (première page). */
+export function useClients({ q = '', type, avecDevisEnCours = false }: { q?: string; type?: TypeClient; avecDevisEnCours?: boolean } = {}) {
   return useQuery({
-    queryKey: [...CLE, 'liste', { q, type }],
+    queryKey: [...CLE, 'liste', { q, type, avecDevisEnCours }],
     placeholderData: keepPreviousData, // pas d'écran vide entre deux frappes
     queryFn: async () => {
-      const { data, error } = await api.GET('/clients', { params: { query: { q: q || undefined, type_client: type } } })
+      const { data, error } = await api.GET('/clients', {
+        params: { query: { q: q || undefined, type_client: type, avec_devis_en_cours: avecDevisEnCours || undefined } },
+      })
       if (!data) throw new Error(messageErreur(error, 'Impossible de charger vos clients.'))
       return data
     },
+  })
+}
+
+/** GET /clients page par page (E18, sélecteur) : 200 par page, `decalage` pour la suivante. */
+export function usePagesClients({ q = '', type, avecDevisEnCours = false }: { q?: string; type?: TypeClient; avecDevisEnCours?: boolean } = {}) {
+  return useInfiniteQuery({
+    queryKey: [...CLE, 'liste', 'pages', { q, type, avecDevisEnCours }],
+    placeholderData: keepPreviousData,
+    initialPageParam: 0,
+    queryFn: async ({ pageParam }) => {
+      const { data, error } = await api.GET('/clients', {
+        params: {
+          query: {
+            q: q || undefined,
+            type_client: type,
+            avec_devis_en_cours: avecDevisEnCours || undefined,
+            decalage: pageParam,
+          },
+        },
+      })
+      if (!data) throw new Error(messageErreur(error, 'Impossible de charger vos clients.'))
+      return data
+    },
+    getNextPageParam: (page, pages) => (page.length === LIMITE_LISTE ? pages.length * LIMITE_LISTE : undefined),
   })
 }
 
@@ -40,7 +68,7 @@ export function useNombreClients(actif: boolean) {
   })
 }
 
-/** GET /clients/{id} : coordonnées et chantiers actifs (E19). */
+/** GET /clients/{id} : coordonnées, chantiers actifs, devis (US-34) et pièces (US-35). */
 export function useClient(id: string) {
   return useQuery({
     queryKey: cleFiche(id),
@@ -107,5 +135,73 @@ export function useModifierChantier(clientId: string, chantierId: string) {
       return data
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: cleFiche(clientId) }),
+  })
+}
+
+/** POST /clients/{id}/notes : ajoute une note au client ou à un chantier (US-35). */
+export function useAjouterNote(clientId: string) {
+  const queryClient = useQueryClient()
+  return useMutation<PieceDossier, EchecApi, CreationNote>({
+    mutationFn: async (corps) => {
+      const { data, error, response } = await api.POST('/clients/{client_id}/notes', {
+        params: { path: { client_id: clientId } },
+        body: corps,
+      })
+      if (!data) throw echec(response.status, error)
+      return data
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: cleFiche(clientId) }),
+  })
+}
+
+/** POST /clients/{id}/photos : dépose une photo PNG/JPG (≤ 5 Mo) sur S3 privé (US-35). */
+export function useAjouterPhoto(clientId: string) {
+  const queryClient = useQueryClient()
+  return useMutation<PieceDossier, EchecApi, { fichier: File; chantierId?: string; clientIdCible?: string }>({
+    mutationFn: async ({ fichier, chantierId, clientIdCible }) => {
+      const cible = clientIdCible ?? clientId
+      const { data, error, response } = await api.POST('/clients/{client_id}/photos', {
+        params: { path: { client_id: cible }, query: chantierId ? { chantier_id: chantierId } : undefined },
+        body: { fichier: fichier.name },
+        bodySerializer: () => {
+          const formulaire = new FormData()
+          formulaire.append('fichier', fichier)
+          return formulaire
+        },
+      })
+      if (!data) throw echec(response.status, error)
+      return data
+    },
+    onSuccess: (_data, vars) => queryClient.invalidateQueries({ queryKey: cleFiche(vars.clientIdCible ?? clientId) }),
+  })
+}
+
+/** DELETE /pieces/{piece_id} : supprime une photo ou une note du dossier (US-35). */
+export function useSupprimerPiece(clientId: string) {
+  const queryClient = useQueryClient()
+  return useMutation<void, EchecApi, string>({
+    mutationFn: async (pieceId) => {
+      const { error, response } = await api.DELETE('/pieces/{piece_id}', {
+        params: { path: { piece_id: pieceId } },
+      })
+      if (!response.ok) throw echec(response.status, error)
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: cleFiche(clientId) }),
+  })
+}
+
+/** GET /pieces/{piece_id}/contenu : octets d'une photo de chantier authentifiée (US-35). */
+export function usePhotoBlob(pieceId: string) {
+  return useQuery({
+    queryKey: ['pieces', 'contenu', pieceId],
+    staleTime: 10 * 60 * 1000,
+    queryFn: async () => {
+      const { data, error } = await api.GET('/pieces/{piece_id}/contenu', {
+        params: { path: { piece_id: pieceId } },
+        parseAs: 'blob',
+      })
+      if (!data) throw new Error(messageErreur(error, 'Photo indisponible.'))
+      return data
+    },
   })
 }

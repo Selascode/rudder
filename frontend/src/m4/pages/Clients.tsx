@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { nombreEnTexte } from '../../listes'
-import { Bientot } from '../../ui/Bientot'
+import { Badge } from '../../ui/Badge'
+import { Bouton } from '../../ui/Bouton'
 import { ChampRecherche } from '../../ui/ChampRecherche'
 import { cx } from '../../ui/classes'
 import { ActionEnTete, EnTeteEcran } from '../../ui/EnTeteEcran'
@@ -9,7 +10,7 @@ import { Chargement, EchecChargement } from '../../ui/Etats'
 import { Icone } from '../../ui/Icone'
 import { useDiffere } from '../../useDiffere'
 import { type Client, initiales, lettreDeGroupe, libelleTypeClient, type TypeClient } from '../clients'
-import { useClients } from '../requetes'
+import { usePagesClients } from '../requetes'
 
 const FILTRES: Array<{ valeur: TypeClient | undefined; libelle: string }> = [
   { valeur: undefined, libelle: 'Tous' },
@@ -37,16 +38,16 @@ function parLettre(clients: Client[]): Array<[string, Client[]]> {
 }
 
 /**
- * E18 — Clients (US-34 : retrouver un client). Recherche sur le nom (l'API ne cherche ni la
- * ville ni le téléphone), filtre par type. « Devis en cours » et statuts de devis : « Bientôt »
- * (M5) ; aucun badge de statut par ligne tant qu'aucun devis n'existe.
+ * E18 — Clients (US-34) : recherche par nom, filtres par type et « Devis en cours »,
+ * pagination infinie par pages de 200 (« Afficher plus », plus aucun plafond).
  */
 export function Clients() {
   const [recherche, setRecherche] = useState('')
   const [type, setType] = useState<TypeClient | undefined>(undefined)
+  const [avecDevisEnCours, setAvecDevisEnCours] = useState(false)
   const q = useDiffere(recherche.trim())
-  const clients = useClients({ q, type })
-  const liste = clients.data
+  const clients = usePagesClients({ q, type, avecDevisEnCours })
+  const liste = clients.data?.pages.flat()
 
   return (
     <div className="mx-auto min-h-dvh max-w-[480px] bg-bg">
@@ -54,7 +55,7 @@ export function Clients() {
         titre="Clients"
         retour="/accueil"
         action={<ActionEnTete vers="/clients/nouveau">Nouveau</ActionEnTete>}
-        sousTitre={liste === undefined ? '…' : nombreEnTexte(liste.length, 'client', 'clients')}
+        sousTitre={liste === undefined ? '…' : nombreEnTexte(liste.length, 'client', 'clients', clients.hasNextPage)}
       />
       <main className="flex flex-col gap-4 px-6 py-5">
         <ChampRecherche libelle="Rechercher un client" placeholder="Nom du client…" value={recherche} onChange={(e) => setRecherche(e.target.value)} />
@@ -73,14 +74,24 @@ export function Clients() {
               {f.libelle}
             </button>
           ))}
-          <Bientot id="e18.devis-en-cours" forme="pastille" />
+          <button
+            type="button"
+            aria-pressed={avecDevisEnCours}
+            onClick={() => setAvecDevisEnCours((v) => !v)}
+            className={cx(
+              'h-12 shrink-0 rounded-pill px-4 text-libelle font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus',
+              avecDevisEnCours ? 'bg-ink text-on-ink' : 'border-[1.5px] border-border-control bg-surface text-text',
+            )}
+          >
+            Devis en cours
+          </button>
         </div>
 
         {clients.isPending && <Chargement libelle="Chargement de vos clients…" />}
-        {clients.isError && <EchecChargement message={clients.error.message} onReessayer={() => void clients.refetch()} />}
+        {clients.isError && !clients.isFetchNextPageError && <EchecChargement message={clients.error.message} onReessayer={() => void clients.refetch()} />}
         {liste && liste.length === 0 && (
           <p className="rounded-card border border-border bg-surface p-5 text-center text-corps text-secondary">
-            {q || type ? 'Aucun client ne correspond à votre recherche.' : 'Aucun client : créez le premier avec « Nouveau ».'}
+            {q || type || avecDevisEnCours ? 'Aucun client ne correspond à votre recherche.' : 'Aucun client : créez le premier avec « Nouveau ».'}
           </p>
         )}
         {liste && liste.length > 0 && (
@@ -95,7 +106,14 @@ export function Clients() {
                         <Avatar nom={c.nom_ou_raison_sociale} />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-[15px] font-bold">{c.nom_ou_raison_sociale}</span>
-                          <span className="block text-meta text-secondary">{libelleTypeClient(c.type_client)}</span>
+                          <span className="flex flex-wrap items-center gap-2 text-meta text-secondary">
+                            <span>{libelleTypeClient(c.type_client)}</span>
+                            {(c.nb_devis_en_cours ?? 0) > 0 && (
+                              <Badge ton="accent">
+                                {c.nb_devis_en_cours} devis en cours
+                              </Badge>
+                            )}
+                          </span>
                         </span>
                         <Icone nom="chevron" className="size-5 shrink-0 text-secondary" />
                       </Link>
@@ -106,6 +124,12 @@ export function Clients() {
             ))}
           </div>
         )}
+        {clients.hasNextPage && (
+          <Bouton variante="secondaire" pleineLargeur enCours={clients.isFetchingNextPage} onClick={() => void clients.fetchNextPage()}>
+            Afficher plus
+          </Bouton>
+        )}
+        {clients.isFetchNextPageError && <EchecChargement message={clients.error.message} onReessayer={() => void clients.fetchNextPage()} />}
       </main>
     </div>
   )

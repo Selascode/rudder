@@ -1,18 +1,18 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { type ReactNode, useState } from 'react'
+import { type ChangeEvent, type ReactNode, useId, useState } from 'react'
 import { type FieldErrors, type UseFormRegisterReturn, useForm } from 'react-hook-form'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { type EchecApi, erreursParChamp, messageErreur } from '../../api/erreurs'
 import { retourDemande } from '../../navigation'
 import { Alerte } from '../../ui/Alerte'
 import { BarreActions } from '../../ui/BarreActions'
-import { Bientot } from '../../ui/Bientot'
 import { Bouton } from '../../ui/Bouton'
 import { Carte } from '../../ui/Carte'
 import { CaseACocher } from '../../ui/CaseACocher'
 import { ChampTexte } from '../../ui/ChampTexte'
 import { EnTeteEcran } from '../../ui/EnTeteEcran'
 import { Chargement, EchecChargement } from '../../ui/Etats'
+import { Icone } from '../../ui/Icone'
 import { Pastilles } from '../../ui/Pastilles'
 import {
   corpsCoordonnees,
@@ -27,9 +27,11 @@ import {
   type ValeursNouveauClient,
 } from '../clients'
 import { prerempliDemande } from '../prerempli'
-import { useClient, useCreerClient, useModifierClient } from '../requetes'
+import { useAjouterPhoto, useClient, useCreerClient, useModifierClient } from '../requetes'
 
 const ID_FORMULAIRE = 'fiche-client'
+const PHOTO_TYPES = ['image/png', 'image/jpeg']
+const PHOTO_TAILLE_MAX = 5 * 1024 * 1024
 
 /** Champs de l'API → champs du formulaire, pour afficher un 422 sous le bon champ. */
 const CHAMP_FORMULAIRE: Record<string, keyof ValeursClient> = {
@@ -108,19 +110,23 @@ function Gabarit({ titre, retour, libelleEnvoi, enCours, children }: { titre: st
 }
 
 /**
- * E10 bis 1a — Nouvelle fiche client (US-15, US-34) : coordonnées et premier chantier
- * facultatif, créés ensemble. « Le chantier est à cette adresse » (D5) crée le chantier
- * « Adresse du client ». Photos : « Bientôt » (US-35) ; pas de badge « Dictée ». Depuis une
- * dictée : préremplie avec le client et l'adresse du chantier cités (DEC-049).
+ * E10 bis 1a — Nouvelle fiche client (US-15, US-34, US-35) : coordonnées, premier chantier
+ * facultatif et photos de chantier facultatives, envoyées aussitôt la fiche créée.
+ * Depuis une dictée : préremplie avec le client et l'adresse du chantier cités (DEC-049).
  */
 export function NouveauClient() {
   const navigate = useNavigate()
   const etat = useLocation().state
+  const idPhotos = useId()
   // Depuis un devis (E10 bis 1b) : retour au choix du client, fiche créée présélectionnée.
   const retour = retourDemande(etat)
   // Depuis une dictée (DEC-049) : nom, type et adresse du chantier cités, modifiables.
   const p = prerempliDemande(etat)
   const creer = useCreerClient()
+  const ajouterPhoto = useAjouterPhoto('')
+  const [photos, setPhotos] = useState<File[]>([])
+  const [erreurPhoto, setErreurPhoto] = useState<string | null>(null)
+  const [envoiPhotos, setEnvoiPhotos] = useState(false)
   const [erreurGlobale, setErreurGlobale] = useState<string | null>(null)
   const formulaire = useForm<ValeursNouveauClient>({
     resolver: zodResolver(schemaNouveauClient),
@@ -140,17 +146,53 @@ export function NouveauClient() {
   const aAdresseClient = watch('chantier_a_adresse_client')
   const e = formState.errors
 
+  const choisirPhotos = (ev: ChangeEvent<HTMLInputElement>) => {
+    const fichiers = Array.from(ev.target.files ?? [])
+    ev.target.value = ''
+    if (!fichiers.length) return
+    const valides: File[] = []
+    for (const f of fichiers) {
+      if (f.type && !PHOTO_TYPES.includes(f.type)) {
+        setErreurPhoto('Format non pris en charge : PNG ou JPG uniquement.')
+        return
+      }
+      if (f.size > PHOTO_TAILLE_MAX) {
+        setErreurPhoto('Photo trop lourde : 5 Mo maximum.')
+        return
+      }
+      valides.push(f)
+    }
+    setErreurPhoto(null)
+    setPhotos((prev) => [...prev, ...valides].slice(0, 10))
+  }
+
   const envoyer = (v: ValeursNouveauClient) => {
     setErreurGlobale(null)
     creer.mutate(corpsNouveauClient(v), {
-      onSuccess: (fiche) => (retour ? navigate(retour, { replace: true, state: { clientCree: fiche.id } }) : navigate(`/clients/${fiche.id}`, { replace: true })),
+      onSuccess: async (fiche) => {
+        if (photos.length > 0) {
+          setEnvoiPhotos(true)
+          const premierChantierId = fiche.chantiers[0]?.id
+          for (const fichier of photos) {
+            try {
+              await ajouterPhoto.mutateAsync({ fichier, chantierId: premierChantierId, clientIdCible: fiche.id })
+            } catch {
+              // Photo optionnelle : la fiche est déjà créée, l'artisan pourra réessayer sur E19.
+            }
+          }
+          setEnvoiPhotos(false)
+        }
+        if (retour) navigate(retour, { replace: true, state: { clientCree: fiche.id } })
+        else navigate(`/clients/${fiche.id}`, { replace: true })
+      },
       onError: (echec) => setErreurGlobale(placer(echec, (champ, message) => setError(champ, { message }))),
     })
   }
 
+  const enCours = creer.isPending || envoiPhotos
   return (
-    <Gabarit titre="Nouvelle fiche client" retour="/clients" libelleEnvoi="Créer la fiche" enCours={creer.isPending}>
-      <form id={ID_FORMULAIRE} noValidate onSubmit={handleSubmit(envoyer)} aria-busy={creer.isPending} className="flex flex-col gap-4">
+    <Gabarit titre="Nouvelle fiche client" retour="/clients" libelleEnvoi="Créer la fiche" enCours={enCours}>
+      <form id={ID_FORMULAIRE} noValidate onSubmit={handleSubmit(envoyer)} aria-busy={enCours} className="flex flex-col gap-4">
         <Coordonnees type={watch('type_client')} choisirType={(t) => setValue('type_client', t)} champ={(nom) => register(nom)} erreurs={e} />
         <CaseACocher {...register('chantier_a_adresse_client')}>Le chantier est à cette adresse</CaseACocher>
         {!aAdresseClient && (
@@ -159,7 +201,35 @@ export function NouveauClient() {
             <ChampTexte libelle="Adresse du chantier" placeholder="Ex. 3 chemin des Vignes, 69400 Villefranche" erreur={e.chantier_adresse?.message} {...register('chantier_adresse')} />
           </Carte>
         )}
-        <Bientot id="e10bis1a.photos" icone="appareilPhoto" sousTitre="Facultatif" />
+        <Carte titre="Photos du chantier (facultatif)">
+          <p className="text-meta text-secondary">PNG ou JPG, 5 Mo maximum par photo.</p>
+          <label
+            htmlFor={idPhotos}
+            className="inline-flex h-12 w-fit cursor-pointer items-center gap-2 rounded-cta border-[1.5px] border-border-control bg-surface px-4 text-libelle font-bold text-text"
+          >
+            <Icone nom="appareilPhoto" className="size-4 text-accent" />
+            <input id={idPhotos} type="file" accept="image/png,image/jpeg" multiple className="sr-only" onChange={choisirPhotos} />
+            Ajouter des photos
+          </label>
+          {erreurPhoto && <Alerte ton="erreur">{erreurPhoto}</Alerte>}
+          {photos.length > 0 && (
+            <ul aria-label="Photos sélectionnées" className="flex flex-wrap gap-2">
+              {photos.map((f, idx) => (
+                <li key={`${f.name}-${idx}`} className="inline-flex items-center gap-1.5 rounded-pill border border-border bg-bg py-1 pr-2 pl-3 text-meta font-semibold">
+                  <span className="max-w-[180px] truncate">{f.name}</span>
+                  <button
+                    type="button"
+                    aria-label={`Retirer ${f.name}`}
+                    onClick={() => setPhotos((prev) => prev.filter((_, i) => i !== idx))}
+                    className="flex size-5 items-center justify-center rounded-pill text-secondary hover:text-text"
+                  >
+                    <Icone nom="croix" className="size-3.5" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Carte>
         {erreurGlobale && <Alerte ton="erreur">{erreurGlobale}</Alerte>}
       </form>
     </Gabarit>

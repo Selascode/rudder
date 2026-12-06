@@ -59,9 +59,9 @@ const prestation = (surcharges: Partial<Prestation>): Prestation => ({
 
 const client = (surcharges: Partial<Client>): Client => ({
   id: 'c1', nom_ou_raison_sociale: 'Jean Martin', type_client: 'PARTICULIER', siret: null, email: null, telephone: null,
-  adresse_facturation: '12 rue des Lilas, 69003 Lyon', actif: true, created_at: '2026-11-15T10:00:00Z', ...surcharges,
+  adresse_facturation: '12 rue des Lilas, 69003 Lyon', actif: true, nb_devis_en_cours: 0, created_at: '2026-11-15T10:00:00Z', ...surcharges,
 })
-const fiche = (surcharges: Partial<FicheClient> = {}): FicheClient => ({ ...client({}), chantiers: [], ...surcharges })
+const fiche = (surcharges: Partial<FicheClient> = {}): FicheClient => ({ ...client({}), chantiers: [], devis: [], pieces: [], ...surcharges })
 
 const resume = (d: Devis): ResumeDevis => ({
   id: d.id, dossier_id: d.dossier_id, numero: d.numero, numero_dossier: d.numero_dossier, numero_version: d.numero_version, statut: d.statut,
