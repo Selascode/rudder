@@ -1234,6 +1234,68 @@
         "title": "PiloteResume",
         "type": "object"
       },
+      "SignalementIAOut": {
+        "description": "Signalement envoyé par un artisan (objet + commentaire, jamais de transcription).",
+        "properties": {
+          "commentaire": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commentaire"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "demande_source_id": {
+            "format": "uuid",
+            "title": "Demande Source Id",
+            "type": "string"
+          },
+          "entreprise_id": {
+            "format": "uuid",
+            "title": "Entreprise Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "nom_commercial": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nom Commercial"
+          },
+          "objet": {
+            "title": "Objet",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "entreprise_id",
+          "nom_commercial",
+          "demande_source_id",
+          "objet",
+          "commentaire",
+          "created_at"
+        ],
+        "title": "SignalementIAOut",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -2030,6 +2092,78 @@
           }
         ],
         "summary": "Deposer Logo",
+        "tags": [
+          "back-office"
+        ]
+      }
+    },
+    "/admin/signalements": {
+      "get": {
+        "description": "Signalements d'erreur IA déposés par les artisans (objet et commentaire, US-12).",
+        "operationId": "lister_signalements_admin_signalements_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "entreprise_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Entreprise Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limite",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limite",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SignalementIAOut"
+                  },
+                  "title": "Response Lister Signalements Admin Signalements Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lister Signalements",
         "tags": [
           "back-office"
         ]

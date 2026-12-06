@@ -8,7 +8,7 @@ import { Carte } from '../../ui/Carte'
 import { Chargement, EchecChargement } from '../../ui/Etats'
 import { Icone } from '../../ui/Icone'
 import { LigneInfo } from '../../ui/LigneInfo'
-import { consentementActif, useConsentements, useRetirerDictee } from '../requetes'
+import { consentementActif, useConsentements, useModifierPreferences, useMoi, useRetirerDictee } from '../requetes'
 
 const dateFr = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })
 
@@ -47,6 +47,42 @@ function RetraitDictee({ onRetire }: { onRetire: () => void }) {
  * par un professionnel avant production (RG_07). Retrait du consentement à la dictée actif
  * (art. 7.3) ; export et suppression du compte : « Bientôt » (US-46).
  */
+function InterrupteurNotifications() {
+  const moi = useMoi()
+  const modifier = useModifierPreferences()
+  const actif = moi.data?.utilisateur.notifications_email_actives
+  if (actif === undefined) return null
+  return (
+    <div className="flex flex-col gap-2">
+      <LigneInfo
+        icone="cloche"
+        titre="Notifications par e-mail"
+        sousTitre="Être prévenu quand une dictée est prête ou en erreur"
+        droite={
+          <button
+            type="button"
+            role="switch"
+            aria-checked={actif}
+            aria-label="Notifications par e-mail"
+            disabled={modifier.isPending}
+            onClick={() => modifier.mutate({ notifications_email_actives: !actif })}
+            className={`relative flex h-12 w-14 shrink-0 items-center rounded-pill px-1 transition-colors focus-visible:outline-2 focus-visible:outline-border-focus ${
+              actif ? 'bg-primary' : 'bg-border-control'
+            }`}
+          >
+            <span
+              className={`size-6 rounded-full bg-surface shadow-xs transition-transform ${
+                actif ? 'translate-x-6' : 'translate-x-0'
+              }`}
+            />
+          </button>
+        }
+      />
+      {modifier.isError && <Alerte ton="erreur">Impossible d’enregistrer votre préférence.</Alerte>}
+    </div>
+  )
+}
+
 export function Confidentialite() {
   const consentements = useConsentements()
   const [retire, setRetire] = useState(false)
@@ -105,6 +141,7 @@ export function Confidentialite() {
           />
           {dictee && <RetraitDictee onRetire={() => setRetire(true)} />}
           {retire && !dictee && <Alerte ton="succes">Consentement retiré : la dictée est désactivée.</Alerte>}
+          {consentements.isSuccess && <InterrupteurNotifications />}
           <LigneInfo
             icone="documentValide"
             titre="Documents acceptés"

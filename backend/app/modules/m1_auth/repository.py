@@ -236,6 +236,26 @@ async def modifier_entreprise(
     )
 
 
+async def maj_preferences_utilisateur(
+    s: AsyncSession, utilisateur_id: UUID, *, notifications_email_actives: bool
+) -> RowMapping | None:
+    """Met à jour l'interrupteur de notifications e-mail (US-11, colonne autorisée par 0012)."""
+    return (
+        (
+            await s.execute(
+                text(
+                    "UPDATE utilisateur SET notifications_email_actives = :actif "
+                    "WHERE id = :id AND supprime_le IS NULL "
+                    f"RETURNING {_UTILISATEUR_COLONNES}"
+                ),
+                {"actif": notifications_email_actives, "id": utilisateur_id},
+            )
+        )
+        .mappings()
+        .first()
+    )
+
+
 async def definir_logo(s: AsyncSession, entreprise_id: UUID, cle: str | None) -> RowMapping | None:
     """Pose (ou efface) la clé S3 du logo : colonne fixe, jamais fournie par le client."""
     return (

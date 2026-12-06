@@ -136,3 +136,45 @@ async def dates_des_dictees(s: AsyncSession, ids: Sequence[UUID]) -> dict[UUID, 
         {"ids": [str(i) for i in ids]},
     )
     return {lg.id: lg.created_at for lg in lignes}
+
+
+@dataclass(frozen=True, slots=True)
+class SignalementEquipe:
+    """Signalement d'erreur IA lisible par le back-office (US-12, migration 0012).
+    Ne porte jamais la transcription, la saisie ni l'audio."""
+
+    id: UUID
+    entreprise_id: UUID
+    demande_source_id: UUID
+    objet: str
+    commentaire: str | None
+    created_at: datetime
+
+
+async def lister_signalements(
+    s: AsyncSession, *, entreprise_id: UUID | None = None, limite: int = 50
+) -> list[SignalementEquipe]:
+    """Signalements IA les plus récents, lus sous `backoffice_user` (US-12)."""
+    clause = "WHERE entreprise_id = :eid " if entreprise_id is not None else ""
+    params: dict[str, object] = {"limite": limite}
+    if entreprise_id is not None:
+        params["eid"] = entreprise_id
+    lignes = await s.execute(
+        text(
+            "SELECT id, entreprise_id, demande_source_id, objet, commentaire, created_at "
+            f"FROM signalement_ia {clause}"
+            "ORDER BY created_at DESC, id DESC LIMIT :limite"
+        ),
+        params,
+    )
+    return [
+        SignalementEquipe(
+            id=lg.id,
+            entreprise_id=lg.entreprise_id,
+            demande_source_id=lg.demande_source_id,
+            objet=lg.objet,
+            commentaire=lg.commentaire,
+            created_at=lg.created_at,
+        )
+        for lg in lignes
+    ]

@@ -241,6 +241,13 @@ class UtilisateurOut(_Lecture):
     prenom: str | None
     role: str
     email_verifie: bool
+    notifications_email_actives: bool
+
+
+class PreferencesUpdate(_Requete):
+    """Préférences de l'utilisateur connecté (US-11)."""
+
+    notifications_email_actives: bool
 
 
 class MeOut(BaseModel):

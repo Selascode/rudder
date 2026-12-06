@@ -7,8 +7,9 @@ import { EnTeteEcran } from '../../ui/EnTeteEcran'
 import { Chargement, EchecChargement } from '../../ui/Etats'
 import { Icone } from '../../ui/Icone'
 import { ETAPE_CLIENT, urlRevision } from '../../m5/revision'
+import { BoutonSignalement } from '../BoutonSignalement'
 import { EtapesTraitement, etapesDe } from '../composants'
-import { type DemandeDetail, useDemande, useReessayer } from '../requetes'
+import { type DemandeDetail, estTerminee, useDemande, useReessayer } from '../requetes'
 
 const EN_COURS: Partial<Record<DemandeDetail['statut'], string>> = {
   ENVOYE: 'En file d’attente',
@@ -93,6 +94,7 @@ export function SuiviDictee() {
                 <p className="text-corps font-medium whitespace-pre-line text-text">{d.texte}</p>
               </Carte>
             )}
+            {estTerminee(d.statut) && <BoutonSignalement demandeId={d.id} />}
           </>
         )}
       </main>

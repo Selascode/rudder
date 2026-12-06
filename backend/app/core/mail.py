@@ -174,3 +174,43 @@ def invitation_pilote_email(to: str, token: str, nom_entreprise: str | None) -> 
         text=f"{intro}\n\n{lien}\n\n{validite}\n",
         html=_html("Bienvenue sur Rudder", intro, "Choisir mon mot de passe", lien, validite),
     )
+
+
+def _frontend_path(path: str) -> str:
+    base = (get_settings().FRONTEND_URL or "").rstrip("/")
+    return f"{base}{path}"
+
+
+def notification_dictee_prete_email(to: str, prenom: str | None, devis_id: str) -> OutgoingEmail:
+    """Notification neutre US-11 (devis prêt à vérifier) : aucun contenu métier, aucune
+    transcription, aucun nom de client ni montant dans l'email."""
+    lien = _frontend_path(f"/devis/{devis_id}/revision/1")
+    salut = f"Bonjour {prenom}, " if prenom else "Bonjour, "
+    intro = (
+        f"{salut}votre devis issu de votre dictée est prêt à être vérifié. "
+        "Relisez-le et validez-le dans Rudder avant de l'envoyer."
+    )
+    pied = "Vous pouvez désactiver ces emails depuis Confidentialité dans Rudder."
+    return OutgoingEmail(
+        to=to,
+        subject="Votre devis Rudder est prêt à valider",
+        text=f"{intro}\n\n{lien}\n\n{pied}\n",
+        html=_html("Devis prêt à valider", intro, "Vérifier mon devis", lien, pied),
+    )
+
+
+def notification_dictee_erreur_email(to: str, prenom: str | None, demande_id: str) -> OutgoingEmail:
+    """Notification neutre US-11 (échec du traitement) : aucun contenu métier dans l'email."""
+    lien = _frontend_path(f"/devis/dictees/{demande_id}")
+    salut = f"Bonjour {prenom}, " if prenom else "Bonjour, "
+    intro = (
+        f"{salut}une de vos dictées n'a pas pu être traitée. "
+        "Vous pouvez relancer le traitement ou créer le devis à la main depuis Rudder."
+    )
+    pied = "Vous pouvez désactiver ces emails depuis Confidentialité dans Rudder."
+    return OutgoingEmail(
+        to=to,
+        subject="Votre dictée Rudder n'a pas pu être traitée",
+        text=f"{intro}\n\n{lien}\n\n{pied}\n",
+        html=_html("Dictée à relancer", intro, "Voir la dictée", lien, pied),
+    )

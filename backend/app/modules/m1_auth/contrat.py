@@ -15,9 +15,11 @@ from app.modules.m1_auth.service import Logo, lire_logo
 
 __all__ = [
     "CONSENTEMENTS_IA",
+    "DestinataireNotification",
     "EntrepriseDevis",
     "Logo",
     "consentement_ia_actif",
+    "destinataire_notification",
     "entreprise_courante",
     "logo_entreprise",
 ]
@@ -70,6 +72,41 @@ async def logo_entreprise(s: AsyncSession, cle: str) -> Logo:
     sinon ; `StorageError` si l'objet est illisible."""
     entreprise_id = (await s.execute(text("SELECT app_entreprise_id()"))).scalar_one()
     return await lire_logo(entreprise_id, cle)
+
+
+@dataclass(frozen=True, slots=True)
+class DestinataireNotification:
+    """Coordonnées minimales d'un utilisateur pour l'envoi d'une notification e-mail (US-11)."""
+
+    email: str
+    prenom: str | None
+    notifications_email_actives: bool
+
+
+async def destinataire_notification(
+    s: AsyncSession, utilisateur_id: UUID
+) -> DestinataireNotification | None:
+    """Lit sous RLS l'adresse et la préférence de notification de l'auteur d'une dictée."""
+    ligne = (
+        (
+            await s.execute(
+                text(
+                    "SELECT email, prenom, notifications_email_actives FROM utilisateur "
+                    "WHERE id = :uid AND supprime_le IS NULL AND email_verifie = true"
+                ),
+                {"uid": utilisateur_id},
+            )
+        )
+        .mappings()
+        .first()
+    )
+    if ligne is None:
+        return None
+    return DestinataireNotification(
+        email=ligne["email"],
+        prenom=ligne["prenom"],
+        notifications_email_actives=bool(ligne["notifications_email_actives"]),
+    )
 
 
 async def consentement_ia_actif(s: AsyncSession, utilisateur_id: UUID) -> bool:

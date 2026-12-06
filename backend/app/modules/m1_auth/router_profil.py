@@ -18,6 +18,8 @@ from app.modules.m1_auth.schemas import (
     EntrepriseOut,
     EntrepriseUpdate,
     MeOut,
+    PreferencesUpdate,
+    UtilisateurOut,
 )
 
 router = APIRouter(tags=["profil"])
@@ -29,6 +31,12 @@ TenantDb = Annotated[AsyncSession, Depends(get_tenant_db)]
 @router.get("/me", response_model=MeOut)
 async def me(ctx: Ctx, s: TenantDb) -> MeOut:
     return await service.get_me(s, ctx)
+
+
+@router.patch("/me/preferences", response_model=UtilisateurOut)
+async def patch_preferences(data: PreferencesUpdate, ctx: Ctx, s: TenantDb) -> UtilisateurOut:
+    """Active ou désactive les notifications e-mail de fin de dictée (US-11)."""
+    return await service.update_preferences(s, ctx, data)
 
 
 @router.patch("/entreprise", response_model=EntrepriseOut)

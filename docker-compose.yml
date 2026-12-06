@@ -155,8 +155,18 @@ services:
       S3_ACCESS_KEY: ${S3_ACCESS_KEY:?définir S3_ACCESS_KEY dans .env}
       S3_SECRET_KEY: ${S3_SECRET_KEY:?définir S3_SECRET_KEY dans .env}
       S3_BUCKET_NAME: ${S3_BUCKET_NAME:?définir S3_BUCKET_NAME dans .env}
+      # --- US-11 : notifications e-mail neutres de fin de traitement ---
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_USER: ${SMTP_USER?définir SMTP_USER dans .env (vide = sans authentification)}
+      SMTP_PASSWORD: ${SMTP_PASSWORD?définir SMTP_PASSWORD dans .env (vide = sans authentification)}
+      MAIL_FROM_EMAIL: ${MAIL_FROM_EMAIL:-no-reply@rudder.local}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Rudder}
     depends_on:
       db:
+        condition: service_healthy
+      mailpit:
         condition: service_healthy
       minio:
         condition: service_healthy

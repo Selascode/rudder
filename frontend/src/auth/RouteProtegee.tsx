@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
 import { conditionsAcceptees, useConsentements } from '../m1/requetes'
+import { BandeauNotifications } from '../m2/BandeauNotifications'
 import { SynchroDictees } from '../m2/SynchroDictees'
 import { Icone } from '../ui/Icone'
 import { useSession } from './contexte'
@@ -45,10 +46,16 @@ function EcranHorsLigne() {
 function PorteConditions({ children }: { children: ReactNode }) {
   const consentements = useConsentements()
   const location = useLocation()
-  if (consentements.isSuccess && !conditionsAcceptees(consentements.data)) {
+  const acceptees = consentements.isSuccess && conditionsAcceptees(consentements.data)
+  if (consentements.isSuccess && !acceptees) {
     return <Navigate to="/conditions" replace state={{ depuis: location.pathname }} />
   }
-  return children
+  return (
+    <>
+      {acceptees && <BandeauNotifications />}
+      {children}
+    </>
+  )
 }
 
 /**

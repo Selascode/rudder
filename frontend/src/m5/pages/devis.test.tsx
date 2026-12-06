@@ -75,7 +75,7 @@ const dictee = (surcharges: Partial<DemandeDetail> = {}): DemandeDetail => ({
   id: 'dem1', idempotency_key: 'k1', type_source: 'VOCAL', statut: 'PRET', nb_tentatives: 0, erreur_message: null,
   created_at: '2026-11-20T08:55:00Z', updated_at: '2026-11-20T09:00:00Z', devis_id: 'd1', texte: 'Salle de bain pour M. Garnier…',
   duree_secondes: 12, audio_disponible: true, client_cite: 'M. Garnier', type_client_cite: 'PARTICULIER',
-  adresse_citee: '12 rue des Lilas, Nantes', ...surcharges,
+  adresse_citee: '12 rue des Lilas, Nantes', signalements: [], ...surcharges,
 })
 
 function simulerApi({ devis = devisDe(), ent = entreprise(), prestations = [] as Prestation[], clients = [] as Client[], ficheClient = fiche(), demande = dictee() } = {}) {

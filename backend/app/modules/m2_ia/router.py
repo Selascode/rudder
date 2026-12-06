@@ -12,7 +12,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import TenantContext, get_tenant_context, get_tenant_db
 from app.modules.m2_ia import audio, service
-from app.modules.m2_ia.schemas import DemandeDetail, DemandeOut, TexteSaisi, TypeSource
+from app.modules.m2_ia.schemas import (
+    DemandeDetail,
+    DemandeOut,
+    SignalementCreate,
+    SignalementOut,
+    TexteSaisi,
+    TypeSource,
+)
 
 router = APIRouter(prefix="/demandes", tags=["demandes"])
 
@@ -71,3 +78,21 @@ async def lire_demande(demande_id: UUID, s: TenantDb) -> DemandeDetail:
 async def reessayer_demande(demande_id: UUID, ctx: Ctx, s: TenantDb) -> DemandeDetail:
     """ERREUR -> ENVOYE (US-09). 409 si la demande n'est pas en erreur."""
     return await service.reessayer(s, ctx, demande_id)
+
+
+@router.post("/{demande_id}/notification-vue", response_model=DemandeOut)
+async def marquer_notification_vue(demande_id: UUID, s: TenantDb) -> DemandeOut:
+    """Marque comme vue la notification in-app d'une demande (US-11)."""
+    return await service.marquer_notification_vue(s, demande_id)
+
+
+@router.post(
+    "/{demande_id}/signalements",
+    response_model=SignalementOut,
+    status_code=status.HTTP_201_CREATED,
+)
+async def signaler_demande(
+    demande_id: UUID, data: SignalementCreate, s: TenantDb
+) -> SignalementOut:
+    """Signale une erreur de transcription ou d'extraction IA (US-12)."""
+    return await service.signaler(s, demande_id, data)

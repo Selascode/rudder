@@ -42,6 +42,7 @@ from app.modules.m7_backoffice.schemas import (
     PiloteDetail,
     PiloteOut,
     PiloteResume,
+    SignalementIAOut,
 )
 from app.modules.m7_backoffice.securite import SessionEquipe
 
@@ -257,3 +258,17 @@ async def lire_metriques(
     """Indicateurs agrégés par pilote : nombres, taux et durées, sans contenu de devis."""
     _, s = session
     return await service.metriques(s, jours)
+
+
+# --- Signalements d'erreur IA (US-12) -----------------------------------------
+
+
+@router.get("/signalements", response_model=list[SignalementIAOut])
+async def lister_signalements(
+    session: SessionEquipe,
+    entreprise_id: UUID | None = None,
+    limite: Annotated[int, Query(ge=1, le=200)] = 50,
+) -> list[SignalementIAOut]:
+    """Signalements d'erreur IA déposés par les artisans (objet et commentaire, US-12)."""
+    _, s = session
+    return await service.lister_signalements(s, entreprise_id=entreprise_id, limite=limite)

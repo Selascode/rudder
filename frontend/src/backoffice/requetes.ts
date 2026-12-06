@@ -10,6 +10,7 @@ export type ProfilEntreprise = components['schemas']['EntrepriseUpdate']
 export type MetriquesPilote = components['schemas']['MetriquesPilote']
 export type ImportCatalogue = components['schemas']['ImportCatalogueOut']
 export type EntreeJournal = components['schemas']['EntreeJournal']
+export type SignalementIA = components['schemas']['SignalementIAOut']
 export type FiltreStatut = 'ACTIF' | 'SUSPENDU' | 'CLOTURE'
 export type FiltreActeur = 'EQUIPE' | 'UTILISATEUR' | 'SYSTEME'
 
@@ -73,6 +74,21 @@ export function useMetriques() {
     queryKey: ['bo', 'metriques', 30],
     queryFn: async () => {
       const { data, error } = await apiBo.GET('/admin/metriques', { params: { query: { jours: 30 } } })
+      if (!data) throw new Error(messageErreur(error))
+      return data
+    },
+  })
+}
+
+/** Signalements d'erreur IA d'un pilote (US-12 : objet et commentaire, jamais de transcription). */
+export function useSignalementsPilote(entrepriseId: string | null) {
+  return useQuery({
+    queryKey: ['bo', 'signalements', entrepriseId],
+    enabled: entrepriseId !== null,
+    queryFn: async () => {
+      const { data, error } = await apiBo.GET('/admin/signalements', {
+        params: { query: { entreprise_id: entrepriseId ?? undefined, limite: 20 } },
+      })
       if (!data) throw new Error(messageErreur(error))
       return data
     },

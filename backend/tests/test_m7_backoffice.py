@@ -832,7 +832,7 @@ CONTENU_ILLISIBLE = [
     ("demande_source", "adresse_citee"),
     ("enregistrement_vocal", "transcription_texte"),
     ("saisie_ecrite", "texte_saisi"),
-    ("signalement_ia", "commentaire"),
+    # signalement_ia.objet et .commentaire ouverts en lecture à backoffice_user par 0012 (US-12).
     ("utilisateur", "password_hash"),
     ("jeton_authentification", "token_hash"),
     ("session_auth", "token_hash"),
