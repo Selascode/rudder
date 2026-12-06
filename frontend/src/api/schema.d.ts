@@ -251,7 +251,7 @@ export interface paths {
         };
         /**
          * Lister Clients
-         * @description Clients de l'entreprise, triés par nom (200 au plus).
+         * @description Clients de l'entreprise, triés par nom (200 au plus par page, paginable via `decalage`).
          */
         get: operations["lister_clients_clients_get"];
         put?: never;
@@ -312,6 +312,66 @@ export interface paths {
         put?: never;
         /** Ajouter Chantier */
         post: operations["ajouter_chantier_clients__client_id__chantiers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clients/{client_id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ajouter Note
+         * @description Ajoute une note au dossier du client ou à l'un de ses chantiers (US-35).
+         */
+        post: operations["ajouter_note_clients__client_id__notes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clients/{client_id}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ajouter Photo
+         * @description Ajoute une photo au dossier client ou à l'un de ses chantiers (US-35, S3 privé).
+         */
+        post: operations["ajouter_photo_clients__client_id__photos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clients/{client_id}/pieces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister Pieces
+         * @description Photos et notes rattachées au client ou à l'un de ses chantiers (US-35).
+         */
+        get: operations["lister_pieces_clients__client_id__pieces_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -939,6 +999,46 @@ export interface paths {
         patch: operations["patch_preferences_me_preferences_patch"];
         trace?: never;
     };
+    "/pieces/{piece_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Supprimer Piece
+         * @description Supprime une photo ou une note de dossier client/chantier (US-35).
+         */
+        delete: operations["supprimer_piece_pieces__piece_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pieces/{piece_id}/contenu": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lire Photo
+         * @description Sert les octets d'une photo de dossier sous session et RLS (US-35).
+         */
+        get: operations["lire_photo_pieces__piece_id__contenu_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/prestations": {
         parameters: {
             query?: never;
@@ -1002,6 +1102,14 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Body_ajouter_photo_clients__client_id__photos_post */
+        Body_ajouter_photo_clients__client_id__photos_post: {
+            /**
+             * Fichier
+             * @description Photo PNG ou JPG, 5 Mo au plus
+             */
+            fichier: string;
+        };
         /** Body_deposer_demande_demandes_post */
         Body_deposer_demande_demandes_post: {
             /**
@@ -1140,7 +1248,7 @@ export interface components {
         };
         /**
          * ClientDetail
-         * @description Fiche client (E19 réduite) : coordonnées et chantiers ACTIFS.
+         * @description Fiche client (E19, US-34 & US-35) : coordonnées, chantiers actifs, devis et pièces.
          */
         ClientDetail: {
             /** Actif */
@@ -1154,6 +1262,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Devis */
+            devis: components["schemas"]["DevisClientOut"][];
             /** Email */
             email: string | null;
             /**
@@ -1161,8 +1271,15 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * Nb Devis En Cours
+             * @default 0
+             */
+            nb_devis_en_cours: number;
             /** Nom Ou Raison Sociale */
             nom_ou_raison_sociale: string;
+            /** Pieces */
+            pieces: components["schemas"]["PieceDossierOut"][];
             /** Siret */
             siret: string | null;
             /** Telephone */
@@ -1188,6 +1305,11 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * Nb Devis En Cours
+             * @default 0
+             */
+            nb_devis_en_cours: number;
             /** Nom Ou Raison Sociale */
             nom_ou_raison_sociale: string;
             /** Siret */
@@ -1233,7 +1355,7 @@ export interface components {
         };
         /**
          * CompteurClients
-         * @description Nombre de clients actifs (accueil E07) : la liste, elle, s'arrête à 200.
+         * @description Nombre de clients actifs (accueil E07) : sans plafond.
          */
         CompteurClients: {
             /** Clients */
@@ -1390,6 +1512,34 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /**
+         * DevisClientOut
+         * @description Devis rattaché au client dans sa fiche E19 (US-34).
+         */
+        DevisClientOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Date Emission */
+            date_emission: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Numero */
+            numero: string | null;
+            /** Numero Version */
+            numero_version: number;
+            /** Objet */
+            objet: string | null;
+            /** Statut */
+            statut: string;
+            /** Total Ttc */
+            total_ttc: string | null;
         };
         /**
          * DevisCreate
@@ -1901,6 +2051,16 @@ export interface components {
             message: string;
         };
         /**
+         * NoteCreate
+         * @description Note libre rattachée au client ou à l'un de ses chantiers (US-35).
+         */
+        NoteCreate: {
+            /** Chantier Id */
+            chantier_id?: string | null;
+            /** Texte Note */
+            texte_note: string;
+        };
+        /**
          * NoteOut
          * @description Note interne (remarques de la dictée, DEC-050) : jamais imprimée sur le devis.
          */
@@ -1917,6 +2077,37 @@ export interface components {
             id: string;
             /** Texte */
             texte: string;
+        };
+        /**
+         * PieceDossierOut
+         * @description Photo ou note du dossier client / chantier (US-35).
+         */
+        PieceDossierOut: {
+            /** Chantier Id */
+            chantier_id: string | null;
+            /** Chantier Libelle */
+            chantier_libelle: string | null;
+            /** Client Id */
+            client_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Taille Octets */
+            taille_octets: number | null;
+            /** Texte Note */
+            texte_note: string | null;
+            /**
+             * Type Element
+             * @enum {string}
+             */
+            type_element: "PHOTO" | "NOTE";
         };
         /**
          * PreferencesUpdate
@@ -2616,6 +2807,10 @@ export interface operations {
                 q?: string | null;
                 type_client?: ("PARTICULIER" | "PRO") | null;
                 inclure_inactifs?: boolean;
+                /** @description Ne garder que les clients ayant au moins un devis en cours (US-34) */
+                avec_devis_en_cours?: boolean;
+                /** @description Clients à sauter (page suivante) */
+                decalage?: number;
             };
             header?: never;
             path?: never;
@@ -2784,6 +2979,109 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChantierOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ajouter_note_clients__client_id__notes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PieceDossierOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ajouter_photo_clients__client_id__photos_post: {
+        parameters: {
+            query?: {
+                chantier_id?: string | null;
+            };
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_ajouter_photo_clients__client_id__photos_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PieceDossierOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lister_pieces_clients__client_id__pieces_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PieceDossierOut"][];
                 };
             };
             /** @description Validation Error */
@@ -4002,6 +4300,67 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UtilisateurOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    supprimer_piece_pieces__piece_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                piece_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lire_photo_pieces__piece_id__contenu_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                piece_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                    "image/png": string;
                 };
             };
             /** @description Validation Error */

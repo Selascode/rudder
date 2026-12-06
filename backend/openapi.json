@@ -1,6 +1,21 @@
 {
   "components": {
     "schemas": {
+      "Body_ajouter_photo_clients__client_id__photos_post": {
+        "properties": {
+          "fichier": {
+            "contentMediaType": "application/octet-stream",
+            "description": "Photo PNG ou JPG, 5 Mo au plus",
+            "title": "Fichier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fichier"
+        ],
+        "title": "Body_ajouter_photo_clients__client_id__photos_post",
+        "type": "object"
+      },
       "Body_deposer_demande_demandes_post": {
         "properties": {
           "duree_secondes": {
@@ -369,7 +384,7 @@
         "type": "object"
       },
       "ClientDetail": {
-        "description": "Fiche client (E19 réduite) : coordonnées et chantiers ACTIFS.",
+        "description": "Fiche client (E19, US-34 & US-35) : coordonnées, chantiers actifs, devis et pièces.",
         "properties": {
           "actif": {
             "title": "Actif",
@@ -398,6 +413,13 @@
             "title": "Created At",
             "type": "string"
           },
+          "devis": {
+            "items": {
+              "$ref": "#/components/schemas/DevisClientOut"
+            },
+            "title": "Devis",
+            "type": "array"
+          },
           "email": {
             "anyOf": [
               {
@@ -414,9 +436,21 @@
             "title": "Id",
             "type": "string"
           },
+          "nb_devis_en_cours": {
+            "default": 0,
+            "title": "Nb Devis En Cours",
+            "type": "integer"
+          },
           "nom_ou_raison_sociale": {
             "title": "Nom Ou Raison Sociale",
             "type": "string"
+          },
+          "pieces": {
+            "items": {
+              "$ref": "#/components/schemas/PieceDossierOut"
+            },
+            "title": "Pieces",
+            "type": "array"
           },
           "siret": {
             "anyOf": [
@@ -455,7 +489,9 @@
           "adresse_facturation",
           "actif",
           "created_at",
-          "chantiers"
+          "chantiers",
+          "devis",
+          "pieces"
         ],
         "title": "ClientDetail",
         "type": "object"
@@ -497,6 +533,11 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "nb_devis_en_cours": {
+            "default": 0,
+            "title": "Nb Devis En Cours",
+            "type": "integer"
           },
           "nom_ou_raison_sociale": {
             "title": "Nom Ou Raison Sociale",
@@ -663,7 +704,7 @@
         "type": "object"
       },
       "CompteurClients": {
-        "description": "Nombre de clients actifs (accueil E07) : la liste, elle, s'arrête à 200.",
+        "description": "Nombre de clients actifs (accueil E07) : sans plafond.",
         "properties": {
           "clients": {
             "title": "Clients",
@@ -1049,6 +1090,86 @@
           "devis_id"
         ],
         "title": "DemandeOut",
+        "type": "object"
+      },
+      "DevisClientOut": {
+        "description": "Devis rattaché au client dans sa fiche E19 (US-34).",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "date_emission": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Emission"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "numero": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numero"
+          },
+          "numero_version": {
+            "title": "Numero Version",
+            "type": "integer"
+          },
+          "objet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objet"
+          },
+          "statut": {
+            "title": "Statut",
+            "type": "string"
+          },
+          "total_ttc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Ttc"
+          }
+        },
+        "required": [
+          "id",
+          "numero",
+          "numero_version",
+          "statut",
+          "objet",
+          "total_ttc",
+          "date_emission",
+          "created_at"
+        ],
+        "title": "DevisClientOut",
         "type": "object"
       },
       "DevisCreate": {
@@ -3098,6 +3219,35 @@
         "title": "MessageResponse",
         "type": "object"
       },
+      "NoteCreate": {
+        "additionalProperties": false,
+        "description": "Note libre rattachée au client ou à l'un de ses chantiers (US-35).",
+        "properties": {
+          "chantier_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chantier Id"
+          },
+          "texte_note": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Texte Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "texte_note"
+        ],
+        "title": "NoteCreate",
+        "type": "object"
+      },
       "NoteOut": {
         "description": "Note interne (remarques de la dictée, DEC-050) : jamais imprimée sur le devis.",
         "properties": {
@@ -3122,6 +3272,98 @@
           "created_at"
         ],
         "title": "NoteOut",
+        "type": "object"
+      },
+      "PieceDossierOut": {
+        "description": "Photo ou note du dossier client / chantier (US-35).",
+        "properties": {
+          "chantier_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chantier Id"
+          },
+          "chantier_libelle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chantier Libelle"
+          },
+          "client_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "taille_octets": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taille Octets"
+          },
+          "texte_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Texte Note"
+          },
+          "type_element": {
+            "enum": [
+              "PHOTO",
+              "NOTE"
+            ],
+            "title": "Type Element",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type_element",
+          "client_id",
+          "chantier_id",
+          "chantier_libelle",
+          "texte_note",
+          "taille_octets",
+          "created_at"
+        ],
+        "title": "PieceDossierOut",
         "type": "object"
       },
       "PreferencesUpdate": {
@@ -4545,7 +4787,7 @@
     },
     "/clients": {
       "get": {
-        "description": "Clients de l'entreprise, triés par nom (200 au plus).",
+        "description": "Clients de l'entreprise, triés par nom (200 au plus par page, paginable via `decalage`).",
         "operationId": "lister_clients_clients_get",
         "parameters": [
           {
@@ -4595,6 +4837,32 @@
               "default": false,
               "title": "Inclure Inactifs",
               "type": "boolean"
+            }
+          },
+          {
+            "description": "Ne garder que les clients ayant au moins un devis en cours (US-34)",
+            "in": "query",
+            "name": "avec_devis_en_cours",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Ne garder que les clients ayant au moins un devis en cours (US-34)",
+              "title": "Avec Devis En Cours",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Clients à sauter (page suivante)",
+            "in": "query",
+            "name": "decalage",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "Clients à sauter (page suivante)",
+              "maximum": 100000,
+              "minimum": 0,
+              "title": "Decalage",
+              "type": "integer"
             }
           }
         ],
@@ -4863,6 +5131,194 @@
           }
         ],
         "summary": "Ajouter Chantier",
+        "tags": [
+          "clients"
+        ]
+      }
+    },
+    "/clients/{client_id}/notes": {
+      "post": {
+        "description": "Ajoute une note au dossier du client ou à l'un de ses chantiers (US-35).",
+        "operationId": "ajouter_note_clients__client_id__notes_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PieceDossierOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Ajouter Note",
+        "tags": [
+          "clients"
+        ]
+      }
+    },
+    "/clients/{client_id}/photos": {
+      "post": {
+        "description": "Ajoute une photo au dossier client ou à l'un de ses chantiers (US-35, S3 privé).",
+        "operationId": "ajouter_photo_clients__client_id__photos_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Client Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "chantier_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Chantier Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_ajouter_photo_clients__client_id__photos_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PieceDossierOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Ajouter Photo",
+        "tags": [
+          "clients"
+        ]
+      }
+    },
+    "/clients/{client_id}/pieces": {
+      "get": {
+        "description": "Photos et notes rattachées au client ou à l'un de ses chantiers (US-35).",
+        "operationId": "lister_pieces_clients__client_id__pieces_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PieceDossierOut"
+                  },
+                  "title": "Response Lister Pieces Clients  Client Id  Pieces Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lister Pieces",
         "tags": [
           "clients"
         ]
@@ -6757,6 +7213,104 @@
         "summary": "Patch Preferences",
         "tags": [
           "profil"
+        ]
+      }
+    },
+    "/pieces/{piece_id}": {
+      "delete": {
+        "description": "Supprime une photo ou une note de dossier client/chantier (US-35).",
+        "operationId": "supprimer_piece_pieces__piece_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "piece_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Piece Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Supprimer Piece",
+        "tags": [
+          "clients"
+        ]
+      }
+    },
+    "/pieces/{piece_id}/contenu": {
+      "get": {
+        "description": "Sert les octets d'une photo de dossier sous session et RLS (US-35).",
+        "operationId": "lire_photo_pieces__piece_id__contenu_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "piece_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Piece Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lire Photo",
+        "tags": [
+          "clients"
         ]
       }
     },

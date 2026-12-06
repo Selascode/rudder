@@ -5,6 +5,8 @@ import { sansEspaces, siretValide } from '../m1/onboarding/validation'
 export type Client = components['schemas']['ClientOut']
 export type FicheClient = components['schemas']['ClientDetail']
 export type Chantier = components['schemas']['ChantierOut']
+export type DevisClient = components['schemas']['DevisClientOut']
+export type PieceDossier = components['schemas']['PieceDossierOut']
 export type TypeClient = components['schemas']['ClientCreate']['type_client']
 
 export const TYPES_CLIENT = { PARTICULIER: 'Particulier', PRO: 'Professionnel' } as const satisfies Record<TypeClient, string>
