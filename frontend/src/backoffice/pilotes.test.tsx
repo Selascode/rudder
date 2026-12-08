@@ -29,6 +29,8 @@ function simuler(liste = [pilote(1), pilote(2, { statut_abonnement: 'SUSPENDU' }
       return Promise.resolve(id in fiches ? reponseApi(200, fiches[id]) : reponseApi(200, detail(Number(id.split('-')[1]))))
     }
     if (chemin === '/admin/metriques') return Promise.resolve(reponseApi(200, { periode_jours: 30, depuis: '', entreprises_par_statut: {}, utilisateurs: 2, pilotes: [metriquesPilote(1)] }))
+    if (chemin === '/admin/notifications') return Promise.resolve(reponseApi(200, { non_lues: 0, notifications: [] }))
+    if (chemin === '/admin/signalements') return Promise.resolve(reponseApi(200, []))
     return Promise.resolve(reponseApi(404, { detail: 'Introuvable' }))
   }) as never)
 }
@@ -86,13 +88,12 @@ describe('accès au back-office', () => {
     expect(await screen.findByText('Session expirée : reconnectez-vous.')).toBeInTheDocument()
   })
 
-  it('barre latérale : membre, déconnexion, éléments « Bientôt » inertes', async () => {
+  it('barre latérale : membre, déconnexion, paramètres et notifications actifs', async () => {
     simuler()
     const { session } = rendreBackoffice('/pilotes')
     expect(await screen.findByText('Léa M.')).toBeInTheDocument()
-    for (const nom of ['Paramètres du back-office : Bientôt disponible', 'Notifications : Bientôt disponible']) {
-      expect(screen.getByRole('group', { name: nom })).toHaveAttribute('aria-disabled', 'true')
-    }
+    expect(screen.getByRole('link', { name: 'Paramètres' })).toHaveAttribute('href', '/parametres')
+    expect(screen.getByRole('button', { name: 'Notifications' })).toBeEnabled()
     await userEvent.click(screen.getByRole('button', { name: 'Se déconnecter' }))
     expect(session.deconnecter).toHaveBeenCalledOnce()
   })
@@ -111,7 +112,7 @@ describe('B01 — Pilotes', () => {
     expect(within(fiche).getByText('1 · 11 %')).toBeInTheDocument()
     expect(within(fiche).getByText('1 h 30')).toBeInTheDocument()
     expect(within(fiche).getByText('12 prestations')).toBeInTheDocument()
-    expect(within(fiche).getByRole('group', { name: 'Contacter le pilote : Bientôt disponible' })).toBeInTheDocument()
+    expect(within(fiche).getByRole('button', { name: /Contacter le pilote/ })).toBeEnabled()
     expect(within(fiche).getByRole('button', { name: /Clôturer et anonymiser/ })).toBeInTheDocument()
   })
 

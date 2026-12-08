@@ -113,13 +113,13 @@ describe('navigation', () => {
 })
 
 describe('E16 — Catalogue de prix', () => {
-  it('compte les prestations réelles, regroupe par métier, ouvre le catalogue type et grise l’import PDF', async () => {
+  it('compte les prestations réelles, regroupe par métier, ouvre le catalogue type et l’import PDF', async () => {
     simulerApi()
     POST.mockResolvedValue(reponseApi(200, { metier: 'PLOMBERIE', libelle: 'Plomberie / Chauffage', nb_ajoutees: 10, nb_deja_presentes: 0 }) as never)
     rendreApplication('/catalogue', connecte)
     expect(await screen.findByText('2 prestations actives')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Importer un fichier Excel / CSV' })).toHaveAttribute('href', '/catalogue/import')
-    expect(screen.getByRole('group', { name: 'Importer un PDF de tarifs : Bientôt disponible' })).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByRole('link', { name: /Importer un PDF de tarifs/ })).toHaveAttribute('href', '/catalogue/import-pdf')
 
     // Regroupement réel par métier (Carrelage : 1 prestation active).
     const parMetier = screen.getByRole('list', { name: 'Prestations par métier' })

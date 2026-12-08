@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { messageErreur } from '../../api/erreurs'
 import { Alerte } from '../../ui/Alerte'
 import { Badge } from '../../ui/Badge'
-import { Bientot } from '../../ui/Bientot'
 import { Bouton } from '../../ui/Bouton'
+import { ChampTexte } from '../../ui/ChampTexte'
 import { cx } from '../../ui/classes'
 import { Chargement, EchecChargement } from '../../ui/Etats'
 import { Icone, type NomIcone } from '../../ui/Icone'
@@ -15,6 +15,7 @@ import {
   type SignalementIA,
   useChangerAbonnement,
   useCloturerPilote,
+  useContacterPilote,
   useMetriques,
   usePilote,
   useRenvoyerInvitation,
@@ -351,9 +352,69 @@ function Fiche({
             {p.en_attente_activation && <RenvoyerInvitation id={p.entreprise_id} />}
           </>
         )}
-        <Bientot id="b01.contacter" icone="enveloppe" sousTitre="Email au pilote depuis le back-office" />
+        {!cloture && <ContacterPilote id={p.entreprise_id} />}
         {!cloture && <CloturerPilote id={p.entreprise_id} />}
       </section>
     </>
+  )
+}
+
+function ContacterPilote({ id }: { id: string }) {
+  const [ouvert, setOuvert] = useState(false)
+  const [objet, setObjet] = useState('')
+  const [message, setMessage] = useState('')
+  const [envoyeA, setEnvoyeA] = useState<string | null>(null)
+  const contacter = useContacterPilote()
+
+  const envoyer = () => {
+    if (!objet.trim() || !message.trim()) return
+    setEnvoyeA(null)
+    contacter.mutate(
+      { id, objet: objet.trim(), message: message.trim() },
+      {
+        onSuccess: (res) => {
+          setEnvoyeA(res.destinataire)
+          setObjet('')
+          setMessage('')
+          setOuvert(false)
+        },
+      },
+    )
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      {envoyeA && <Alerte ton="succes">E-mail envoyé à {envoyeA} (action journalisée).</Alerte>}
+      {!ouvert ? (
+        <button
+          type="button"
+          onClick={() => setOuvert(true)}
+          className="flex min-h-14 w-full items-center gap-3 rounded-cta border-[1.5px] border-border-control bg-surface px-4 py-3 text-left text-text focus-visible:outline-2 focus-visible:outline-border-focus"
+        >
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-primary-soft">
+            <Icone nom="enveloppe" className="size-5 text-accent" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-corps font-bold">Contacter le pilote</span>
+            <span className="block text-meta text-secondary">E-mail au pilote depuis le back-office</span>
+          </span>
+        </button>
+      ) : (
+        <div className="flex flex-col gap-3 rounded-card border border-border bg-bg p-4">
+          <p className="text-corps font-bold">Contacter le pilote</p>
+          <ChampTexte libelle="Objet" placeholder="Ex. Suivi de votre compte Rudder" value={objet} onChange={(e) => setObjet(e.target.value)} />
+          <ZoneTexte libelle="Message" rows={3} placeholder="Votre message au propriétaire du compte…" value={message} onChange={(e) => setMessage(e.target.value)} />
+          {contacter.isError && <Alerte ton="erreur">{messageErreur(contacter.error.erreur, 'Envoi impossible.')}</Alerte>}
+          <div className="flex gap-2">
+            <Bouton variante="secondaire" className="flex-1" onClick={() => setOuvert(false)} disabled={contacter.isPending}>
+              Annuler
+            </Bouton>
+            <Bouton className="flex-1" enCours={contacter.isPending} disabled={!objet.trim() || message.trim().length < 5} onClick={envoyer}>
+              Envoyer
+            </Bouton>
+          </div>
+        </div>
+      )}
+    </div>
   )
 }

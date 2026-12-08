@@ -8,6 +8,7 @@ import { ConsentementDictee } from './m1/pages/ConsentementDictee'
 import { DicteeRefusee } from './m1/pages/DicteeRefusee'
 import { Inscription } from './m1/pages/Inscription'
 import { LienExpire } from './m1/pages/LienExpire'
+import { MonCompte } from './m1/pages/MonCompte'
 import { MotDePasseOublie } from './m1/pages/MotDePasseOublie'
 import { NouveauMotDePasse } from './m1/pages/NouveauMotDePasse'
 import { VerificationEmail } from './m1/pages/VerificationEmail'
@@ -18,6 +19,7 @@ import { EtapePaiement } from './m1/onboarding/EtapePaiement'
 import { Catalogue } from './m3/pages/Catalogue'
 import { FichePrestation, NouvellePrestation } from './m3/pages/FichePrestation'
 import { ImportCatalogue } from './m3/pages/ImportCatalogue'
+import { ImportPdfCatalogue } from './m3/pages/ImportPdfCatalogue'
 import { Prestations } from './m3/pages/Prestations'
 import { Clients } from './m4/pages/Clients'
 import { ModifierChantier, NouveauChantier } from './m4/pages/FicheChantier'
@@ -34,7 +36,9 @@ import { Recapitulatif } from './m5/pages/Recapitulatif'
 import { RetourClient } from './m5/pages/RetourClient'
 import { ApercuDevis } from './m6/pages/ApercuDevis'
 import { EnvoiDevis } from './m6/pages/EnvoiDevis'
+import { ReponsePublique } from './m6/pages/ReponsePublique'
 import { Accueil } from './pages/Accueil'
+import { Planning } from './planning/pages/Planning'
 import {
   AccueilMarketing,
   PageCommentCaMarche,
@@ -52,6 +56,7 @@ export const routesPubliques: RouteObject[] = [
   { path: '/fonctionnalites', element: <PageFonctionnalites /> },
   { path: '/comment-ca-marche', element: <PageCommentCaMarche /> },
   { path: '/tarifs', element: <PageTarifs /> },
+  { path: '/public/devis/:jeton', element: <ReponsePublique /> },
 ]
 
 /**
@@ -82,8 +87,11 @@ const ecransProteges: Array<{ path: string; element: ReactNode; horsLigne?: bool
   { path: 'consentement-dictee', element: <ConsentementDictee /> },
   { path: 'consentement-dictee/refus', element: <DicteeRefusee /> },
   { path: 'confidentialite', element: <Confidentialite /> },
+  { path: 'mon-compte', element: <MonCompte /> },
+  { path: 'planning', element: <Planning /> },
   { path: 'catalogue', element: <Catalogue /> },
   { path: 'catalogue/import', element: <ImportCatalogue /> },
+  { path: 'catalogue/import-pdf', element: <ImportPdfCatalogue /> },
   { path: 'catalogue/prestations', element: <Prestations /> },
   { path: 'catalogue/prestations/nouvelle', element: <NouvellePrestation /> },
   { path: 'catalogue/prestations/:id', element: <FichePrestation /> },

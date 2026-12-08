@@ -289,3 +289,26 @@
 - Fait : contrat m5 (`devis_en_cours_par_client`, `devis_du_client`) ; `GET /clients` paginé (`decalage`) + filtre `avec_devis_en_cours` + `nb_devis_en_cours` ; `GET /clients/{id}` enrichi (`devis`, `pieces`) ; `m4_clients/photo.py` (PNG/JPG ≤ 5 Mo, Pillow sans EXIF, S3 `medias/{eid}/pieces/` purgé au RGPD), `GET /clients/{id}/pieces`, `POST /clients/{id}/notes`, `POST /clients/{id}/photos`, `GET /pieces/{id}/contenu`, `DELETE /pieces/{id}` ; UI E18 (filtre « Devis en cours », badge, « Afficher plus »), E19 (photos, notes, devis du client), E10 bis 1a (photos à la création). Clés `e18.devis-en-cours`, `e19.photos-notes`, `e19.historique`, `e10bis1a.photos` retirées de `bientot.ts`.
 - Décision : DEC-057.
 - Tests : `pytest` (dont `test_m4_dossier_pieces.py` avec MinIO + RLS), `ruff`, `mypy` strict, Vitest et builds PWA + back-office verts.
+
+## 2026-12-08 — Accueil E07 complet, E21 Mon compte, E22 Planning, scans IA E04/E05 et itinéraire E19
+- Fait :
+  - Tranche 1 : `GET /devis/compteurs` enrichi (`chiffre_du_mois_ttc`, `devis_du_mois`, `dossiers_en_cours` incluant `BROUILLON` et `A_VALIDER`, `devis_acceptes`, `devis_refuses`, `taux_acceptation`), cartes chiffrées réelles sur E07, page E21 `/mon-compte` avec statistiques réelles et tarifs appliqués.
+  - Tranche 2 : migration `0015_planning.py` (`intervention` sous `FORCE RLS`), module `m9_planning` (`/interventions`, `/interventions/compteur-jour`), écran E22 `/planning` et compteur du jour sur E07.
+  - Tranche 3 : `m2_ia/documents.py` + `POST /entreprise/scan-attestation` et `POST /entreprise/scan-rib` (mémoire seule RGPD, PDF `pypdf` + modèle vision local/UE compatible OpenAI + simulateur déterministe + contrôle IBAN mod 97, RG_01), intégration E04 et E05.
+  - Tranche 4 : `FenetreItineraire` sur E19 proposant Google Maps, Apple Plans et Waze avec choix d'adresse (chantiers + facturation).
+- Décision : DEC-058. 7 entrées retirées de `frontend/src/bientot.ts` (19 restantes).
+- Tests : `ruff`, `mypy` strict (137 fichiers), 99 tests `pytest` ciblés (dont OpenAPI, RLS, rôles, m5, m9, scans), 367 tests Vitest et builds PWA + back-office verts.
+
+## 2026-12-08 — Levée des 19 derniers « Bientôt » (0 restant sur PWA et back-office)
+- Arbitrages du porteur de projet : copie confirmée d'acceptation par e-mail (PDF horodaté, sans prestataire payant), réponse client (`ACCEPTE` / `REFUSE` + motif) depuis le lien public `/public/devis/:jeton`, remplissage SIRET via l'API officielle gratuite Annuaire des Entreprises (`recherche-entreprises.api.gouv.fr`).
+- Fait :
+  - Migration `0016_fin_bientot.py` appliquée et testée en cycle complet upgrade/downgrade.
+  - Tranche 1 : indicateurs D06 réels (`ListeDevis.tsx`), planification chantier depuis E15 (`RetourClient.tsx`).
+  - Tranche 2 : `GET /demandes/{id}/audio` + `ExtraitDictee.tsx` ; `motif` sur refus ; `GET /public/devis/{jeton}/info`, `POST /public/devis/{jeton}/reponse` et page `/public/devis/:jeton` (`ReponsePublique.tsx`).
+  - Tranche 3 : RC Pro / Multirisque pro (`EtapeAssurance.tsx`), acomptes en `Decimal` (E05, E11, PDF, E15), envoi copie confirmée d'acceptation (`POST /devis/{id}/copie-acceptee`, E15).
+  - Tranche 4 : `POST /catalogue/import-pdf/analyser` + `/catalogue/import-pdf` (`ImportPdfCatalogue.tsx`) ; `GET /devis/{id}/suggestions-oublis` (RG_02 strict, aucun prix IA) + `SuggestionsOublis.tsx` (E10, E10 bis 6).
+  - Tranche 5 : client Sirene `app/core/sirene.py`, `GET /entreprise/sirene/{siret}` (E03) et `GET /admin/sirene/{siret}` (B02).
+  - Tranche 6 : back-office recherche journal (`q` + export CSV), contacter un pilote (`POST /admin/pilotes/{id}/contacter`), cloche notifications (`GET /admin/notifications`, `POST /admin/notifications/lues`), paramètres et membres (`/parametres`, `GET /admin/membres`, `PATCH /admin/moi`, `POST /admin/membres/{id}/desactiver`), brouillon local B02.
+  - `frontend/src/bientot.ts` vidé (0 entrée restante) ; OpenAPI public + back-office et types TS régénérés ; conteneurs Docker `api` et `backoffice` reconstruits et vérifiés.
+- Décision : DEC-059.
+- Tests : `ruff` (0 erreur), `mypy` strict (140 fichiers, 0 erreur), `pytest` complet (**703 passed**, 28 skipped IA live, 0 failed — dont `test_fin_bientot.py`, `test_socle_migrations.py`, `test_socle_rls.py`, `test_socle_roles.py`, `test_openapi_a_jour.py`), `tsc -b`, Vitest (**366 passed** sur 37 fichiers) et builds PWA + back-office verts.

@@ -162,6 +162,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/catalogue/import-pdf/analyser": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Analyser Import Pdf
+         * @description US-28 : lit un PDF de tarifs en mémoire et renvoie les prestations à valider (RG_01).
+         */
+        post: operations["analyser_import_pdf_catalogue_import_pdf_analyser_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/catalogue/metiers": {
         parameters: {
             query?: never;
@@ -458,6 +478,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/demandes/{demande_id}/audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lire Audio Demande
+         * @description Sert l'enregistrement vocal de la dictée tant qu'il n'a pas été purgé (US-13).
+         */
+        get: operations["lire_audio_demande_demandes__demande_id__audio_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/demandes/{demande_id}/notification-vue": {
         parameters: {
             query?: never;
@@ -649,6 +689,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/devis/{devis_id}/copie-acceptee": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Envoyer Copie Acceptee
+         * @description E15 : envoie par e-mail la copie PDF confirmée d'un devis accepté (horodatée).
+         */
+        post: operations["envoyer_copie_acceptee_devis__devis_id__copie_acceptee_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/devis/{devis_id}/dupliquer": {
         parameters: {
             query?: never;
@@ -832,6 +892,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/devis/{devis_id}/suggestions-oublis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Suggestions Oublis Devis
+         * @description US-21 : suggère des postes souvent oubliés (sans prix inventé, RG_02).
+         */
+        get: operations["suggestions_oublis_devis_devis__devis_id__suggestions_oublis_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/devis/{devis_id}/valider": {
         parameters: {
             query?: never;
@@ -899,6 +979,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/entreprise/scan-attestation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Scan Attestation
+         * @description Extrait les champs d'une attestation décennale (E04). Ne modifie pas l'entreprise (RG_01)
+         *     et ne stocke pas le fichier (RGPD).
+         */
+        post: operations["scan_attestation_entreprise_scan_attestation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/entreprise/scan-rib": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Scan Rib
+         * @description Extrait l'IBAN d'un RIB et le vérifie en mod 97 (E05). Ne modifie pas l'entreprise (RG_01)
+         *     et ne stocke pas le fichier (RGPD).
+         */
+        post: operations["scan_rib_entreprise_scan_rib_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/entreprise/sirene/{siret}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rechercher Entreprise Sirene
+         * @description E03 : consulte l'Annuaire officiel des Entreprises (INSEE Sirene) pour préremplir.
+         */
+        get: operations["rechercher_entreprise_sirene_entreprise_sirene__siret__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -918,6 +1060,59 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/interventions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister Interventions */
+        get: operations["lister_interventions_interventions_get"];
+        put?: never;
+        /** Creer Intervention */
+        post: operations["creer_intervention_interventions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/interventions/compteur-jour": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Compteur Planning Jour */
+        get: operations["compteur_planning_jour_interventions_compteur_jour_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/interventions/{intervention_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Supprimer Intervention */
+        delete: operations["supprimer_intervention_interventions__intervention_id__delete"];
+        options?: never;
+        head?: never;
+        /** Modifier Intervention */
+        patch: operations["modifier_intervention_interventions__intervention_id__patch"];
         trace?: never;
     };
     "/me": {
@@ -1098,15 +1293,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/devis/{jeton}/info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Info Devis Public
+         * @description Infos publiques d'un devis pour la page de réponse client (US-32).
+         */
+        get: operations["info_devis_public_public_devis__jeton__info_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/devis/{jeton}/reponse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Repondre Devis Public
+         * @description Décision du client final (ACCEPTE / REFUSE + motif) depuis son lien public (US-32).
+         */
+        post: operations["repondre_devis_public_public_devis__jeton__reponse_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AutreAssurance
+         * @description Couverture professionnelle complémentaire à la décennale (E04 : RC Pro, multirisque…).
+         */
+        AutreAssurance: {
+            /** Assureur */
+            assureur?: string | null;
+            /** Numero */
+            numero?: string | null;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "RC_PRO" | "MULTIRISQUE" | "AUTRE";
+        };
         /** Body_ajouter_photo_clients__client_id__photos_post */
         Body_ajouter_photo_clients__client_id__photos_post: {
             /**
              * Fichier
              * @description Photo PNG ou JPG, 5 Mo au plus
+             */
+            fichier: string;
+        };
+        /** Body_analyser_import_pdf_catalogue_import_pdf_analyser_post */
+        Body_analyser_import_pdf_catalogue_import_pdf_analyser_post: {
+            /**
+             * Fichier
+             * @description PDF de tarifs (5 Mo au plus)
              */
             fichier: string;
         };
@@ -1152,6 +1410,22 @@ export interface components {
             /**
              * Fichier
              * @description Logo PNG ou JPG, 2 Mo au plus
+             */
+            fichier: string;
+        };
+        /** Body_scan_attestation_entreprise_scan_attestation_post */
+        Body_scan_attestation_entreprise_scan_attestation_post: {
+            /**
+             * Fichier
+             * @description Attestation décennale PNG, JPG ou PDF (5 Mo max)
+             */
+            fichier: string;
+        };
+        /** Body_scan_rib_entreprise_scan_rib_post */
+        Body_scan_rib_entreprise_scan_rib_post: {
+            /**
+             * Fichier
+             * @description RIB PNG, JPG ou PDF (5 Mo max)
              */
             fichier: string;
         };
@@ -1362,21 +1636,45 @@ export interface components {
             clients: number;
         };
         /**
+         * CompteurPlanning
+         * @description Nombre d'interventions actives (non annulées) prévues aujourd'hui en Europe/Paris.
+         */
+        CompteurPlanning: {
+            /** Aujourd Hui */
+            aujourd_hui: number;
+        };
+        /**
          * CompteursDevis
-         * @description Chiffres de l'accueil (E07), comptés sans plafond (la liste s'arrête à 200).
+         * @description Chiffres de l'accueil (E07) et statistiques E21, comptés sans plafond.
          *
-         *     Seuls les devis en préparation comptent : dernière version, non archivée, BROUILLON ou
-         *     A_VALIDER. `prix_a_renseigner` compte des lignes (RG_02), `devis_prix_a_renseigner` des
-         *     devis ; `dernier_sans_prix` est le plus récent d'entre eux.
+         *     Dernière version non archivée de chaque dossier :
+         *     - `a_valider`, `prix_a_renseigner`, `devis_prix_a_renseigner` : devis en préparation
+         *       (BROUILLON ou A_VALIDER).
+         *     - `chiffre_du_mois_ttc` et `devis_du_mois` : montant TTC (RG_03, Decimal) et nombre des
+         *       devis émis dans le mois calendaire courant (Europe/Paris), statuts VALIDE, ENVOYE, ACCEPTE.
+         *     - `dossiers_en_cours` : dossiers actifs en BROUILLON, A_VALIDER, VALIDE ou ENVOYE.
+         *     - `devis_acceptes`, `devis_refuses`, `taux_acceptation` : statistiques d'activité (E21).
          */
         CompteursDevis: {
             /** A Valider */
             a_valider: number;
+            /** Chiffre Du Mois Ttc */
+            chiffre_du_mois_ttc: string;
             dernier_sans_prix: components["schemas"]["DevisSansPrix"] | null;
+            /** Devis Acceptes */
+            devis_acceptes: number;
+            /** Devis Du Mois */
+            devis_du_mois: number;
             /** Devis Prix A Renseigner */
             devis_prix_a_renseigner: number;
+            /** Devis Refuses */
+            devis_refuses: number;
+            /** Dossiers En Cours */
+            dossiers_en_cours: number;
             /** Prix A Renseigner */
             prix_a_renseigner: number;
+            /** Taux Acceptation */
+            taux_acceptation: string | null;
         };
         /** ConsentementCreate */
         ConsentementCreate: {
@@ -1406,6 +1704,24 @@ export interface components {
             type_consentement: string;
             /** Version Document */
             version_document: string;
+        };
+        /**
+         * CopieAccepteeIn
+         * @description Envoi par e-mail de la copie PDF confirmée d'acceptation au client (E15).
+         */
+        CopieAccepteeIn: {
+            /** Destinataire */
+            destinataire?: string | null;
+        };
+        /** CopieAccepteeOut */
+        CopieAccepteeOut: {
+            /** Destinataire */
+            destinataire: string;
+            /**
+             * Envoye Le
+             * Format: date-time
+             */
+            envoye_le: string;
         };
         /**
          * DemandeDetail
@@ -1560,6 +1876,8 @@ export interface components {
         };
         /** DevisDetail */
         DevisDetail: {
+            /** Acompte Pourcentage */
+            acompte_pourcentage?: string | null;
             /** Archive Le */
             archive_le: string | null;
             /** Blocages Validation */
@@ -1607,6 +1925,10 @@ export interface components {
             mention_dechets: string | null;
             /** Mode Creation */
             mode_creation: string;
+            /** Montant Acompte Ttc */
+            montant_acompte_ttc?: string | null;
+            /** Motif Refus */
+            motif_refus?: string | null;
             /** Notes */
             notes: components["schemas"]["NoteOut"][];
             /** Numero */
@@ -1647,6 +1969,41 @@ export interface components {
             valide_le: string | null;
             /** Versions */
             versions: components["schemas"]["VersionOut"][];
+        };
+        /**
+         * DevisPublicInfoOut
+         * @description Infos minimales affichées sur la page publique de réponse client (US-32).
+         */
+        DevisPublicInfoOut: {
+            /** Acompte Pourcentage */
+            acompte_pourcentage?: string | null;
+            /** Client Nom */
+            client_nom: string | null;
+            /** Date Emission */
+            date_emission: string | null;
+            /** Date Validite */
+            date_validite: string | null;
+            /** Entreprise Nom */
+            entreprise_nom: string | null;
+            /**
+             * Expire Le
+             * Format: date-time
+             */
+            expire_le: string;
+            /** Montant Acompte Ttc */
+            montant_acompte_ttc?: string | null;
+            /** Motif Refus */
+            motif_refus?: string | null;
+            /** Numero Devis */
+            numero_devis: string;
+            /** Objet */
+            objet: string | null;
+            /** Reponse Client Le */
+            reponse_client_le: string | null;
+            /** Statut */
+            statut: string;
+            /** Total Ttc */
+            total_ttc: string;
         };
         /**
          * DevisResume
@@ -1723,6 +2080,8 @@ export interface components {
          *     changer de client sans préciser de chantier retire le chantier.
          */
         DevisUpdate: {
+            /** Acompte Pourcentage */
+            acompte_pourcentage?: (number | string) | null;
             /** Chantier Id */
             chantier_id?: string | null;
             /** Client Id */
@@ -1753,8 +2112,15 @@ export interface components {
         };
         /** EntrepriseOut */
         EntrepriseOut: {
+            /** Acompte Pourcentage Defaut */
+            acompte_pourcentage_defaut?: string | null;
             /** Adresse Siege */
             adresse_siege: string | null;
+            /**
+             * Autres Assurances
+             * @default []
+             */
+            autres_assurances: components["schemas"]["AutreAssurance"][];
             /** Capital Social */
             capital_social: string | null;
             /** Code Ape */
@@ -1831,8 +2197,12 @@ export interface components {
          *     PDF (WeasyPrint, m6).
          */
         EntrepriseUpdate: {
+            /** Acompte Pourcentage Defaut */
+            acompte_pourcentage_defaut?: number | string | null;
             /** Adresse Siege */
             adresse_siege?: string | null;
+            /** Autres Assurances */
+            autres_assurances?: components["schemas"]["AutreAssurance"][] | null;
             /** Capital Social */
             capital_social?: number | string | null;
             /** Code Ape */
@@ -1946,6 +2316,126 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * InfoSireneOut
+         * @description Données publiques officielles issues de l'Annuaire des Entreprises (INSEE Sirene).
+         */
+        InfoSireneOut: {
+            /**
+             * Actif
+             * @default true
+             */
+            actif: boolean;
+            /** Adresse Siege */
+            adresse_siege?: string | null;
+            /** Code Ape */
+            code_ape?: string | null;
+            /** Forme Juridique */
+            forme_juridique?: string | null;
+            /** Nom Commercial */
+            nom_commercial: string;
+            /** Siren */
+            siren: string;
+            /** Siret */
+            siret: string;
+        };
+        /** InterventionCreate */
+        InterventionCreate: {
+            /** Chantier Id */
+            chantier_id?: string | null;
+            /** Client Id */
+            client_id?: string | null;
+            /**
+             * Date Debut
+             * Format: date-time
+             */
+            date_debut: string;
+            /**
+             * Date Fin
+             * Format: date-time
+             */
+            date_fin: string;
+            /** Devis Id */
+            devis_id?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /**
+             * Statut
+             * @default PLANIFIEE
+             * @enum {string}
+             */
+            statut: "PLANIFIEE" | "EN_COURS" | "TERMINEE" | "ANNULEE";
+            /** Titre */
+            titre: string;
+        };
+        /** InterventionOut */
+        InterventionOut: {
+            /** Chantier Adresse */
+            chantier_adresse: string | null;
+            /** Chantier Id */
+            chantier_id: string | null;
+            /** Chantier Libelle */
+            chantier_libelle: string | null;
+            /** Client Id */
+            client_id: string | null;
+            /** Client Nom */
+            client_nom: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Date Debut
+             * Format: date-time
+             */
+            date_debut: string;
+            /**
+             * Date Fin
+             * Format: date-time
+             */
+            date_fin: string;
+            /** Devis Id */
+            devis_id: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Notes */
+            notes: string | null;
+            /**
+             * Statut
+             * @enum {string}
+             */
+            statut: "PLANIFIEE" | "EN_COURS" | "TERMINEE" | "ANNULEE";
+            /** Titre */
+            titre: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** InterventionUpdate */
+        InterventionUpdate: {
+            /** Chantier Id */
+            chantier_id?: string | null;
+            /** Client Id */
+            client_id?: string | null;
+            /** Date Debut */
+            date_debut?: string | null;
+            /** Date Fin */
+            date_fin?: string | null;
+            /** Devis Id */
+            devis_id?: string | null;
+            /** Notes */
+            notes?: string | null;
+            /** Statut */
+            statut?: ("PLANIFIEE" | "EN_COURS" | "TERMINEE" | "ANNULEE") | null;
+            /** Titre */
+            titre?: string | null;
         };
         /**
          * LigneCreate
@@ -2188,6 +2678,34 @@ export interface components {
             /** Unite */
             unite?: ("HEURE" | "JOUR" | "UNITE" | "FORFAIT" | "LOT" | "M" | "ML" | "M2" | "M3" | "KG") | null;
         };
+        /**
+         * PropositionPrestationPdfOut
+         * @description Prestation proposée depuis un PDF de tarifs (US-28, RG_01 : à valider).
+         */
+        PropositionPrestationPdfOut: {
+            /** Designation */
+            designation: string;
+            /** Prix Unitaire Ht */
+            prix_unitaire_ht?: string | null;
+            /**
+             * Type Ligne
+             * @enum {string}
+             */
+            type_ligne: "MAIN_OEUVRE" | "FOURNITURE" | "FORFAIT";
+            /**
+             * Unite
+             * @enum {string}
+             */
+            unite: "HEURE" | "JOUR" | "UNITE" | "FORFAIT" | "LOT" | "M" | "ML" | "M2" | "M3" | "KG";
+        };
+        /**
+         * RefusIn
+         * @description Motif facultatif indiqué lors du refus d'un devis (US-32, E15 bis).
+         */
+        RefusIn: {
+            /** Motif */
+            motif?: string | null;
+        };
         /** RegisterRequest */
         RegisterRequest: {
             /** Accepte Cgu */
@@ -2228,6 +2746,33 @@ export interface components {
             type: "POURCENTAGE" | "MONTANT";
             /** Valeur */
             valeur: string;
+        };
+        /** ReponseClientPubliqueIn */
+        ReponseClientPubliqueIn: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "ACCEPTE" | "REFUSE";
+            /** Motif */
+            motif?: string | null;
+        };
+        /** ReponseClientPubliqueOut */
+        ReponseClientPubliqueOut: {
+            /**
+             * Devis Id
+             * Format: uuid
+             */
+            devis_id: string;
+            /** Motif Refus */
+            motif_refus?: string | null;
+            /**
+             * Reponse Client Le
+             * Format: date-time
+             */
+            reponse_client_le: string;
+            /** Statut */
+            statut: string;
         };
         /** ResendVerificationRequest */
         ResendVerificationRequest: {
@@ -2274,6 +2819,39 @@ export interface components {
             nb_mises_a_jour: number;
         };
         /**
+         * ScanAttestationOut
+         * @description Proposition extraite d'une attestation décennale (E04, RG_01 : jamais enregistrée seule).
+         */
+        ScanAttestationOut: {
+            /** Decennale Assureur */
+            decennale_assureur?: string | null;
+            /** Decennale Assureur Adresse */
+            decennale_assureur_adresse?: string | null;
+            /** Decennale Date Validite */
+            decennale_date_validite?: string | null;
+            /** Decennale Numero */
+            decennale_numero?: string | null;
+            /** Decennale Zone */
+            decennale_zone?: string | null;
+            /** Source */
+            source: string;
+        };
+        /**
+         * ScanRibOut
+         * @description Proposition extraite d'un RIB (E05, RG_01 : jamais enregistrée seule).
+         */
+        ScanRibOut: {
+            /** Iban Rib */
+            iban_rib?: string | null;
+            /**
+             * Iban Valide
+             * @default false
+             */
+            iban_valide: boolean;
+            /** Source */
+            source: string;
+        };
+        /**
          * SignalementCreate
          * @description Signalement d'une erreur IA par l'artisan (US-12).
          */
@@ -2310,6 +2888,30 @@ export interface components {
              * @enum {string}
              */
             objet: "TRANSCRIPTION" | "LIGNES" | "QUANTITE" | "CATALOGUE" | "CLIENT_ADRESSE" | "AUTRE";
+        };
+        /**
+         * SuggestionOubliOut
+         * @description Suggestion de ligne souvent oubliée (US-21, RG_02 : prix du catalogue ou null).
+         */
+        SuggestionOubliOut: {
+            /** Designation */
+            designation: string;
+            /** Prestation Id */
+            prestation_id?: string | null;
+            /** Prix Unitaire Ht */
+            prix_unitaire_ht?: string | null;
+            /** Raison */
+            raison: string;
+            /**
+             * Type Ligne
+             * @enum {string}
+             */
+            type_ligne: "MAIN_OEUVRE" | "FOURNITURE" | "FORFAIT";
+            /**
+             * Unite
+             * @enum {string}
+             */
+            unite: "HEURE" | "JOUR" | "UNITE" | "FORFAIT" | "LOT" | "M" | "ML" | "M2" | "M3" | "KG";
         };
         /**
          * TokenResponse
@@ -2681,6 +3283,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResultatImport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    analyser_import_pdf_catalogue_import_pdf_analyser_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_analyser_import_pdf_catalogue_import_pdf_analyser_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PropositionPrestationPdfOut"][];
                 };
             };
             /** @description Validation Error */
@@ -3268,6 +3903,46 @@ export interface operations {
             };
         };
     };
+    lire_audio_demande_demandes__demande_id__audio_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                demande_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Audio */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/mp4": unknown;
+                    "audio/ogg": unknown;
+                    "audio/webm": unknown;
+                };
+            };
+            /** @description Audio indisponible ou purgé */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     marquer_notification_vue_demandes__demande_id__notification_vue_post: {
         parameters: {
             query?: never;
@@ -3675,6 +4350,41 @@ export interface operations {
             };
         };
     };
+    envoyer_copie_acceptee_devis__devis_id__copie_acceptee_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                devis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CopieAccepteeIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CopieAccepteeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     dupliquer_devis_devis__devis_id__dupliquer_post: {
         parameters: {
             query?: never;
@@ -3989,7 +4699,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RefusIn"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -4029,6 +4743,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DevisDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suggestions_oublis_devis_devis__devis_id__suggestions_oublis_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                devis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestionOubliOut"][];
                 };
             };
             /** @description Validation Error */
@@ -4187,6 +4932,103 @@ export interface operations {
             };
         };
     };
+    scan_attestation_entreprise_scan_attestation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_scan_attestation_entreprise_scan_attestation_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanAttestationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    scan_rib_entreprise_scan_rib_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_scan_rib_entreprise_scan_rib_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanRibOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rechercher_entreprise_sirene_entreprise_sirene__siret__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                siret: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InfoSireneOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     health_health_get: {
         parameters: {
             query?: never;
@@ -4203,6 +5045,157 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    lister_interventions_interventions_get: {
+        parameters: {
+            query?: {
+                /** @description Début de la plage (ISO 8601) */
+                du?: string | null;
+                /** @description Fin de la plage (ISO 8601) */
+                au?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterventionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    creer_intervention_interventions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InterventionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterventionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compteur_planning_jour_interventions_compteur_jour_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompteurPlanning"];
+                };
+            };
+        };
+    };
+    supprimer_intervention_interventions__intervention_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                intervention_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    modifier_intervention_interventions__intervention_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                intervention_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InterventionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InterventionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -4530,6 +5523,72 @@ export interface operations {
                 };
                 content: {
                     "application/pdf": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    info_devis_public_public_devis__jeton__info_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jeton: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevisPublicInfoOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    repondre_devis_public_public_devis__jeton__reponse_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jeton: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReponseClientPubliqueIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReponseClientPubliqueOut"];
                 };
             };
             /** @description Validation Error */

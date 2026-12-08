@@ -3,12 +3,14 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router'
 import { z } from 'zod'
+import { api } from '../../api/client'
+import { messageErreur } from '../../api/erreurs'
 import { Alerte } from '../../ui/Alerte'
-import { Bientot } from '../../ui/Bientot'
 import { Bouton } from '../../ui/Bouton'
 import { Carte } from '../../ui/Carte'
 import { ChampSelection } from '../../ui/ChampSelection'
 import { ChampTexte } from '../../ui/ChampTexte'
+import { Icone } from '../../ui/Icone'
 import { type Entreprise, useModifierEntreprise } from '../requetes'
 import { CarteLogo } from './CarteLogo'
 import { appliquerErreurs } from './erreurs'
@@ -36,7 +38,10 @@ function Formulaire({ entreprise, idFormulaire }: { entreprise: Entreprise; idFo
   const navigate = useNavigate()
   const modifier = useModifierEntreprise()
   const [erreurGlobale, setErreurGlobale] = useState<string | null>(null)
-  const { register, handleSubmit, setError, watch, formState } = useForm<Valeurs>({
+  const [sireneEnCours, setSireneEnCours] = useState(false)
+  const [messageSirene, setMessageSirene] = useState<string | null>(null)
+  const [erreurSirene, setErreurSirene] = useState<string | null>(null)
+  const { register, handleSubmit, setError, setValue, watch, formState } = useForm<Valeurs>({
     resolver: zodResolver(schema),
     defaultValues: {
       nom_commercial: entreprise.nom_commercial ?? '',
@@ -52,6 +57,40 @@ function Formulaire({ entreprise, idFormulaire }: { entreprise: Entreprise; idFo
   })
   const e = formState.errors
   const societe = !['', 'EI (dont micro-entreprise)'].includes(watch('forme_juridique'))
+  const siretSaisi = sansEspaces(watch('siret'))
+
+  const remplirDepuisSirene = async () => {
+    setErreurSirene(null)
+    setMessageSirene(null)
+    if (!siretValide(siretSaisi)) {
+      setErreurSirene('Saisissez d’abord un SIRET valide à 14 chiffres.')
+      return
+    }
+    setSireneEnCours(true)
+    try {
+      const { data, error } = await api.GET('/entreprise/sirene/{siret}', {
+        params: { path: { siret: siretSaisi } },
+      })
+      if (!data) {
+        setErreurSirene(messageErreur(error, 'Entreprise introuvable dans le registre officiel.'))
+      } else {
+        setValue('nom_commercial', data.nom_commercial, { shouldDirty: true })
+        if (data.forme_juridique) {
+          const forme = data.forme_juridique === 'EI' ? 'EI (dont micro-entreprise)' : data.forme_juridique
+          if (FORMES.includes(forme)) setValue('forme_juridique', forme, { shouldDirty: true })
+        }
+        if (data.code_ape) setValue('code_ape', data.code_ape, { shouldDirty: true })
+        if (data.adresse_siege) setValue('adresse_siege', data.adresse_siege, { shouldDirty: true })
+        setMessageSirene(
+          data.actif
+            ? 'Entreprise trouvée dans le registre officiel : vérifiez les champs préremplis.'
+            : 'Entreprise trouvée, mais signalée comme cessée dans le registre officiel.',
+        )
+      }
+    } finally {
+      setSireneEnCours(false)
+    }
+  }
 
   const envoyer = (v: Valeurs) => {
     setErreurGlobale(null)
@@ -83,9 +122,24 @@ function Formulaire({ entreprise, idFormulaire }: { entreprise: Entreprise; idFo
         <ChampTexte libelle="Immatriculation (RCS ou RM)" placeholder="RCS Lyon 812 345 678" erreur={e.immatriculation_registre?.message} {...register('immatriculation_registre')} />
         <ChampTexte libelle="Adresse du siège" autoComplete="street-address" placeholder="Ex. 12 rue des Lilas, 69003 Lyon" erreur={e.adresse_siege?.message} {...register('adresse_siege')} />
       </Carte>
-      {/* Maquette : encart « Saisissez votre SIRET : nous complétons le reste » et badge
-          « Vérifié » ; aucun appel au registre en V1, donc aucun statut affiché. */}
-      <Bientot id="e03.sirene" icone="documentValide" sousTitre="Saisir le SIRET pour compléter le reste" />
+      <button
+        type="button"
+        disabled={sireneEnCours}
+        onClick={() => void remplirDepuisSirene()}
+        className="flex min-h-16 items-center gap-3 rounded-card border-[1.5px] border-dashed border-accent bg-primary-soft px-4 py-3 text-left text-text focus-visible:outline-2 focus-visible:outline-border-focus disabled:opacity-60"
+      >
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-surface">
+          <Icone nom="documentValide" className="size-5 text-accent" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-corps font-bold">
+            {sireneEnCours ? 'Recherche dans le registre officiel…' : 'Remplir depuis le registre officiel'}
+          </span>
+          <span className="block text-meta text-secondary">Saisir le SIRET pour compléter le reste (Annuaire des Entreprises)</span>
+        </span>
+      </button>
+      {messageSirene && <Alerte ton="succes">{messageSirene}</Alerte>}
+      {erreurSirene && <Alerte ton="erreur">{erreurSirene}</Alerte>}
       <Carte titre="Contact sur vos documents">
         <ChampTexte libelle="Email de contact" type="email" inputMode="email" autoComplete="email" erreur={e.email_contact?.message} {...register('email_contact')} />
         <ChampTexte libelle="Téléphone" type="tel" inputMode="tel" autoComplete="tel" erreur={e.telephone_contact?.message} {...register('telephone_contact')} />

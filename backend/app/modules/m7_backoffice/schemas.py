@@ -212,3 +212,59 @@ class SignalementIAOut(BaseModel):
     objet: str
     commentaire: str | None
     created_at: datetime
+
+
+class ContacterPiloteRequest(_Requete):
+    """Message envoyé par e-mail au propriétaire du pilote depuis B01."""
+
+    objet: Annotated[_Texte, StringConstraints(min_length=2, max_length=200)]
+    message: Annotated[_Texte, StringConstraints(min_length=5, max_length=5000)]
+
+
+class ContacterPiloteOut(BaseModel):
+    destinataire: str
+    envoye_le: datetime
+
+
+class InfoSireneBoOut(BaseModel):
+    """Résultat de la recherche Annuaire des Entreprises (INSEE Sirene) pour B02."""
+
+    siret: str
+    siren: str
+    nom_commercial: str
+    forme_juridique: str | None = None
+    code_ape: str | None = None
+    adresse_siege: str | None = None
+    actif: bool = True
+
+
+class NotificationBoOut(BaseModel):
+    id: str
+    type: Literal["SIGNALEMENT_IA", "PILOTE_SUSPENDU", "INVITATION_EN_ATTENTE"]
+    entreprise_id: UUID
+    titre: str
+    detail: str
+    horodatage: datetime
+    lue: bool
+
+
+class NotificationsBoListeOut(BaseModel):
+    non_lues: int
+    notifications: list[NotificationBoOut]
+
+
+class MembreEquipeDetailOut(BaseModel):
+    id: UUID
+    email: str
+    nom_affiche: str
+    actif: bool
+    derniere_connexion_le: datetime | None
+    created_at: datetime
+
+
+class ProfilEquipeUpdate(_Requete):
+    nom_affiche: Annotated[_Texte, StringConstraints(min_length=2, max_length=120)] | None = None
+    ancien_mot_de_passe: str | None = None
+    nouveau_mot_de_passe: (
+        Annotated[str, StringConstraints(min_length=10, max_length=128)] | None
+    ) = None

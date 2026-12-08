@@ -20,7 +20,7 @@ const entreprise = (surcharges: Partial<Entreprise> = {}): Entreprise => ({
   id: 'e1', nom_commercial: 'Studio Lemoine', forme_juridique: 'SARL', capital_social: null, siret: '73282932000074', immatriculation_registre: 'RCS Lyon',
   numero_tva_intracom: 'FR12345678901', adresse_siege: '1 rue A, Lyon', email_contact: 'a@b.fr', telephone_contact: '0600000000', iban_rib: 'FR76', logo_url: null,
   soumis_decennale: true, decennale_assureur: 'X', decennale_assureur_adresse: 'Y', decennale_numero: 'Z', decennale_zone: 'France',
-  decennale_date_validite: '2030-01-01', decennale_expiree: false, code_ape: null,
+  decennale_date_validite: '2030-01-01', decennale_expiree: false, autres_assurances: [], code_ape: null,
   regime_tva: 'ASSUJETTI', taux_tva_defaut: '20.00', conditions_paiement_defaut: 'À réception', penalites_retard_defaut: null,
   mention_dechets_defaut: null, mediateur_consommation: null, profil_complet: true, statut_abonnement: 'ACTIF',
   created_at: '2026-11-01T00:00:00Z', ...surcharges,
@@ -85,7 +85,9 @@ function simulerApi({ devis = devisDe(), ent = entreprise(), prestations = [] as
       '/me': { utilisateur: { prenom: 'Camille' }, entreprise: ent },
       '/consentements': conditionsSignees,
       '/devis': [resume(etat.devis)],
+      '/devis/compteurs': { total: 1, brouillons: 1, a_valider: 0, envoyes: 0, acceptes: 0, refuses: 0, dossiers_en_cours: 1, chiffre_du_mois_ttc: '0.00' },
       '/devis/{devis_id}': etat.devis,
+      '/devis/{devis_id}/suggestions-oublis': [],
       '/prestations': prestations,
       '/clients': clients,
       '/clients/{client_id}': ficheClient,
@@ -159,7 +161,7 @@ describe('E10 — révision du devis', () => {
     expect(within(beton).getAllByText(/à renseigner/i)).toHaveLength(2) // badge et PU HT
     expect(screen.getByRole('link', { name: /Ajouter une ligne ou depuis le catalogue/ })).toHaveAttribute('href', '/devis/d1/catalogue')
     expect(screen.getByRole('link', { name: /Client : Jean Martin/ })).toHaveAttribute('href', '/devis/d1/client')
-    expect(screen.getByRole('group', { name: 'Oublis possibles : Bientôt disponible' })).toHaveAttribute('aria-disabled', 'true')
+    expect(await screen.findByText('Aucun oubli courant détecté sur ce devis.')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /Récapitulatif/ }))
     expect(routeur.state.location.pathname).toBe('/devis/d1/recapitulatif')
   })
@@ -302,7 +304,7 @@ describe('E11 — récapitulatif et validation (US-14, RG_01)', () => {
     expect(screen.getByText('TVA 10 % sur 350,00 €')).toBeInTheDocument()
     expect(screen.getByText('9 999,99 €')).toBeInTheDocument()
     expect(screen.getByText('Béton armé non compté : prix manquant')).toBeInTheDocument()
-    expect(screen.getByRole('group', { name: 'Acompte demandé : Bientôt disponible' })).toBeInTheDocument()
+    expect(screen.getByRole('radiogroup', { name: 'Pourcentage d’acompte' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Valider le devis/ })).toBeDisabled()
     expect(screen.getByRole('link', { name: /1 prix « À renseigner »/ })).toHaveAttribute('href', '/devis/d1/lignes/l2')
     await userEvent.click(screen.getByRole('link', { name: /médiateur de la consommation/ }))
@@ -485,7 +487,7 @@ describe('E10 bis 1 et 2 — client et adresse cités dans la dictée (DEC-049)'
     simulerApi({ devis: dicte, clients: [client({ id: 'c3', nom_ou_raison_sociale: 'Jean Garnier' })] })
     const { routeur } = rendreApplication('/devis/d1/client', connecte)
     expect(await screen.findByText('M. Garnier')).toBeInTheDocument()
-    expect(screen.getAllByRole('group', { name: 'Extrait audio de la dictée : Bientôt disponible' })).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Écouter l’audio' })).toBeInTheDocument()
     expect(screen.getByRole('searchbox', { name: /Rechercher un client/ })).toHaveValue('Garnier')
     await waitFor(() => expect(GET).toHaveBeenCalledWith('/clients', expect.objectContaining({ params: { query: expect.objectContaining({ q: 'Garnier' }) } })))
     // Rien n'est rattaché ni créé tant que l'artisan n'a pas choisi (RG_01, US-15).
@@ -516,12 +518,12 @@ describe('E10 bis 1 et 2 — client et adresse cités dans la dictée (DEC-049)'
     expect(screen.getByDisplayValue('Salle de bain')).toBeInTheDocument()
   })
 
-  it('dictée sans client ni adresse cités : choix habituel, extrait audio en « Bientôt »', async () => {
+  it('dictée sans client ni adresse cités : choix habituel et extrait audio disponible', async () => {
     simulerApi({ devis: dicte, demande: dictee({ client_cite: null, type_client_cite: null, adresse_citee: null }) })
     rendreApplication('/devis/d1/client', connecte)
     expect(await screen.findByRole('link', { name: /Créer une fiche client/ })).toBeInTheDocument()
     expect(screen.queryByText('Cité dans la dictée')).not.toBeInTheDocument()
-    expect(screen.getByRole('group', { name: 'Extrait audio de la dictée : Bientôt disponible' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Écouter l’audio' })).toBeInTheDocument()
   })
 })
 
@@ -588,13 +590,13 @@ describe('E10 bis — révision guidée d’un devis dicté, une carte par étap
     expect(await screen.findByText(/L’IA n’est pas sûre de cette ligne/)).toBeInTheDocument()
   })
 
-  it('tout vérifié : reprise à la dernière étape, oublis en « Bientôt », puis E11', async () => {
+  it('tout vérifié : reprise à la dernière étape, suggestions d’oublis actives, puis E11', async () => {
     simulerApi({ devis: { ...dicte, client_id: 'c1', client_nom: 'Jean Martin', lignes: LIGNES } })
     const { routeur } = rendreApplication('/devis/d1/revision/99', connecte) // étape hors du devis
     await waitFor(() => expect(routeur.state.location.pathname).toBe('/devis/d1/revision/6'))
     expect(await screen.findByRole('heading', { name: 'Oublis possibles' })).toBeInTheDocument()
     expect(screen.getByText('Dernière étape', { selector: 'p' })).toBeInTheDocument()
-    expect(screen.getByRole('group', { name: 'Suggestions de lignes souvent oubliées : Bientôt disponible' })).toBeInTheDocument()
+    expect(await screen.findByText('Aucun oubli courant détecté sur ce devis.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Ajouter une ligne à la main/ })).toHaveAttribute('href', '/devis/d1/lignes/nouvelle')
     await userEvent.click(screen.getByRole('button', { name: /^Récapitulatif/ }))
     expect(routeur.state.location.pathname).toBe('/devis/d1/recapitulatif')
@@ -629,30 +631,32 @@ describe('liste des devis (D06, US-33)', () => {
     await waitFor(() => expect(GET).toHaveBeenCalledWith('/devis', { params: { query: { q: undefined, statut: 'VALIDE', archives: false, decalage: 0 } } }))
     await userEvent.click(screen.getByRole('button', { name: 'Archivés' }))
     await waitFor(() => expect(GET).toHaveBeenCalledWith('/devis', { params: { query: { q: undefined, statut: undefined, archives: true, decalage: 0 } } }))
-    expect(screen.getByRole('group', { name: 'Devis en cours et taux d’acceptation : Bientôt disponible' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Indicateurs d’activité' })).toBeInTheDocument()
   })
 })
 
 describe('E15 et E15 bis — retour du client (US-18)', () => {
   const envoye = { ...valide, envoye_le: '2026-11-22T10:00:00Z', reponse_client_le: '2026-11-26T13:32:00Z' }
 
-  it('accepté : suivi, prochaines étapes en « Bientôt », jamais « signé »', async () => {
-    simulerApi({ devis: devisDe({ ...envoye, statut: 'ACCEPTE' }) })
+  it('accepté : suivi, planification, copie confirmée et acompte exigible', async () => {
+    simulerApi({ devis: devisDe({ ...envoye, statut: 'ACCEPTE', acompte_pourcentage: '30.00', montant_acompte_ttc: '2999.99' }) })
     rendreApplication('/devis/d1/retour', connecte)
     expect(await screen.findByRole('heading', { name: 'Devis accepté' })).toBeInTheDocument()
-    for (const nom of ['Planifier le chantier', 'Envoyer la copie signée', 'Acompte exigible']) {
-      expect(screen.getByRole('group', { name: `${nom} : Bientôt disponible` })).toHaveAttribute('aria-disabled', 'true')
-    }
+    expect(screen.getByRole('button', { name: /Planifier le chantier/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Envoyer la copie confirmée/ })).toBeInTheDocument()
+    expect(screen.getByText('Acompte exigible')).toBeInTheDocument()
+    expect(screen.getByText(/2\s999,99\s€/)).toBeInTheDocument()
     expect(screen.queryByText(/a signé/)).not.toBeInTheDocument()
     expect(within(screen.getByRole('list', { name: 'Étapes du devis' })).getAllByRole('listitem')).toHaveLength(4)
   })
 
-  it('refusé : rectifier crée la version suivante ; clore archive après confirmation', async () => {
-    simulerApi({ devis: devisDe({ ...envoye, statut: 'REFUSE' }) })
+  it('refusé : motif affiché, rectifier crée la version suivante ; clore archive après confirmation', async () => {
+    simulerApi({ devis: devisDe({ ...envoye, statut: 'REFUSE', motif_refus: 'Délai trop long' }) })
     POST.mockResolvedValue(reponseApi(201, devisDe({ id: 'd2', numero_version: 2 })) as never)
     const { routeur } = rendreApplication('/devis/d1/retour', connecte)
     expect(await screen.findByRole('heading', { name: 'Devis non accepté' })).toBeInTheDocument()
-    expect(screen.getByRole('group', { name: 'Motif indiqué par le client : Bientôt disponible' })).toBeInTheDocument()
+    expect(screen.getByText('Motif indiqué par le client')).toBeInTheDocument()
+    expect(screen.getByText('Délai trop long')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /Clore le dossier/ }))
     expect(POST).not.toHaveBeenCalled()
     await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Clore le dossier' }))
@@ -682,6 +686,6 @@ describe('accès à la création manuelle', () => {
   it('l’accueil mène à la liste des devis', async () => {
     simulerApi()
     rendreApplication('/accueil', connecte)
-    expect(await screen.findByRole('link', { name: /Devis/ })).toHaveAttribute('href', '/devis')
+    expect(await screen.findByRole('link', { name: /^Devis.*Brouillons/ })).toHaveAttribute('href', '/devis')
   })
 })

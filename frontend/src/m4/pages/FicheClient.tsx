@@ -6,11 +6,11 @@ import { dateCourte, STATUTS } from '../../m5/devis'
 import { Alerte } from '../../ui/Alerte'
 import { Badge } from '../../ui/Badge'
 import { BarreActions } from '../../ui/BarreActions'
-import { Bientot } from '../../ui/Bientot'
 import { Bouton } from '../../ui/Bouton'
 import { Carte } from '../../ui/Carte'
 import { ChampSelection } from '../../ui/ChampSelection'
 import { Chargement, EchecChargement } from '../../ui/Etats'
+import { type DestinationItineraire, FenetreItineraire } from '../../ui/FenetreItineraire'
 import { Icone, type NomIcone } from '../../ui/Icone'
 import { type FicheClient as Fiche, libelleTypeClient, type PieceDossier } from '../clients'
 import { useAjouterNote, useAjouterPhoto, useClient, usePhotoBlob, useSupprimerPiece } from '../requetes'
@@ -261,17 +261,47 @@ function CarteDevisClient({ fiche }: { fiche: Fiche }) {
   )
 }
 
+function destinationsClient(fiche: Fiche): DestinationItineraire[] {
+  const liste: DestinationItineraire[] = fiche.chantiers
+    .filter((c) => Boolean(c.adresse_chantier?.trim()))
+    .map((c) => ({ libelle: c.libelle, adresse: c.adresse_chantier }))
+  if (fiche.adresse_facturation?.trim()) {
+    const dejaPresente = liste.some((d) => d.adresse.trim().toLowerCase() === fiche.adresse_facturation!.trim().toLowerCase())
+    if (!dejaPresente) {
+      liste.push({ libelle: 'Adresse de facturation', adresse: fiche.adresse_facturation })
+    }
+  }
+  return liste
+}
+
 function Contenu({ fiche }: { fiche: Fiche }) {
+  const [itineraireOuvert, setItineraireOuvert] = useState(false)
+  const destinations = destinationsClient(fiche)
+  const classesRaccourci = 'flex h-20 flex-col items-center justify-center gap-1 rounded-cta border-[1.5px] text-libelle font-bold'
+
   return (
     <>
       <div className="grid grid-cols-3 gap-2">
         <Raccourci icone="telephone" libelle="Appeler" href={fiche.telephone ? `tel:${fiche.telephone.replace(/[^+0-9]/g, '')}` : null} absent="aucun téléphone" />
-        <Bientot id="e19.itineraire" forme="bouton" className="h-20! flex-col! gap-0.5! px-1! text-libelle!">
-          <Icone nom="navigation" className="size-5 text-secondary" />
-          Itinéraire
-        </Bientot>
+        {destinations.length > 0 ? (
+          <button
+            type="button"
+            onClick={() => setItineraireOuvert(true)}
+            className={`${classesRaccourci} border-border-control bg-surface text-text focus-visible:outline-2 focus-visible:outline-border-focus`}
+          >
+            <Icone nom="navigation" className="size-5 text-accent" />
+            Itinéraire
+          </button>
+        ) : (
+          <span aria-disabled="true" title="aucune adresse" className={`${classesRaccourci} border-border bg-bg text-secondary opacity-90`}>
+            <Icone nom="navigation" className="size-5 text-accent" />
+            Itinéraire
+            <span className="sr-only"> (aucune adresse)</span>
+          </span>
+        )}
         <Raccourci icone="enveloppe" libelle="E-mail" href={fiche.email ? `mailto:${fiche.email}` : null} absent="aucun e-mail" />
       </div>
+      {itineraireOuvert && <FenetreItineraire destinations={destinations} onFermer={() => setItineraireOuvert(false)} />}
 
       <Carte titre="Coordonnées" action={<Link to={`/clients/${fiche.id}/modifier`} className="flex h-12 items-center text-libelle font-bold text-accent">Modifier</Link>}>
         <Ligne libelle="Adresse">{fiche.adresse_facturation ?? 'Non renseignée'}</Ligne>

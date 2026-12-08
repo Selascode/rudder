@@ -3,7 +3,6 @@ import { Link } from 'react-router'
 import { nombreEnTexte } from '../../listes'
 import { BandeauDictees } from '../../m2/suivi'
 import { formaterEuros } from '../../montants'
-import { Bientot } from '../../ui/Bientot'
 import { Bouton } from '../../ui/Bouton'
 import { ChampRecherche } from '../../ui/ChampRecherche'
 import { cx } from '../../ui/classes'
@@ -12,7 +11,7 @@ import { Chargement, EchecChargement } from '../../ui/Etats'
 import { Icone } from '../../ui/Icone'
 import { useDiffere } from '../../useDiffere'
 import { dateCourte, type ResumeDevis } from '../devis'
-import { type FiltreDevis, usePagesDevis } from '../requetes'
+import { type FiltreDevis, useCompteursDevis, usePagesDevis } from '../requetes'
 import { BadgeStatut } from './commun'
 
 /** Filtres de D06, plus « Validés » (validés, pas encore envoyés : DEC-033). */
@@ -42,7 +41,9 @@ export function ListeDevis() {
   const [filtre, setFiltre] = useState<FiltreDevis>('TOUS')
   const q = useDiffere(recherche.trim())
   const liste = usePagesDevis({ q, filtre })
+  const compteurs = useCompteursDevis(true).data
   const affiches = liste.data?.pages.flat()
+  const taux = compteurs?.taux_acceptation != null ? `${compteurs.taux_acceptation.replace('.', ',')} %` : '—'
 
   return (
     <div className="mx-auto min-h-dvh max-w-[480px] bg-bg">
@@ -71,7 +72,24 @@ export function ListeDevis() {
             </button>
           ))}
         </div>
-        <Bientot id="d06.indicateurs" icone="cible" sousTitre="Suivi de votre activité" />
+        <section aria-label="Indicateurs d’activité" className="grid grid-cols-3 gap-2">
+          <div className="rounded-card border border-border bg-surface p-3">
+            <p className="text-meta font-semibold text-label">En cours</p>
+            <p className="mt-1 text-section font-extrabold text-text">
+              {compteurs?.dossiers_en_cours != null ? compteurs.dossiers_en_cours : '—'}
+            </p>
+          </div>
+          <div className="rounded-card border border-border bg-surface p-3">
+            <p className="text-meta font-semibold text-label">Ce mois TTC</p>
+            <p className="mt-1 truncate text-section font-extrabold text-text">
+              {compteurs?.chiffre_du_mois_ttc != null ? formaterEuros(compteurs.chiffre_du_mois_ttc) : '—'}
+            </p>
+          </div>
+          <div className="rounded-card border border-border bg-surface p-3">
+            <p className="text-meta font-semibold text-label">Acceptation</p>
+            <p className="mt-1 text-section font-extrabold text-text">{taux}</p>
+          </div>
+        </section>
 
         {liste.isPending && <Chargement libelle="Chargement des devis…" />}
         {liste.isError && !liste.isFetchNextPageError && <EchecChargement message={liste.error.message} onReessayer={() => void liste.refetch()} />}
