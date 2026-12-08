@@ -41,7 +41,7 @@ export function Bientot({ id, forme = 'bloc', icone, sousTitre, children, classN
   children?: ReactNode
   className?: string
 }) {
-  const { libelle } = BIENTOT[id]
+  const libelle = BIENTOT[id]?.libelle ?? id
   const contenu = children ?? (forme !== 'bloc' ? <span>{libelle}</span> : (
     <>
       {icone && (
