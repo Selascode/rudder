@@ -26,7 +26,8 @@ _COLONNES_DEVIS = """
 _COLONNES_DETAIL = """,
   d.chantier_id, ch.libelle AS chantier_libelle, d.date_emission, d.duree_validite_jours,
   d.date_validite, d.delai_intervention, d.conditions_paiement, d.penalites_retard,
-  d.mention_dechets, d.remise_globale_type, d.remise_globale_valeur, d.total_tva,
+  d.mention_dechets, d.motif_refus, d.acompte_pourcentage, d.montant_acompte_ttc,
+  d.remise_globale_type, d.remise_globale_valeur, d.total_tva,
   d.snapshot_legal, d.demande_source_id
 """
 _JOINTURES = """
@@ -64,6 +65,8 @@ _DEVIS_MODIFIABLES = frozenset(
         "conditions_paiement",
         "penalites_retard",
         "mention_dechets",
+        "acompte_pourcentage",
+        "montant_acompte_ttc",
         "remise_globale_type",
         "remise_globale_valeur",
     }
@@ -136,25 +139,40 @@ async def lister(
     return list((await s.execute(text(sql), params)).mappings().all())
 
 
-# Devis en cours de préparation : dernière version, non archivée, encore modifiable.
-_EN_PREPARATION = """
+# Dernière version non archivée de chaque dossier de l'entreprise courante.
+_DERNIERES_ACTIVES = """
   FROM devis d
   LEFT JOIN client c ON c.id = d.client_id
   WHERE d.entreprise_id = app_entreprise_id() AND d.archive_le IS NULL
-    AND d.statut IN ('BROUILLON', 'A_VALIDER')
     AND NOT EXISTS (SELECT 1 FROM devis v WHERE v.dossier_id = d.dossier_id
                     AND v.numero_version > d.numero_version)
 """
+# Devis en cours de préparation : dernière version, non archivée, encore modifiable.
+_EN_PREPARATION = f"{_DERNIERES_ACTIVES}    AND d.statut IN ('BROUILLON', 'A_VALIDER')\n"
 _SANS_PRIX = "(SELECT count(*) FROM ligne_devis l WHERE l.devis_id = d.id AND l.prix_a_renseigner)"
+_MOIS_COURANT = (
+    "d.statut IN ('VALIDE', 'ENVOYE', 'ACCEPTE') "
+    "AND d.date_emission >= date_trunc('month', now() AT TIME ZONE 'Europe/Paris')::date "
+    "AND d.date_emission < (date_trunc('month', now() AT TIME ZONE 'Europe/Paris') "
+    "+ interval '1 month')::date"
+)
 
 
 async def compteurs(s: AsyncSession) -> RowMapping:
-    """Devis à valider, lignes au prix à renseigner (RG_02) et devis qui en ont (accueil E07)."""
+    """Compteurs de l'accueil E07 et statistiques E21 (dernière version non archivée)."""
     sql = (
         "SELECT count(*) FILTER (WHERE d.statut = 'A_VALIDER') AS a_valider, "
-        f"coalesce(sum({_SANS_PRIX}), 0) AS prix_a_renseigner, "
-        f"count(*) FILTER (WHERE {_SANS_PRIX} > 0) AS devis_prix_a_renseigner "
-        f"{_EN_PREPARATION}"
+        f"coalesce(sum({_SANS_PRIX}) FILTER (WHERE d.statut IN ('BROUILLON', 'A_VALIDER')), 0) "
+        "AS prix_a_renseigner, "
+        f"count(*) FILTER (WHERE d.statut IN ('BROUILLON', 'A_VALIDER') AND {_SANS_PRIX} > 0) "
+        "AS devis_prix_a_renseigner, "
+        f"coalesce(sum(d.total_ttc) FILTER (WHERE {_MOIS_COURANT}), 0) AS chiffre_du_mois_ttc, "
+        f"count(*) FILTER (WHERE {_MOIS_COURANT}) AS devis_du_mois, "
+        "count(*) FILTER (WHERE d.statut IN ('BROUILLON', 'A_VALIDER', 'VALIDE', 'ENVOYE')) "
+        "AS dossiers_en_cours, "
+        "count(*) FILTER (WHERE d.statut = 'ACCEPTE') AS devis_acceptes, "
+        "count(*) FILTER (WHERE d.statut = 'REFUSE') AS devis_refuses "
+        f"{_DERNIERES_ACTIVES}"
     )
     return (await s.execute(text(sql))).mappings().one()
 
@@ -242,11 +260,19 @@ async def modifier(s: AsyncSession, devis_id: UUID, champs: Mapping[str, Any]) -
     await s.execute(sql, {**champs, "_id": devis_id})
 
 
-async def changer_statut(s: AsyncSession, devis_id: UUID, statut: str) -> None:
+async def changer_statut(
+    s: AsyncSession, devis_id: UUID, statut: str, *, motif_refus: str | None = None
+) -> None:
     """Transition contrôlée par trg_devis_garde ; journalisée par trg_devis_audit."""
-    await s.execute(
-        text("UPDATE devis SET statut = :st WHERE id = :id"), {"st": statut, "id": devis_id}
-    )
+    if statut == "REFUSE" and motif_refus is not None:
+        await s.execute(
+            text("UPDATE devis SET statut = :st, motif_refus = :motif WHERE id = :id"),
+            {"st": statut, "motif": motif_refus, "id": devis_id},
+        )
+    else:
+        await s.execute(
+            text("UPDATE devis SET statut = :st WHERE id = :id"), {"st": statut, "id": devis_id}
+        )
 
 
 async def valider(s: AsyncSession, devis_id: UUID) -> None:

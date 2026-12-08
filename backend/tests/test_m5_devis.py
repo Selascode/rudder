@@ -8,6 +8,7 @@ duplication (US-18 à US-20), recherche (US-33). Base : isolation A/B (RG_06).
 
 import asyncio
 from datetime import datetime
+from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
@@ -819,7 +820,8 @@ async def test_isolation_base_entre_deux_entreprises(
 async def test_compteurs_de_l_accueil(
     client: AsyncClient, outbox: OutboxEmailSender, registre: RegistreComptes
 ) -> None:
-    """Accueil E07 : devis à valider et prix à renseigner, devis en préparation seulement."""
+    """Accueil E07 et E21 : devis à valider, prix à renseigner, chiffre du mois TTC,
+    dossiers en cours (BROUILLON, A_VALIDER, VALIDE, ENVOYE) et taux d'acceptation."""
     a = await _compte_pret(client, outbox, registre)
     b = await _compte_pret(client, outbox, registre)
     vide = {
@@ -827,16 +829,22 @@ async def test_compteurs_de_l_accueil(
         "prix_a_renseigner": 0,
         "devis_prix_a_renseigner": 0,
         "dernier_sans_prix": None,
+        "chiffre_du_mois_ttc": "0.00",
+        "devis_du_mois": 0,
+        "dossiers_en_cours": 0,
+        "devis_acceptes": 0,
+        "devis_refuses": 0,
+        "taux_acceptation": None,
     }
     assert await _ok(await client.get("/devis/compteurs", headers=a.auth)) == vide
 
     cli = await _client(client, a)
-    # Brouillon : deux prix à renseigner, pas « à valider ».
+    # 1. Brouillon : deux prix à renseigner, compte dans dossiers_en_cours.
     await _devis(client, a, lignes=[LIBRE, LIBRE])
-    # À valider, tout chiffré.
+    # 2. À valider, tout chiffré, compte dans dossiers_en_cours.
     chiffre = await _devis(client, a, lignes=[{**LIBRE, "prix_unitaire_ht": "80.00"}])
     await _ok(await client.post(f"/devis/{chiffre['id']}/soumettre", headers=a.auth))
-    # À valider, un prix à renseigner : le plus récent des devis sans prix.
+    # 3. À valider, un prix à renseigner : le plus récent des devis sans prix.
     dernier = await _devis(
         client,
         a,
@@ -845,14 +853,38 @@ async def test_compteurs_de_l_accueil(
         lignes=[LIBRE, {**LIBRE, "prix_unitaire_ht": "5.00"}],
     )
     await _ok(await client.post(f"/devis/{dernier['id']}/soumettre", headers=a.auth))
-    # Validé puis nouvelle version en cours : seule la version en cours (chiffrée) compte.
-    valide = await _devis_valide(client, a, cli["id"])
-    await _ok(await client.post(f"/devis/{valide['id']}/nouvelle-version", headers=a.auth), 201)
-    # Archivé, même à valider avec un prix manquant : ne compte plus.
+    # 4. Validé puis nouvelle version en cours : seule la version en cours (BROUILLON) compte.
+    valide_nv = await _devis_valide(client, a, cli["id"])
+    await _ok(await client.post(f"/devis/{valide_nv['id']}/nouvelle-version", headers=a.auth), 201)
+    # 5. Validé (émis ce mois-ci, 120.00 TTC) : compte dans le mois et en cours.
+    valide_mois = await _devis_valide(client, a, cli["id"])
+    # 6. Envoyé puis accepté (120.00 TTC) : compte dans le mois et acceptés, pas en cours.
+    accepte = await _devis_valide(client, a, cli["id"])
+    await _ok(
+        await client.post(
+            f"/devis/{accepte['id']}/envoyer",
+            headers=a.auth,
+            json={"canal": "LIEN_PARTAGE"},
+        )
+    )
+    await _ok(await client.post(f"/devis/{accepte['id']}/accepter", headers=a.auth))
+    # 7. Envoyé puis refusé : hors mois et hors en cours, compte dans refusés.
+    refuse = await _devis_valide(client, a, cli["id"])
+    await _ok(
+        await client.post(
+            f"/devis/{refuse['id']}/envoyer",
+            headers=a.auth,
+            json={"canal": "LIEN_PARTAGE"},
+        )
+    )
+    await _ok(await client.post(f"/devis/{refuse['id']}/refuser", headers=a.auth))
+    # 8. Archivé, même à valider avec un prix manquant : ne compte plus.
     archive = await _devis(client, a, lignes=[LIBRE])
     await _ok(await client.post(f"/devis/{archive['id']}/soumettre", headers=a.auth))
     await _ok(await client.post(f"/devis/{archive['id']}/archiver", headers=a.auth))
 
+    # Montant TTC attendu : valide_mois + accepte (chacun 100 HT + 20 % TVA = 120.00 TTC).
+    attendu_ttc = str(Decimal(valide_mois["total_ttc"]) + Decimal(accepte["total_ttc"]))
     assert await _ok(await client.get("/devis/compteurs", headers=a.auth)) == {
         "a_valider": 2,
         "prix_a_renseigner": 3,
@@ -863,6 +895,13 @@ async def test_compteurs_de_l_accueil(
             "objet": "Salle de bain",
             "sans_prix": 1,
         },
+        "chiffre_du_mois_ttc": attendu_ttc,
+        "devis_du_mois": 2,
+        # 1 brouillon + 2 à valider + 1 nouvelle version brouillon + 1 validé
+        "dossiers_en_cours": 5,
+        "devis_acceptes": 1,
+        "devis_refuses": 1,
+        "taux_acceptation": "50.0",
     }
     # RLS : B ne voit rien des devis de A.
     assert await _ok(await client.get("/devis/compteurs", headers=b.auth)) == vide

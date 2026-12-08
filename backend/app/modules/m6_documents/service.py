@@ -21,10 +21,12 @@ from uuid import UUID
 from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException, status
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import MissingSettingError, get_settings
 from app.core.database import TenantContext
+from app.core.erreurs_sql import CHECK_VIOLATION, message_pg, sqlstate
 from app.core.mail import EmailSender, OutgoingEmail, PieceJointe
 from app.core.security import generate_token
 from app.core.storage import StorageError, deposer_objet, lire_objet
@@ -32,7 +34,16 @@ from app.modules.m1_auth import contrat as m1
 from app.modules.m5_devis import contrat as m5
 from app.modules.m6_documents import repository as repo
 from app.modules.m6_documents.rendu import LogoIntegre, rendre_html, rendre_pdf
-from app.modules.m6_documents.schemas import EnvoiIn, EnvoiOut, EnvoiPrerempli
+from app.modules.m6_documents.schemas import (
+    CopieAccepteeIn,
+    CopieAccepteeOut,
+    DevisPublicInfoOut,
+    EnvoiIn,
+    EnvoiOut,
+    EnvoiPrerempli,
+    ReponseClientPubliqueIn,
+    ReponseClientPubliqueOut,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -346,3 +357,103 @@ async def consulter_public(s: AsyncSession, jeton: str) -> tuple[str, bytes]:
     except (StorageError, MissingSettingError):
         logger.exception("Consultation d'un lien public impossible")
         raise _http(status.HTTP_503_SERVICE_UNAVAILABLE, _STOCKAGE_INDISPONIBLE) from None
+
+
+async def info_public(s: AsyncSession, jeton: str) -> DevisPublicInfoOut:
+    """Métadonnées minimales d'un devis depuis son lien public (US-32, auth_user)."""
+    if not _JETON_PUBLIC.fullmatch(jeton):
+        raise _http(status.HTTP_404_NOT_FOUND, _LIEN_INVALIDE)
+    try:
+        ligne = await repo.info_lien(s, empreinte_jeton(jeton))
+    except MissingSettingError:
+        raise _http(status.HTTP_503_SERVICE_UNAVAILABLE, _STOCKAGE_INDISPONIBLE) from None
+    if ligne is None:
+        raise _http(status.HTTP_404_NOT_FOUND, _LIEN_INVALIDE)
+    return DevisPublicInfoOut.model_validate(dict(ligne))
+
+
+async def repondre_public(
+    s: AsyncSession, jeton: str, data: ReponseClientPubliqueIn
+) -> ReponseClientPubliqueOut:
+    """Réponse du client final (ACCEPTE / REFUSE + motif) depuis le lien public (US-32)."""
+    if not _JETON_PUBLIC.fullmatch(jeton):
+        raise _http(status.HTTP_404_NOT_FOUND, _LIEN_INVALIDE)
+    try:
+        ligne = await repo.repondre_lien(s, empreinte_jeton(jeton), data.decision, data.motif)
+    except MissingSettingError:
+        raise _http(status.HTTP_503_SERVICE_UNAVAILABLE, _STOCKAGE_INDISPONIBLE) from None
+    except DBAPIError as exc:
+        if sqlstate(exc) == CHECK_VIOLATION:
+            raise _http(status.HTTP_409_CONFLICT, message_pg(exc)) from None
+        raise
+    if ligne is None:
+        raise _http(status.HTTP_404_NOT_FOUND, _LIEN_INVALIDE)
+    return ReponseClientPubliqueOut.model_validate(dict(ligne))
+
+
+async def envoyer_copie_acceptee(
+    s: AsyncSession,
+    ctx: TenantContext,
+    devis_id: UUID,
+    data: CopieAccepteeIn,
+    sender: EmailSender,
+) -> CopieAccepteeOut:
+    """E15 : envoie par e-mail au client la copie PDF confirmée d'un devis accepté."""
+    devis = await _devis(s, devis_id)
+    if devis.archive or devis.statut != "ACCEPTE":
+        raise _http(
+            status.HTTP_409_CONFLICT,
+            "Seul un devis accepté (non archivé) peut recevoir une copie confirmée.",
+        )
+    client = devis.snapshot.get("client")
+    email_defaut = client.get("email") if isinstance(client, dict) else None
+    destinataire = (
+        str(data.destinataire)
+        if data.destinataire
+        else (email_defaut if isinstance(email_defaut, str) and email_defaut else None)
+    )
+    if not destinataire:
+        raise _http(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "Indiquez l'adresse e-mail du client pour envoyer la copie confirmée.",
+        )
+    _, pdf = await pdf_du_devis(s, ctx, devis_id)
+    entreprise = _entreprise(devis)
+    rgpd = information_rgpd(entreprise)
+    maintenant = datetime.now(UTC)
+    date_txt = maintenant.astimezone(FUSEAU_LEGAL).strftime("%d/%m/%Y à %H:%M")
+    objet = _une_ligne(f"Confirmation d'acceptation — Devis {devis.numero} ({entreprise.nom})")
+    corps_txt = (
+        f"Bonjour,\n\nNous vous confirmons l'acceptation du devis {devis.numero} "
+        f"(confirmé le {date_txt}).\nVous trouverez une copie du devis au format PDF en pièce "
+        f"jointe.\n\nCordialement,\n{entreprise.nom}\n\n---\n{rgpd}\n"
+    )
+    corps_html = (
+        '<div style="font-family:Arial,sans-serif;color:#17243A;max-width:560px">'
+        f"<p>Bonjour,</p><p>Nous vous confirmons l'acceptation du devis "
+        f"<strong>{escape(devis.numero)}</strong> (copie confirmée le {escape(date_txt)}).</p>"
+        "<p>Vous trouverez le devis au format PDF en pièce jointe.</p>"
+        f"<p>Cordialement,<br>{escape(entreprise.nom)}</p>"
+        '<hr style="border:none;border-top:1px solid #E2E8F0">'
+        f'<p style="color:#657588;font-size:12px">{escape(rgpd)}</p></div>'
+    )
+    envoi_id = await repo.tracer_envoi(s, devis.id, ctx.utilisateur_id, "EMAIL", destinataire)
+    courriel = OutgoingEmail(
+        to=destinataire,
+        subject=objet,
+        text=corps_txt,
+        html=corps_html,
+        pieces_jointes=(PieceJointe(nom_fichier(devis), pdf, "application/pdf"),),
+        reply_to=entreprise.email,
+        from_name=f"{entreprise.nom} via Rudder",
+    )
+    try:
+        await sender.send(courriel)
+    except Exception as exc:
+        logger.exception("Échec de l'envoi de la copie confirmée du devis %s", devis_id)
+        await repo.marquer_echec(s, envoi_id, type(exc).__name__)
+        raise _http(
+            status.HTTP_502_BAD_GATEWAY,
+            "L'e-mail n'est pas parti : vérifiez l'adresse puis réessayez.",
+        ) from None
+    return CopieAccepteeOut(destinataire=destinataire, envoye_le=maintenant)

@@ -67,3 +67,23 @@ async def consulter_lien(s: AsyncSession, token_hash: str) -> RowMapping | None:
         {"h": token_hash},
     )
     return resultat.mappings().first()
+
+
+async def info_lien(s: AsyncSession, token_hash: str) -> RowMapping | None:
+    """Infos publiques d'un devis depuis son lien de partage (auth_user, SECURITY DEFINER)."""
+    resultat = await s.execute(
+        text("SELECT * FROM info_lien_partage(:h)"),
+        {"h": token_hash},
+    )
+    return resultat.mappings().first()
+
+
+async def repondre_lien(
+    s: AsyncSession, token_hash: str, decision: str, motif: str | None
+) -> RowMapping | None:
+    """Enregistre la décision (ACCEPTE / REFUSE + motif) depuis le lien public (US-32)."""
+    resultat = await s.execute(
+        text("SELECT * FROM repondre_lien_partage(:h, :d, :m)"),
+        {"h": token_hash, "d": decision, "m": motif},
+    )
+    return resultat.mappings().first()

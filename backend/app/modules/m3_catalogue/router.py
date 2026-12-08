@@ -3,10 +3,11 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Query, Response, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import TenantContext, get_tenant_context, get_tenant_db
+from app.modules.m2_ia import contrat as m2
 from app.modules.m3_catalogue import service
 from app.modules.m3_catalogue.import_csv import TAILLE_MAX_OCTETS, modele_csv
 from app.modules.m3_catalogue.metiers import Metier, MetierCatalogue
@@ -15,6 +16,7 @@ from app.modules.m3_catalogue.schemas import (
     PrestationCreate,
     PrestationOut,
     PrestationUpdate,
+    PropositionPrestationPdfOut,
     ResultatCatalogueMetier,
     ResultatImport,
 )
@@ -118,6 +120,30 @@ async def importer_csv(
     # Lecture bornée : un octet de plus que la limite suffit à refuser le fichier.
     contenu = await fichier.read(TAILLE_MAX_OCTETS + 1)
     return await service.importer_csv(s, contenu)
+
+
+@catalogue.post("/import-pdf/analyser", response_model=list[PropositionPrestationPdfOut])
+async def analyser_import_pdf(
+    fichier: Annotated[UploadFile, File(description="PDF de tarifs (5 Mo au plus)")],
+    _: Connecte,
+) -> list[PropositionPrestationPdfOut]:
+    """US-28 : lit un PDF de tarifs en mémoire et renvoie les prestations à valider (RG_01)."""
+    contenu = await fichier.read(m2.TAILLE_MAX_DOCUMENT + 1)
+    try:
+        propositions = await m2.analyser_catalogue_pdf(contenu)
+    except m2.DocumentTropLourd as exc:
+        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, str(exc)) from None
+    except (m2.DocumentFormatRefuse, m2.DocumentIllisible) as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from None
+    return [
+        PropositionPrestationPdfOut(
+            designation=p.designation,
+            type_ligne=p.type_ligne,
+            unite=p.unite,
+            prix_unitaire_ht=p.prix_unitaire_ht,
+        )
+        for p in propositions
+    ]
 
 
 router = APIRouter()

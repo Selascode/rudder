@@ -1,6 +1,52 @@
 {
   "components": {
     "schemas": {
+      "AutreAssurance": {
+        "additionalProperties": false,
+        "description": "Couverture professionnelle complémentaire à la décennale (E04 : RC Pro, multirisque…).",
+        "properties": {
+          "assureur": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assureur"
+          },
+          "numero": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numero"
+          },
+          "type": {
+            "enum": [
+              "RC_PRO",
+              "MULTIRISQUE",
+              "AUTRE"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "AutreAssurance",
+        "type": "object"
+      },
       "Body_ajouter_photo_clients__client_id__photos_post": {
         "properties": {
           "fichier": {
@@ -14,6 +60,21 @@
           "fichier"
         ],
         "title": "Body_ajouter_photo_clients__client_id__photos_post",
+        "type": "object"
+      },
+      "Body_analyser_import_pdf_catalogue_import_pdf_analyser_post": {
+        "properties": {
+          "fichier": {
+            "contentMediaType": "application/octet-stream",
+            "description": "PDF de tarifs (5 Mo au plus)",
+            "title": "Fichier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fichier"
+        ],
+        "title": "Body_analyser_import_pdf_catalogue_import_pdf_analyser_post",
         "type": "object"
       },
       "Body_deposer_demande_demandes_post": {
@@ -107,6 +168,36 @@
           "fichier"
         ],
         "title": "Body_put_logo_entreprise_logo_put",
+        "type": "object"
+      },
+      "Body_scan_attestation_entreprise_scan_attestation_post": {
+        "properties": {
+          "fichier": {
+            "contentMediaType": "application/octet-stream",
+            "description": "Attestation décennale PNG, JPG ou PDF (5 Mo max)",
+            "title": "Fichier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fichier"
+        ],
+        "title": "Body_scan_attestation_entreprise_scan_attestation_post",
+        "type": "object"
+      },
+      "Body_scan_rib_entreprise_scan_rib_post": {
+        "properties": {
+          "fichier": {
+            "contentMediaType": "application/octet-stream",
+            "description": "RIB PNG, JPG ou PDF (5 Mo max)",
+            "title": "Fichier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fichier"
+        ],
+        "title": "Body_scan_rib_entreprise_scan_rib_post",
         "type": "object"
       },
       "CatalogueMetierResume": {
@@ -717,12 +808,30 @@
         "title": "CompteurClients",
         "type": "object"
       },
+      "CompteurPlanning": {
+        "description": "Nombre d'interventions actives (non annulées) prévues aujourd'hui en Europe/Paris.",
+        "properties": {
+          "aujourd_hui": {
+            "title": "Aujourd Hui",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "aujourd_hui"
+        ],
+        "title": "CompteurPlanning",
+        "type": "object"
+      },
       "CompteursDevis": {
-        "description": "Chiffres de l'accueil (E07), comptés sans plafond (la liste s'arrête à 200).\n\nSeuls les devis en préparation comptent : dernière version, non archivée, BROUILLON ou\nA_VALIDER. `prix_a_renseigner` compte des lignes (RG_02), `devis_prix_a_renseigner` des\ndevis ; `dernier_sans_prix` est le plus récent d'entre eux.",
+        "description": "Chiffres de l'accueil (E07) et statistiques E21, comptés sans plafond.\n\nDernière version non archivée de chaque dossier :\n- `a_valider`, `prix_a_renseigner`, `devis_prix_a_renseigner` : devis en préparation\n  (BROUILLON ou A_VALIDER).\n- `chiffre_du_mois_ttc` et `devis_du_mois` : montant TTC (RG_03, Decimal) et nombre des\n  devis émis dans le mois calendaire courant (Europe/Paris), statuts VALIDE, ENVOYE, ACCEPTE.\n- `dossiers_en_cours` : dossiers actifs en BROUILLON, A_VALIDER, VALIDE ou ENVOYE.\n- `devis_acceptes`, `devis_refuses`, `taux_acceptation` : statistiques d'activité (E21).",
         "properties": {
           "a_valider": {
             "title": "A Valider",
             "type": "integer"
+          },
+          "chiffre_du_mois_ttc": {
+            "title": "Chiffre Du Mois Ttc",
+            "type": "string"
           },
           "dernier_sans_prix": {
             "anyOf": [
@@ -734,20 +843,53 @@
               }
             ]
           },
+          "devis_acceptes": {
+            "title": "Devis Acceptes",
+            "type": "integer"
+          },
+          "devis_du_mois": {
+            "title": "Devis Du Mois",
+            "type": "integer"
+          },
           "devis_prix_a_renseigner": {
             "title": "Devis Prix A Renseigner",
+            "type": "integer"
+          },
+          "devis_refuses": {
+            "title": "Devis Refuses",
+            "type": "integer"
+          },
+          "dossiers_en_cours": {
+            "title": "Dossiers En Cours",
             "type": "integer"
           },
           "prix_a_renseigner": {
             "title": "Prix A Renseigner",
             "type": "integer"
+          },
+          "taux_acceptation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taux Acceptation"
           }
         },
         "required": [
           "a_valider",
           "prix_a_renseigner",
           "devis_prix_a_renseigner",
-          "dernier_sans_prix"
+          "dernier_sans_prix",
+          "chiffre_du_mois_ttc",
+          "devis_du_mois",
+          "dossiers_en_cours",
+          "devis_acceptes",
+          "devis_refuses",
+          "taux_acceptation"
         ],
         "title": "CompteursDevis",
         "type": "object"
@@ -819,6 +961,46 @@
           "revoque_le"
         ],
         "title": "ConsentementOut",
+        "type": "object"
+      },
+      "CopieAccepteeIn": {
+        "additionalProperties": false,
+        "description": "Envoi par e-mail de la copie PDF confirmée d'acceptation au client (E15).",
+        "properties": {
+          "destinataire": {
+            "anyOf": [
+              {
+                "format": "email",
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destinataire"
+          }
+        },
+        "title": "CopieAccepteeIn",
+        "type": "object"
+      },
+      "CopieAccepteeOut": {
+        "properties": {
+          "destinataire": {
+            "title": "Destinataire",
+            "type": "string"
+          },
+          "envoye_le": {
+            "format": "date-time",
+            "title": "Envoye Le",
+            "type": "string"
+          }
+        },
+        "required": [
+          "destinataire",
+          "envoye_le"
+        ],
+        "title": "CopieAccepteeOut",
         "type": "object"
       },
       "DemandeDetail": {
@@ -1228,6 +1410,17 @@
       },
       "DevisDetail": {
         "properties": {
+          "acompte_pourcentage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acompte Pourcentage"
+          },
           "archive_le": {
             "anyOf": [
               {
@@ -1403,6 +1596,28 @@
           "mode_creation": {
             "title": "Mode Creation",
             "type": "string"
+          },
+          "montant_acompte_ttc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Montant Acompte Ttc"
+          },
+          "motif_refus": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motif Refus"
           },
           "notes": {
             "items": {
@@ -1592,6 +1807,144 @@
           "snapshot_legal"
         ],
         "title": "DevisDetail",
+        "type": "object"
+      },
+      "DevisPublicInfoOut": {
+        "description": "Infos minimales affichées sur la page publique de réponse client (US-32).",
+        "properties": {
+          "acompte_pourcentage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acompte Pourcentage"
+          },
+          "client_nom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Nom"
+          },
+          "date_emission": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Emission"
+          },
+          "date_validite": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Validite"
+          },
+          "entreprise_nom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entreprise Nom"
+          },
+          "expire_le": {
+            "format": "date-time",
+            "title": "Expire Le",
+            "type": "string"
+          },
+          "montant_acompte_ttc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Montant Acompte Ttc"
+          },
+          "motif_refus": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motif Refus"
+          },
+          "numero_devis": {
+            "title": "Numero Devis",
+            "type": "string"
+          },
+          "objet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objet"
+          },
+          "reponse_client_le": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reponse Client Le"
+          },
+          "statut": {
+            "title": "Statut",
+            "type": "string"
+          },
+          "total_ttc": {
+            "title": "Total Ttc",
+            "type": "string"
+          }
+        },
+        "required": [
+          "numero_devis",
+          "objet",
+          "statut",
+          "total_ttc",
+          "date_emission",
+          "date_validite",
+          "reponse_client_le",
+          "entreprise_nom",
+          "client_nom",
+          "expire_le"
+        ],
+        "title": "DevisPublicInfoOut",
         "type": "object"
       },
       "DevisResume": {
@@ -1815,6 +2168,31 @@
         "additionalProperties": false,
         "description": "Mise à jour partielle d'un devis modifiable (BROUILLON ou A_VALIDER). `null` efface ;\nchanger de client sans préciser de chantier retire le chantier.",
         "properties": {
+          "acompte_pourcentage": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "decimal_places": 2,
+                "examples": [
+                  "20"
+                ],
+                "ge": 0,
+                "le": 100,
+                "max_digits": 5
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acompte Pourcentage"
+          },
           "chantier_id": {
             "anyOf": [
               {
@@ -1965,6 +2343,17 @@
       },
       "EntrepriseOut": {
         "properties": {
+          "acompte_pourcentage_defaut": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acompte Pourcentage Defaut"
+          },
           "adresse_siege": {
             "anyOf": [
               {
@@ -1975,6 +2364,14 @@
               }
             ],
             "title": "Adresse Siege"
+          },
+          "autres_assurances": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/AutreAssurance"
+            },
+            "title": "Autres Assurances",
+            "type": "array"
           },
           "capital_social": {
             "anyOf": [
@@ -2286,6 +2683,22 @@
         "additionalProperties": false,
         "description": "Mise à jour partielle : seuls les champs fournis sont modifiés, `null` efface.\n\nListe blanche alignée sur le `GRANT UPDATE (...) ON entreprise TO app_user` du MPD.\n`logo_url` en est volontairement exclu : il ne se pose que via `PUT /entreprise/logo`\n(clé S3 calculée par le serveur) ; une URL libre serait un vecteur SSRF lors du rendu\nPDF (WeasyPrint, m6).",
         "properties": {
+          "acompte_pourcentage_defaut": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acompte Pourcentage Defaut"
+          },
           "adresse_siege": {
             "anyOf": [
               {
@@ -2297,6 +2710,21 @@
               }
             ],
             "title": "Adresse Siege"
+          },
+          "autres_assurances": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/AutreAssurance"
+                },
+                "maxItems": 10,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Autres Assurances"
           },
           "capital_social": {
             "anyOf": [
@@ -2766,6 +3194,405 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "InfoSireneOut": {
+        "description": "Données publiques officielles issues de l'Annuaire des Entreprises (INSEE Sirene).",
+        "properties": {
+          "actif": {
+            "default": true,
+            "title": "Actif",
+            "type": "boolean"
+          },
+          "adresse_siege": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adresse Siege"
+          },
+          "code_ape": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code Ape"
+          },
+          "forme_juridique": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forme Juridique"
+          },
+          "nom_commercial": {
+            "title": "Nom Commercial",
+            "type": "string"
+          },
+          "siren": {
+            "title": "Siren",
+            "type": "string"
+          },
+          "siret": {
+            "title": "Siret",
+            "type": "string"
+          }
+        },
+        "required": [
+          "siret",
+          "siren",
+          "nom_commercial"
+        ],
+        "title": "InfoSireneOut",
+        "type": "object"
+      },
+      "InterventionCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "chantier_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chantier Id"
+          },
+          "client_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Id"
+          },
+          "date_debut": {
+            "format": "date-time",
+            "title": "Date Debut",
+            "type": "string"
+          },
+          "date_fin": {
+            "format": "date-time",
+            "title": "Date Fin",
+            "type": "string"
+          },
+          "devis_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Devis Id"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "statut": {
+            "default": "PLANIFIEE",
+            "enum": [
+              "PLANIFIEE",
+              "EN_COURS",
+              "TERMINEE",
+              "ANNULEE"
+            ],
+            "title": "Statut",
+            "type": "string"
+          },
+          "titre": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Titre",
+            "type": "string"
+          }
+        },
+        "required": [
+          "titre",
+          "date_debut",
+          "date_fin"
+        ],
+        "title": "InterventionCreate",
+        "type": "object"
+      },
+      "InterventionOut": {
+        "properties": {
+          "chantier_adresse": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chantier Adresse"
+          },
+          "chantier_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chantier Id"
+          },
+          "chantier_libelle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chantier Libelle"
+          },
+          "client_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Id"
+          },
+          "client_nom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Nom"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "date_debut": {
+            "format": "date-time",
+            "title": "Date Debut",
+            "type": "string"
+          },
+          "date_fin": {
+            "format": "date-time",
+            "title": "Date Fin",
+            "type": "string"
+          },
+          "devis_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Devis Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "statut": {
+            "enum": [
+              "PLANIFIEE",
+              "EN_COURS",
+              "TERMINEE",
+              "ANNULEE"
+            ],
+            "title": "Statut",
+            "type": "string"
+          },
+          "titre": {
+            "title": "Titre",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "titre",
+          "date_debut",
+          "date_fin",
+          "statut",
+          "notes",
+          "client_id",
+          "client_nom",
+          "chantier_id",
+          "chantier_libelle",
+          "chantier_adresse",
+          "devis_id",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "InterventionOut",
+        "type": "object"
+      },
+      "InterventionUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "chantier_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chantier Id"
+          },
+          "client_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Id"
+          },
+          "date_debut": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Debut"
+          },
+          "date_fin": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Fin"
+          },
+          "devis_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Devis Id"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "statut": {
+            "anyOf": [
+              {
+                "enum": [
+                  "PLANIFIEE",
+                  "EN_COURS",
+                  "TERMINEE",
+                  "ANNULEE"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statut"
+          },
+          "titre": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Titre"
+          }
+        },
+        "title": "InterventionUpdate",
         "type": "object"
       },
       "LigneCreate": {
@@ -3697,6 +4524,78 @@
         "title": "PrestationUpdate",
         "type": "object"
       },
+      "PropositionPrestationPdfOut": {
+        "description": "Prestation proposée depuis un PDF de tarifs (US-28, RG_01 : à valider).",
+        "properties": {
+          "designation": {
+            "title": "Designation",
+            "type": "string"
+          },
+          "prix_unitaire_ht": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prix Unitaire Ht"
+          },
+          "type_ligne": {
+            "enum": [
+              "MAIN_OEUVRE",
+              "FOURNITURE",
+              "FORFAIT"
+            ],
+            "title": "Type Ligne",
+            "type": "string"
+          },
+          "unite": {
+            "enum": [
+              "HEURE",
+              "JOUR",
+              "UNITE",
+              "FORFAIT",
+              "LOT",
+              "M",
+              "ML",
+              "M2",
+              "M3",
+              "KG"
+            ],
+            "title": "Unite",
+            "type": "string"
+          }
+        },
+        "required": [
+          "designation",
+          "type_ligne",
+          "unite"
+        ],
+        "title": "PropositionPrestationPdfOut",
+        "type": "object"
+      },
+      "RefusIn": {
+        "additionalProperties": false,
+        "description": "Motif facultatif indiqué lors du refus d'un devis (US-32, E15 bis).",
+        "properties": {
+          "motif": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motif"
+          }
+        },
+        "title": "RefusIn",
+        "type": "object"
+      },
       "RegisterRequest": {
         "additionalProperties": false,
         "properties": {
@@ -3814,6 +4713,72 @@
         "title": "RemiseOut",
         "type": "object"
       },
+      "ReponseClientPubliqueIn": {
+        "additionalProperties": false,
+        "properties": {
+          "decision": {
+            "enum": [
+              "ACCEPTE",
+              "REFUSE"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "motif": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motif"
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "title": "ReponseClientPubliqueIn",
+        "type": "object"
+      },
+      "ReponseClientPubliqueOut": {
+        "properties": {
+          "devis_id": {
+            "format": "uuid",
+            "title": "Devis Id",
+            "type": "string"
+          },
+          "motif_refus": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motif Refus"
+          },
+          "reponse_client_le": {
+            "format": "date-time",
+            "title": "Reponse Client Le",
+            "type": "string"
+          },
+          "statut": {
+            "title": "Statut",
+            "type": "string"
+          }
+        },
+        "required": [
+          "devis_id",
+          "statut",
+          "reponse_client_le"
+        ],
+        "title": "ReponseClientPubliqueOut",
+        "type": "object"
+      },
       "ResendVerificationRequest": {
         "additionalProperties": false,
         "properties": {
@@ -3918,6 +4883,105 @@
         "title": "ResultatImport",
         "type": "object"
       },
+      "ScanAttestationOut": {
+        "description": "Proposition extraite d'une attestation décennale (E04, RG_01 : jamais enregistrée seule).",
+        "properties": {
+          "decennale_assureur": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decennale Assureur"
+          },
+          "decennale_assureur_adresse": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decennale Assureur Adresse"
+          },
+          "decennale_date_validite": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decennale Date Validite"
+          },
+          "decennale_numero": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decennale Numero"
+          },
+          "decennale_zone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decennale Zone"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "title": "ScanAttestationOut",
+        "type": "object"
+      },
+      "ScanRibOut": {
+        "description": "Proposition extraite d'un RIB (E05, RG_01 : jamais enregistrée seule).",
+        "properties": {
+          "iban_rib": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iban Rib"
+          },
+          "iban_valide": {
+            "default": false,
+            "title": "Iban Valide",
+            "type": "boolean"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "title": "ScanRibOut",
+        "type": "object"
+      },
       "SignalementCreate": {
         "additionalProperties": false,
         "description": "Signalement d'une erreur IA par l'artisan (US-12).",
@@ -4003,6 +5067,75 @@
           "created_at"
         ],
         "title": "SignalementOut",
+        "type": "object"
+      },
+      "SuggestionOubliOut": {
+        "description": "Suggestion de ligne souvent oubliée (US-21, RG_02 : prix du catalogue ou null).",
+        "properties": {
+          "designation": {
+            "title": "Designation",
+            "type": "string"
+          },
+          "prestation_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prestation Id"
+          },
+          "prix_unitaire_ht": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prix Unitaire Ht"
+          },
+          "raison": {
+            "title": "Raison",
+            "type": "string"
+          },
+          "type_ligne": {
+            "enum": [
+              "MAIN_OEUVRE",
+              "FOURNITURE",
+              "FORFAIT"
+            ],
+            "title": "Type Ligne",
+            "type": "string"
+          },
+          "unite": {
+            "enum": [
+              "HEURE",
+              "JOUR",
+              "UNITE",
+              "FORFAIT",
+              "LOT",
+              "M",
+              "ML",
+              "M2",
+              "M3",
+              "KG"
+            ],
+            "title": "Unite",
+            "type": "string"
+          }
+        },
+        "required": [
+          "designation",
+          "type_ligne",
+          "unite",
+          "raison"
+        ],
+        "title": "SuggestionOubliOut",
         "type": "object"
       },
       "TokenResponse": {
@@ -4607,6 +5740,57 @@
           }
         ],
         "summary": "Importer Csv",
+        "tags": [
+          "catalogue"
+        ]
+      }
+    },
+    "/catalogue/import-pdf/analyser": {
+      "post": {
+        "description": "US-28 : lit un PDF de tarifs en mémoire et renvoie les prestations à valider (RG_01).",
+        "operationId": "analyser_import_pdf_catalogue_import_pdf_analyser_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_analyser_import_pdf_catalogue_import_pdf_analyser_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PropositionPrestationPdfOut"
+                  },
+                  "title": "Response Analyser Import Pdf Catalogue Import Pdf Analyser Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Analyser Import Pdf",
         "tags": [
           "catalogue"
         ]
@@ -5566,6 +6750,56 @@
         ]
       }
     },
+    "/demandes/{demande_id}/audio": {
+      "get": {
+        "description": "Sert l'enregistrement vocal de la dictée tant qu'il n'a pas été purgé (US-13).",
+        "operationId": "lire_audio_demande_demandes__demande_id__audio_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "demande_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Demande Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "audio/mp4": {},
+              "audio/ogg": {},
+              "audio/webm": {}
+            },
+            "description": "Audio"
+          },
+          "404": {
+            "description": "Audio indisponible ou purgé"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lire Audio Demande",
+        "tags": [
+          "demandes"
+        ]
+      }
+    },
     "/demandes/{demande_id}/notification-vue": {
       "post": {
         "description": "Marque comme vue la notification in-app d'une demande (US-11).",
@@ -6255,6 +7489,72 @@
         ]
       }
     },
+    "/devis/{devis_id}/copie-acceptee": {
+      "post": {
+        "description": "E15 : envoie par e-mail la copie PDF confirmée d'un devis accepté (horodatée).",
+        "operationId": "envoyer_copie_acceptee_devis__devis_id__copie_acceptee_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devis_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devis Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/CopieAccepteeIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Data"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CopieAccepteeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Envoyer Copie Acceptee",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
     "/devis/{devis_id}/dupliquer": {
       "post": {
         "operationId": "dupliquer_devis_devis__devis_id__dupliquer_post",
@@ -6780,6 +8080,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/RefusIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Data"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {
@@ -6856,6 +8173,59 @@
           }
         ],
         "summary": "Soumettre Devis",
+        "tags": [
+          "devis"
+        ]
+      }
+    },
+    "/devis/{devis_id}/suggestions-oublis": {
+      "get": {
+        "description": "US-21 : suggère des postes souvent oubliés (sans prix inventé, RG_02).",
+        "operationId": "suggestions_oublis_devis_devis__devis_id__suggestions_oublis_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devis_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devis Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SuggestionOubliOut"
+                  },
+                  "title": "Response Suggestions Oublis Devis Devis  Devis Id  Suggestions Oublis Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Suggestions Oublis Devis",
         "tags": [
           "devis"
         ]
@@ -7053,6 +8423,148 @@
         ]
       }
     },
+    "/entreprise/scan-attestation": {
+      "post": {
+        "description": "Extrait les champs d'une attestation décennale (E04). Ne modifie pas l'entreprise (RG_01)\net ne stocke pas le fichier (RGPD).",
+        "operationId": "scan_attestation_entreprise_scan_attestation_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_scan_attestation_entreprise_scan_attestation_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanAttestationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Scan Attestation",
+        "tags": [
+          "profil"
+        ]
+      }
+    },
+    "/entreprise/scan-rib": {
+      "post": {
+        "description": "Extrait l'IBAN d'un RIB et le vérifie en mod 97 (E05). Ne modifie pas l'entreprise (RG_01)\net ne stocke pas le fichier (RGPD).",
+        "operationId": "scan_rib_entreprise_scan_rib_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_scan_rib_entreprise_scan_rib_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanRibOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Scan Rib",
+        "tags": [
+          "profil"
+        ]
+      }
+    },
+    "/entreprise/sirene/{siret}": {
+      "get": {
+        "description": "E03 : consulte l'Annuaire officiel des Entreprises (INSEE Sirene) pour préremplir.",
+        "operationId": "rechercher_entreprise_sirene_entreprise_sirene__siret__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "siret",
+            "required": true,
+            "schema": {
+              "title": "Siret",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InfoSireneOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Rechercher Entreprise Sirene",
+        "tags": [
+          "profil"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "description": "Vérifie la connectivité PostgreSQL sous ``app_user`` (sans contexte tenant :\naucune donnée métier n'est lue).",
@@ -7070,6 +8582,253 @@
         "summary": "Health",
         "tags": [
           "socle"
+        ]
+      }
+    },
+    "/interventions": {
+      "get": {
+        "operationId": "lister_interventions_interventions_get",
+        "parameters": [
+          {
+            "description": "Début de la plage (ISO 8601)",
+            "in": "query",
+            "name": "du",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Début de la plage (ISO 8601)",
+              "title": "Du"
+            }
+          },
+          {
+            "description": "Fin de la plage (ISO 8601)",
+            "in": "query",
+            "name": "au",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Fin de la plage (ISO 8601)",
+              "title": "Au"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/InterventionOut"
+                  },
+                  "title": "Response Lister Interventions Interventions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lister Interventions",
+        "tags": [
+          "planning"
+        ]
+      },
+      "post": {
+        "operationId": "creer_intervention_interventions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InterventionCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterventionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Creer Intervention",
+        "tags": [
+          "planning"
+        ]
+      }
+    },
+    "/interventions/compteur-jour": {
+      "get": {
+        "operationId": "compteur_planning_jour_interventions_compteur_jour_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompteurPlanning"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Compteur Planning Jour",
+        "tags": [
+          "planning"
+        ]
+      }
+    },
+    "/interventions/{intervention_id}": {
+      "delete": {
+        "operationId": "supprimer_intervention_interventions__intervention_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "intervention_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Intervention Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Supprimer Intervention",
+        "tags": [
+          "planning"
+        ]
+      },
+      "patch": {
+        "operationId": "modifier_intervention_interventions__intervention_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "intervention_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Intervention Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InterventionUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InterventionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Modifier Intervention",
+        "tags": [
+          "planning"
         ]
       }
     },
@@ -7628,6 +9387,102 @@
           }
         },
         "summary": "Devis Public",
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/public/devis/{jeton}/info": {
+      "get": {
+        "description": "Infos publiques d'un devis pour la page de réponse client (US-32).",
+        "operationId": "info_devis_public_public_devis__jeton__info_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "jeton",
+            "required": true,
+            "schema": {
+              "title": "Jeton",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevisPublicInfoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Info Devis Public",
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/public/devis/{jeton}/reponse": {
+      "post": {
+        "description": "Décision du client final (ACCEPTE / REFUSE + motif) depuis son lien public (US-32).",
+        "operationId": "repondre_devis_public_public_devis__jeton__reponse_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "jeton",
+            "required": true,
+            "schema": {
+              "title": "Jeton",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReponseClientPubliqueIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReponseClientPubliqueOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Repondre Devis Public",
         "tags": [
           "public"
         ]
