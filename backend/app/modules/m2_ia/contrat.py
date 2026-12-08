@@ -15,7 +15,21 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.m2_ia import documents as _docs
+
 TypeSource = Literal["VOCAL", "ECRIT"]
+DocumentFormatRefuse = _docs.DocumentFormatRefuse
+DocumentIllisible = _docs.DocumentIllisible
+DocumentTropLourd = _docs.DocumentTropLourd
+ResultatAttestation = _docs.ResultatAttestation
+ResultatRib = _docs.ResultatRib
+PropositionPrestationPdf = _docs.PropositionPrestationPdf
+SuggestionOubliIA = _docs.SuggestionOubliIA
+TAILLE_MAX_DOCUMENT = _docs.TAILLE_MAX_DOCUMENT
+analyser_attestation = _docs.analyser_attestation
+analyser_rib = _docs.analyser_rib
+analyser_catalogue_pdf = _docs.analyser_catalogue_pdf
+suggerer_oublis_devis = _docs.suggerer_oublis_devis
 
 
 @dataclass(frozen=True, slots=True)

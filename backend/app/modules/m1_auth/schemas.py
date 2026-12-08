@@ -140,6 +140,16 @@ def aujourd_hui_legal() -> date:
     return datetime.now(FUSEAU_LEGAL).date()
 
 
+class AutreAssurance(BaseModel):
+    """Couverture professionnelle complémentaire à la décennale (E04 : RC Pro, multirisque…)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    type: Literal["RC_PRO", "MULTIRISQUE", "AUTRE"]
+    assureur: Annotated[_Texte, StringConstraints(max_length=255)] | None = None
+    numero: Annotated[_Texte, StringConstraints(max_length=100)] | None = None
+
+
 class EntrepriseUpdate(_Requete):
     """Mise à jour partielle : seuls les champs fournis sont modifiés, `null` efface.
 
@@ -168,9 +178,13 @@ class EntrepriseUpdate(_Requete):
     decennale_zone: Annotated[_Texte, StringConstraints(max_length=255)] | None = None
     # Date ISO stricte (AAAA-MM-JJ) ; une date passée est acceptée (alerte, pas de blocage).
     decennale_date_validite: DateIso | None = None
+    autres_assurances: list[AutreAssurance] | None = Field(default=None, max_length=10)
     code_ape: CodeApe | None = None
     regime_tva: Literal["ASSUJETTI", "FRANCHISE_BASE"] | None = None
     taux_tva_defaut: Decimal | None = Field(
+        default=None, ge=0, le=100, max_digits=5, decimal_places=2
+    )
+    acompte_pourcentage_defaut: Decimal | None = Field(
         default=None, ge=0, le=100, max_digits=5, decimal_places=2
     )
     conditions_paiement_defaut: _Texte | None = None
@@ -206,9 +220,11 @@ class EntrepriseOut(_Lecture):
     decennale_numero: str | None
     decennale_zone: str | None
     decennale_date_validite: date | None
+    autres_assurances: list[AutreAssurance] = []
     code_ape: str | None
     regime_tva: str | None
     taux_tva_defaut: Decimal | None
+    acompte_pourcentage_defaut: Decimal | None = None
     conditions_paiement_defaut: str | None
     penalites_retard_defaut: str | None
     mention_dechets_defaut: str | None
@@ -255,6 +271,37 @@ class ClotureCompteRequest(_Requete):
 
     mot_de_passe: Annotated[str, StringConstraints(min_length=1, max_length=PASSWORD_MAX_LENGTH)]
     confirmation: Literal["SUPPRIMER"]
+
+
+class ScanAttestationOut(BaseModel):
+    """Proposition extraite d'une attestation décennale (E04, RG_01 : jamais enregistrée seule)."""
+
+    decennale_assureur: str | None = None
+    decennale_assureur_adresse: str | None = None
+    decennale_numero: str | None = None
+    decennale_zone: str | None = None
+    decennale_date_validite: str | None = None
+    source: str
+
+
+class ScanRibOut(BaseModel):
+    """Proposition extraite d'un RIB (E05, RG_01 : jamais enregistrée seule)."""
+
+    iban_rib: str | None = None
+    iban_valide: bool = False
+    source: str
+
+
+class InfoSireneOut(BaseModel):
+    """Données publiques officielles issues de l'Annuaire des Entreprises (INSEE Sirene)."""
+
+    siret: str
+    siren: str
+    nom_commercial: str
+    forme_juridique: str | None = None
+    code_ape: str | None = None
+    adresse_siege: str | None = None
+    actif: bool = True
 
 
 class MeOut(BaseModel):

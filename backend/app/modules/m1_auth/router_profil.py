@@ -6,11 +6,27 @@ Chaque route reçoit une session ouverte par ``get_tenant_db`` : le contexte ten
 
 from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Request, Response, UploadFile, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    File,
+    HTTPException,
+    Request,
+    Response,
+    UploadFile,
+    status,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.database import TenantContext, get_tenant_context, get_tenant_db
+from app.core.sirene import (
+    SireneIndisponible,
+    SireneIntrouvable,
+    SireneInvalide,
+    rechercher_siret,
+)
 from app.modules.m1_auth import service
 from app.modules.m1_auth.constants import REFRESH_COOKIE_NAME, REFRESH_COOKIE_PATH
 from app.modules.m1_auth.logo import TAILLE_MAX_OCTETS
@@ -20,11 +36,16 @@ from app.modules.m1_auth.schemas import (
     ConsentementOut,
     EntrepriseOut,
     EntrepriseUpdate,
+    InfoSireneOut,
     MeOut,
     MessageResponse,
     PreferencesUpdate,
+    ScanAttestationOut,
+    ScanRibOut,
     UtilisateurOut,
 )
+from app.modules.m2_ia import contrat as m2
+from app.modules.m2_ia.fournisseurs.base import FournisseurIndisponible
 
 router = APIRouter(tags=["profil"])
 
@@ -125,6 +146,78 @@ async def get_logo(ctx: Ctx, s: TenantDb) -> Response:
 async def delete_logo(ctx: Ctx, s: TenantDb) -> EntrepriseOut:
     """Retire le logo du profil (les devis déjà validés gardent le leur, RG_05)."""
     return await service.retirer_logo(s, ctx)
+
+
+@router.post("/entreprise/scan-attestation", response_model=ScanAttestationOut)
+async def scan_attestation(
+    fichier: Annotated[
+        UploadFile, File(description="Attestation décennale PNG, JPG ou PDF (5 Mo max)")
+    ],
+    ctx: Ctx,
+) -> ScanAttestationOut:
+    """Extrait les champs d'une attestation décennale (E04). Ne modifie pas l'entreprise (RG_01)
+    et ne stocke pas le fichier (RGPD)."""
+    _ = ctx
+    contenu = await fichier.read(m2.TAILLE_MAX_DOCUMENT + 1)
+    try:
+        res = await m2.analyser_attestation(contenu)
+    except m2.DocumentTropLourd as exc:
+        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, str(exc)) from None
+    except (m2.DocumentFormatRefuse, m2.DocumentIllisible) as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from None
+    except FournisseurIndisponible as exc:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from None
+    return ScanAttestationOut(
+        decennale_assureur=res.decennale_assureur,
+        decennale_assureur_adresse=res.decennale_assureur_adresse,
+        decennale_numero=res.decennale_numero,
+        decennale_zone=res.decennale_zone,
+        decennale_date_validite=res.decennale_date_validite,
+        source=res.source,
+    )
+
+
+@router.post("/entreprise/scan-rib", response_model=ScanRibOut)
+async def scan_rib(
+    fichier: Annotated[UploadFile, File(description="RIB PNG, JPG ou PDF (5 Mo max)")],
+    ctx: Ctx,
+) -> ScanRibOut:
+    """Extrait l'IBAN d'un RIB et le vérifie en mod 97 (E05). Ne modifie pas l'entreprise (RG_01)
+    et ne stocke pas le fichier (RGPD)."""
+    _ = ctx
+    contenu = await fichier.read(m2.TAILLE_MAX_DOCUMENT + 1)
+    try:
+        res = await m2.analyser_rib(contenu)
+    except m2.DocumentTropLourd as exc:
+        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, str(exc)) from None
+    except (m2.DocumentFormatRefuse, m2.DocumentIllisible) as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from None
+    except FournisseurIndisponible as exc:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from None
+    return ScanRibOut(iban_rib=res.iban_rib, iban_valide=res.iban_valide, source=res.source)
+
+
+@router.get("/entreprise/sirene/{siret}", response_model=InfoSireneOut)
+async def rechercher_entreprise_sirene(siret: str, ctx: Ctx) -> InfoSireneOut:
+    """E03 : consulte l'Annuaire officiel des Entreprises (INSEE Sirene) pour préremplir."""
+    _ = ctx
+    try:
+        info = await rechercher_siret(siret)
+    except SireneInvalide as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from None
+    except SireneIntrouvable as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from None
+    except SireneIndisponible as exc:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from None
+    return InfoSireneOut(
+        siret=info.siret,
+        siren=info.siren,
+        nom_commercial=info.nom_commercial,
+        forme_juridique=info.forme_juridique,
+        code_ape=info.code_ape,
+        adresse_siege=info.adresse_siege,
+        actif=info.actif,
+    )
 
 
 @router.get("/consentements", response_model=list[ConsentementOut])
