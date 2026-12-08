@@ -9,6 +9,7 @@ métier n'est écrite ici.
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
+from html import escape
 from typing import Any
 from uuid import UUID
 
@@ -18,9 +19,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.database import cibler_entreprise
+from app.core.mail import EmailSender, OutgoingEmail
 from app.core.security import (
     DUMMY_PASSWORD_HASH,
     generate_token,
+    hash_password,
     sha256_hex,
     verify_password,
 )
@@ -38,15 +41,22 @@ from app.modules.m7_backoffice.schemas import (
     ChargerCatalogueMetierRequest,
     CloturePiloteRequest,
     ConnexionEquipe,
+    ContacterPiloteOut,
+    ContacterPiloteRequest,
     EntreeJournal,
     ErreurImportOut,
     ImportCatalogueOut,
+    MembreEquipeDetailOut,
+    MembreOut,
     Metriques,
     MetriquesPilote,
+    NotificationBoOut,
+    NotificationsBoListeOut,
     PiloteCreate,
     PiloteDetail,
     PiloteOut,
     PiloteResume,
+    ProfilEquipeUpdate,
     ResultatCatalogueMetierBoOut,
     SignalementIAOut,
 )
@@ -493,3 +503,159 @@ async def lister_signalements(
         )
         for sig in signalements
     ]
+
+
+CONTACT_PILOTE = "CONTACT_PILOTE"
+
+
+async def contacter_pilote(
+    s: AsyncSession,
+    membre: Membre,
+    entreprise_id: UUID,
+    data: ContacterPiloteRequest,
+    sender: EmailSender,
+) -> ContacterPiloteOut:
+    """Envoie un e-mail au compte propriétaire du pilote depuis B01 (journalisé sans contenu)."""
+    pilote = await comptes.lire_pilote(s, entreprise_id)
+    if pilote is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Pilote introuvable.")
+    if pilote.statut_abonnement == "CLOTURE" or not pilote.contact_email:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Ce pilote est clôturé ou sans adresse e-mail."
+        )
+    objet_propre = " ".join(data.objet.split())
+    paragraphes = "".join(
+        f"<p>{escape(p).replace(chr(10), '<br>')}</p>"
+        for p in data.message.split("\n\n")
+        if p.strip()
+    )
+    courriel = OutgoingEmail(
+        to=pilote.contact_email,
+        subject=objet_propre,
+        text=f"{data.message}\n\n— L'équipe Rudder ({membre.nom_affiche})",
+        html=(
+            '<div style="font-family:Arial,sans-serif;color:#17243A;max-width:560px">'
+            f"{paragraphes}"
+            '<p style="color:#657588;font-size:13px">— L’équipe Rudder '
+            f"({escape(membre.nom_affiche)})</p>"
+            "</div>"
+        ),
+        from_name="Équipe Rudder",
+    )
+    try:
+        await sender.send(courriel)
+    except Exception:
+        raise HTTPException(
+            status.HTTP_502_BAD_GATEWAY, "L'envoi de l'e-mail a échoué : réessayez."
+        ) from None
+    await repo.journaliser(
+        s,
+        membre_id=membre.id,
+        entreprise_id=entreprise_id,
+        action=CONTACT_PILOTE,
+        details={"objet": objet_propre},
+    )
+    return ContacterPiloteOut(destinataire=pilote.contact_email, envoye_le=datetime.now(UTC))
+
+
+async def lister_notifications(s: AsyncSession, membre: Membre) -> NotificationsBoListeOut:
+    """Agrège les alertes d'administration (signalements IA, suspensions, invitations > 48 h)."""
+    ligne_membre = await repo.membre_actif(s, membre.id)
+    lues_le: datetime | None = (
+        ligne_membre["notifications_lues_le"] if ligne_membre is not None else None
+    )
+    elements: list[NotificationBoOut] = []
+
+    sigs = await dictees.lister_signalements(s, limite=20)
+    pilotes = await comptes.lister_pilotes(s, limite=500)
+    noms = {p.entreprise_id: (p.nom_commercial or "Pilote sans nom") for p in pilotes}
+
+    for sig in sigs:
+        elements.append(
+            NotificationBoOut(
+                id=f"sig-{sig.id}",
+                type="SIGNALEMENT_IA",
+                entreprise_id=sig.entreprise_id,
+                titre=f"Signalement IA · {noms.get(sig.entreprise_id, 'Pilote')}",
+                detail=sig.objet + (f" — {sig.commentaire}" if sig.commentaire else ""),
+                horodatage=sig.created_at,
+                lue=lues_le is not None and sig.created_at <= lues_le,
+            )
+        )
+
+    seuil_invit = datetime.now(UTC) - timedelta(hours=48)
+    for p in pilotes:
+        if p.statut_abonnement == "SUSPENDU":
+            elements.append(
+                NotificationBoOut(
+                    id=f"susp-{p.entreprise_id}",
+                    type="PILOTE_SUSPENDU",
+                    entreprise_id=p.entreprise_id,
+                    titre=f"Abonnement suspendu · {p.nom_commercial or 'Pilote'}",
+                    detail="La validation des devis est suspendue pour ce compte.",
+                    horodatage=p.cree_le,
+                    lue=lues_le is not None and p.cree_le <= lues_le,
+                )
+            )
+        elif p.en_attente_activation and p.statut_abonnement == "ACTIF" and p.cree_le < seuil_invit:
+            elements.append(
+                NotificationBoOut(
+                    id=f"inv-{p.entreprise_id}",
+                    type="INVITATION_EN_ATTENTE",
+                    entreprise_id=p.entreprise_id,
+                    titre=f"Invitation en attente · {p.nom_commercial or 'Pilote'}",
+                    detail="Compte créé depuis plus de 48 h et non encore activé.",
+                    horodatage=p.cree_le,
+                    lue=lues_le is not None and p.cree_le <= lues_le,
+                )
+            )
+
+    elements.sort(key=lambda n: n.horodatage, reverse=True)
+    elements = elements[:30]
+    non_lues = sum(1 for n in elements if not n.lue)
+    return NotificationsBoListeOut(non_lues=non_lues, notifications=elements)
+
+
+async def marquer_notifications_lues(s: AsyncSession, membre: Membre) -> None:
+    await repo.marquer_notifications_lues(s, membre.id)
+
+
+async def lister_membres(s: AsyncSession) -> list[MembreEquipeDetailOut]:
+    lignes = await repo.lister_membres(s)
+    return [MembreEquipeDetailOut.model_validate(dict(lg)) for lg in lignes]
+
+
+async def modifier_mon_profil(
+    s: AsyncSession, membre: Membre, data: ProfilEquipeUpdate
+) -> MembreOut:
+    nouveau_hash: str | None = None
+    if data.nouveau_mot_de_passe is not None:
+        if not data.ancien_mot_de_passe:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                "Indiquez votre mot de passe actuel pour en changer.",
+            )
+        hash_actuel = await repo.lire_membre_password(s, membre.id)
+        if not hash_actuel or not verify_password(data.ancien_mot_de_passe, hash_actuel):
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "Mot de passe actuel incorrect.")
+        nouveau_hash = await hash_password(data.nouveau_mot_de_passe)
+
+    maj = await repo.maj_membre_profil(
+        s, membre.id, nom_affiche=data.nom_affiche, password_hash=nouveau_hash
+    )
+    if maj is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Membre introuvable.")
+    return MembreOut(id=maj["id"], nom_affiche=maj["nom_affiche"])
+
+
+async def desactiver_membre(s: AsyncSession, membre: Membre, cible_id: UUID) -> None:
+    if cible_id == membre.id:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Vous ne pouvez pas désactiver votre propre compte."
+        )
+    if await repo.compter_membres_actifs(s) <= 1:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Impossible de désactiver le dernier membre actif."
+        )
+    if not await repo.desactiver_membre_par_id(s, cible_id):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Membre introuvable ou déjà inactif.")

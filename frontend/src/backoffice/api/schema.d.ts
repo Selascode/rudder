@@ -103,6 +103,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/membres": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister Membres */
+        get: operations["lister_membres_admin_membres_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/membres/{membre_id}/desactiver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Desactiver Membre */
+        post: operations["desactiver_membre_admin_membres__membre_id__desactiver_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/metriques": {
         parameters: {
             query?: never;
@@ -134,6 +168,44 @@ export interface paths {
         get: operations["moi_admin_moi_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Modifier Mon Profil */
+        patch: operations["modifier_mon_profil_admin_moi_patch"];
+        trace?: never;
+    };
+    "/admin/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister Notifications
+         * @description B01/B03 : alertes d'administration (signalements IA, suspensions, invitations > 48 h).
+         */
+        get: operations["lister_notifications_admin_notifications_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/notifications/lues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Marquer Notifications Lues */
+        post: operations["marquer_notifications_lues_admin_notifications_lues_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -241,6 +313,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/pilotes/{entreprise_id}/contacter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Contacter Pilote
+         * @description B01 : envoie un e-mail au propriétaire du pilote et journalise l'action.
+         */
+        post: operations["contacter_pilote_admin_pilotes__entreprise_id__contacter_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/pilotes/{entreprise_id}/invitation": {
         parameters: {
             query?: never;
@@ -298,6 +390,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/sirene/{siret}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rechercher Sirene Bo
+         * @description B02 : interroge l'Annuaire officiel des Entreprises (INSEE Sirene).
+         */
+        get: operations["rechercher_sirene_bo_admin_sirene__siret__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -343,6 +455,21 @@ export interface components {
              * @enum {string}
              */
             statut: "ACTIF" | "SUSPENDU";
+        };
+        /**
+         * AutreAssurance
+         * @description Couverture professionnelle complémentaire à la décennale (E04 : RC Pro, multirisque…).
+         */
+        AutreAssurance: {
+            /** Assureur */
+            assureur?: string | null;
+            /** Numero */
+            numero?: string | null;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "RC_PRO" | "MULTIRISQUE" | "AUTRE";
         };
         /** Body_deposer_logo_admin_pilotes__entreprise_id__logo_put */
         Body_deposer_logo_admin_pilotes__entreprise_id__logo_put: {
@@ -423,6 +550,26 @@ export interface components {
             /** Mot De Passe */
             mot_de_passe: string;
         };
+        /** ContacterPiloteOut */
+        ContacterPiloteOut: {
+            /** Destinataire */
+            destinataire: string;
+            /**
+             * Envoye Le
+             * Format: date-time
+             */
+            envoye_le: string;
+        };
+        /**
+         * ContacterPiloteRequest
+         * @description Message envoyé par e-mail au propriétaire du pilote depuis B01.
+         */
+        ContacterPiloteRequest: {
+            /** Message */
+            message: string;
+            /** Objet */
+            objet: string;
+        };
         /** EntreeJournal */
         EntreeJournal: {
             /** Acteur */
@@ -463,8 +610,12 @@ export interface components {
          *     PDF (WeasyPrint, m6).
          */
         EntrepriseUpdate: {
+            /** Acompte Pourcentage Defaut */
+            acompte_pourcentage_defaut?: number | string | null;
             /** Adresse Siege */
             adresse_siege?: string | null;
+            /** Autres Assurances */
+            autres_assurances?: components["schemas"]["AutreAssurance"][] | null;
             /** Capital Social */
             capital_social?: number | string | null;
             /** Code Ape */
@@ -531,6 +682,29 @@ export interface components {
             /** Nb Mises A Jour */
             nb_mises_a_jour: number;
         };
+        /**
+         * InfoSireneBoOut
+         * @description Résultat de la recherche Annuaire des Entreprises (INSEE Sirene) pour B02.
+         */
+        InfoSireneBoOut: {
+            /**
+             * Actif
+             * @default true
+             */
+            actif: boolean;
+            /** Adresse Siege */
+            adresse_siege?: string | null;
+            /** Code Ape */
+            code_ape?: string | null;
+            /** Forme Juridique */
+            forme_juridique?: string | null;
+            /** Nom Commercial */
+            nom_commercial: string;
+            /** Siren */
+            siren: string;
+            /** Siret */
+            siret: string;
+        };
         /** InvitationOut */
         InvitationOut: {
             /** Invitation Envoyee A */
@@ -548,6 +722,27 @@ export interface components {
              * @constant
              */
             token_type: "bearer";
+        };
+        /** MembreEquipeDetailOut */
+        MembreEquipeDetailOut: {
+            /** Actif */
+            actif: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Derniere Connexion Le */
+            derniere_connexion_le: string | null;
+            /** Email */
+            email: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nom Affiche */
+            nom_affiche: string;
         };
         /** MembreOut */
         MembreOut: {
@@ -616,6 +811,39 @@ export interface components {
             statut_abonnement: string;
             /** Taux Erreur Ia */
             taux_erreur_ia: string | null;
+        };
+        /** NotificationBoOut */
+        NotificationBoOut: {
+            /** Detail */
+            detail: string;
+            /**
+             * Entreprise Id
+             * Format: uuid
+             */
+            entreprise_id: string;
+            /**
+             * Horodatage
+             * Format: date-time
+             */
+            horodatage: string;
+            /** Id */
+            id: string;
+            /** Lue */
+            lue: boolean;
+            /** Titre */
+            titre: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "SIGNALEMENT_IA" | "PILOTE_SUSPENDU" | "INVITATION_EN_ATTENTE";
+        };
+        /** NotificationsBoListeOut */
+        NotificationsBoListeOut: {
+            /** Non Lues */
+            non_lues: number;
+            /** Notifications */
+            notifications: components["schemas"]["NotificationBoOut"][];
         };
         /**
          * PiloteCreate
@@ -746,6 +974,15 @@ export interface components {
             siret: string | null;
             /** Statut Abonnement */
             statut_abonnement: string;
+        };
+        /** ProfilEquipeUpdate */
+        ProfilEquipeUpdate: {
+            /** Ancien Mot De Passe */
+            ancien_mot_de_passe?: string | null;
+            /** Nom Affiche */
+            nom_affiche?: string | null;
+            /** Nouveau Mot De Passe */
+            nouveau_mot_de_passe?: string | null;
         };
         /** ResultatCatalogueMetierBoOut */
         ResultatCatalogueMetierBoOut: {
@@ -911,6 +1148,7 @@ export interface operations {
                 acteur_type?: ("EQUIPE" | "UTILISATEUR" | "SYSTEME") | null;
                 action?: string | null;
                 avant?: string | null;
+                q?: string | null;
             };
             header?: never;
             path?: never;
@@ -945,6 +1183,7 @@ export interface operations {
                 acteur_type?: ("EQUIPE" | "UTILISATEUR" | "SYSTEME") | null;
                 action?: string | null;
                 avant?: string | null;
+                q?: string | null;
             };
             header?: never;
             path?: never;
@@ -954,6 +1193,55 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lister_membres_admin_membres_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembreEquipeDetailOut"][];
+                };
+            };
+        };
+    };
+    desactiver_membre_admin_membres__membre_id__desactiver_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                membre_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1018,6 +1306,77 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MembreOut"];
                 };
+            };
+        };
+    };
+    modifier_mon_profil_admin_moi_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfilEquipeUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembreOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lister_notifications_admin_notifications_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationsBoListeOut"];
+                };
+            };
+        };
+    };
+    marquer_notifications_lues_admin_notifications_lues_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -1222,6 +1581,41 @@ export interface operations {
             };
         };
     };
+    contacter_pilote_admin_pilotes__entreprise_id__contacter_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entreprise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContacterPiloteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContacterPiloteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     renvoyer_invitation_admin_pilotes__entreprise_id__invitation_post: {
         parameters: {
             query?: never;
@@ -1307,6 +1701,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SignalementIAOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rechercher_sirene_bo_admin_sirene__siret__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                siret: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InfoSireneBoOut"];
                 };
             };
             /** @description Validation Error */

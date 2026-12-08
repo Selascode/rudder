@@ -14,6 +14,7 @@ from fastapi import (
     BackgroundTasks,
     Depends,
     File,
+    HTTPException,
     Query,
     Response,
     UploadFile,
@@ -23,6 +24,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import backoffice_transaction
 from app.core.mail import EmailSender, get_email_sender, invitation_pilote_email, send_safely
+from app.core.sirene import (
+    SireneIndisponible,
+    SireneIntrouvable,
+    SireneInvalide,
+    rechercher_siret,
+)
 from app.modules.m1_auth import contrat_backoffice as comptes_bo
 from app.modules.m1_auth.logo import TAILLE_MAX_OCTETS as LOGO_MAX_OCTETS
 from app.modules.m3_catalogue.import_csv import TAILLE_MAX_OCTETS as CATALOGUE_MAX_OCTETS
@@ -35,17 +42,23 @@ from app.modules.m7_backoffice.schemas import (
     ChargerCatalogueMetierRequest,
     CloturePiloteRequest,
     ConnexionEquipe,
+    ContacterPiloteOut,
+    ContacterPiloteRequest,
     EntreeJournal,
     ImportCatalogueOut,
+    InfoSireneBoOut,
     InvitationOut,
     JetonEquipe,
+    MembreEquipeDetailOut,
     MembreOut,
     Metriques,
+    NotificationsBoListeOut,
     PiloteCreate,
     PiloteCree,
     PiloteDetail,
     PiloteOut,
     PiloteResume,
+    ProfilEquipeUpdate,
     ResultatCatalogueMetierBoOut,
     SignalementIAOut,
 )
@@ -203,7 +216,7 @@ async def changer_abonnement(
 
 # --- Journal ------------------------------------------------------------------
 
-_Filtres = tuple[UUID | None, str | None, str | None, datetime | None]
+_Filtres = tuple[UUID | None, str | None, str | None, datetime | None, str | None]
 
 
 def _filtres(
@@ -211,8 +224,9 @@ def _filtres(
     acteur_type: Literal["EQUIPE", "UTILISATEUR", "SYSTEME"] | None = None,
     action: Annotated[str | None, Query(max_length=40)] = None,
     avant: datetime | None = None,
+    q: Annotated[str | None, Query(max_length=100)] = None,
 ) -> _Filtres:
-    return entreprise_id, acteur_type, action, avant
+    return entreprise_id, acteur_type, action, avant, q
 
 
 @router.get("/journal", response_model=list[EntreeJournal])
@@ -224,13 +238,14 @@ async def lire_journal(
     """Actions de l'équipe, du système et des artisans tracées par le MPD, plus récentes
     d'abord ; `avant` pagine (horodatage de la dernière entrée lue)."""
     _, s = session
-    entreprise_id, acteur_type, action, avant = filtres
+    entreprise_id, acteur_type, action, avant, q = filtres
     lignes = await repo.lire_journal(
         s,
         entreprise_id=entreprise_id,
         acteur_type=acteur_type,
         action=action,
         avant=avant,
+        q=q,
         limite=limite,
     )
     return [service.entree_journal(lg) for lg in lignes]
@@ -248,13 +263,14 @@ async def exporter_journal(
 ) -> Response:
     """Export CSV (10 000 entrées au plus) pour un contrôle ou une demande d'audit."""
     _, s = session
-    entreprise_id, acteur_type, action, avant = filtres
+    entreprise_id, acteur_type, action, avant, q = filtres
     lignes = await repo.lire_journal(
         s,
         entreprise_id=entreprise_id,
         acteur_type=acteur_type,
         action=action,
         avant=avant,
+        q=q,
         limite=10_000,
     )
     tampon = io.StringIO()
@@ -312,3 +328,76 @@ async def lister_signalements(
     """Signalements d'erreur IA déposés par les artisans (objet et commentaire, US-12)."""
     _, s = session
     return await service.lister_signalements(s, entreprise_id=entreprise_id, limite=limite)
+
+
+# --- Sirene, contact pilote, notifications et paramètres (B01, B02, B03) ------
+
+
+@router.get("/sirene/{siret}", response_model=InfoSireneBoOut)
+async def rechercher_sirene_bo(siret: str, session: SessionEquipe) -> InfoSireneBoOut:
+    """B02 : interroge l'Annuaire officiel des Entreprises (INSEE Sirene)."""
+    _ = session
+    try:
+        info = await rechercher_siret(siret)
+    except SireneInvalide as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from None
+    except SireneIntrouvable as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from None
+    except SireneIndisponible as exc:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from None
+    return InfoSireneBoOut(
+        siret=info.siret,
+        siren=info.siren,
+        nom_commercial=info.nom_commercial,
+        forme_juridique=info.forme_juridique,
+        code_ape=info.code_ape,
+        adresse_siege=info.adresse_siege,
+        actif=info.actif,
+    )
+
+
+@router.post("/pilotes/{entreprise_id}/contacter", response_model=ContacterPiloteOut)
+async def contacter_pilote(
+    entreprise_id: UUID,
+    data: ContacterPiloteRequest,
+    session: SessionEquipe,
+    sender: Sender,
+) -> ContacterPiloteOut:
+    """B01 : envoie un e-mail au propriétaire du pilote et journalise l'action."""
+    membre, s = session
+    return await service.contacter_pilote(s, membre, entreprise_id, data, sender)
+
+
+@router.get("/notifications", response_model=NotificationsBoListeOut)
+async def lister_notifications(session: SessionEquipe) -> NotificationsBoListeOut:
+    """B01/B03 : alertes d'administration (signalements IA, suspensions, invitations > 48 h)."""
+    membre, s = session
+    return await service.lister_notifications(s, membre)
+
+
+@router.post("/notifications/lues", status_code=status.HTTP_204_NO_CONTENT)
+async def marquer_notifications_lues(session: SessionEquipe) -> Response:
+    membre, s = session
+    await service.marquer_notifications_lues(s, membre)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/membres", response_model=list[MembreEquipeDetailOut])
+async def lister_membres(session: SessionEquipe) -> list[MembreEquipeDetailOut]:
+    _, s = session
+    return await service.lister_membres(s)
+
+
+@router.patch("/moi", response_model=MembreOut)
+async def modifier_mon_profil(
+    data: ProfilEquipeUpdate, session: SessionEquipe
+) -> MembreOut:
+    membre, s = session
+    return await service.modifier_mon_profil(s, membre, data)
+
+
+@router.post("/membres/{membre_id}/desactiver", status_code=status.HTTP_204_NO_CONTENT)
+async def desactiver_membre(membre_id: UUID, session: SessionEquipe) -> Response:
+    membre, s = session
+    await service.desactiver_membre(s, membre, membre_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

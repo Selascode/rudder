@@ -2,11 +2,12 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { Alerte } from '../../ui/Alerte'
 import { Badge } from '../../ui/Badge'
-import { Bientot } from '../../ui/Bientot'
 import { Bouton } from '../../ui/Bouton'
+import { ChampRecherche } from '../../ui/ChampRecherche'
 import { cx } from '../../ui/classes'
 import { Chargement, EchecChargement } from '../../ui/Etats'
 import { Icone } from '../../ui/Icone'
+import { useDiffere } from '../../useDiffere'
 import { EnTete, Filtres } from '../composants/EnTete'
 import { ACTEURS, dateHeure, decrireEntree, detailsEnClair, type EntreeJournal, jourMois } from '../libelles'
 import { type FiltreActeur, useExporterJournal, useJournal } from '../requetes'
@@ -29,10 +30,12 @@ export function nomExport(maintenant: Date = new Date()): string {
   return `journal-administration-${p('year')}${p('month')}${p('day')}-${p('hour')}${p('minute')}.csv`
 }
 
-function Exporter({ acteur }: { acteur: FiltreActeur | null }) {
+function Exporter({ acteur, q }: { acteur: FiltreActeur | null; q: string }) {
   const exporter = useExporterJournal()
   const telecharger = () =>
-    exporter.mutate(acteur, {
+    exporter.mutate(
+      { acteur, q },
+      {
       onSuccess: (fichier) => {
         const url = URL.createObjectURL(fichier)
         const lien = document.createElement('a')
@@ -98,7 +101,9 @@ function Detail({ entree }: { entree: EntreeJournal }) {
 export function Journal() {
   const [params, setParams] = useSearchParams()
   const [acteur, setActeur] = useState<FiltreActeur | null>(null)
-  const journal = useJournal(acteur)
+  const [recherche, setRecherche] = useState('')
+  const q = useDiffere(recherche.trim())
+  const journal = useJournal(acteur, q)
   const entrees = journal.data?.pages.flat() ?? []
   const idChoisi = params.get('entree')
   const choisie = entrees.find((x) => x.id === idChoisi) ?? entrees[0]
@@ -110,10 +115,12 @@ export function Journal() {
         titre="Journal d’administration"
         sousTitre="Actions de l’équipe et du système sur les comptes pilotes · non modifiable"
         recherche={
-          <Bientot id="b03.recherche">
-            <Icone nom="recherche" className="size-5 shrink-0 text-secondary" />
-            <span className="min-w-0 flex-1 truncate text-corps font-medium">Rechercher une action, un pilote…</span>
-          </Bientot>
+          <ChampRecherche
+            libelle="Rechercher dans le journal"
+            placeholder="Rechercher une action, un pilote…"
+            value={recherche}
+            onChange={(e) => setRecherche(e.target.value)}
+          />
         }
       />
       <div className="flex items-start gap-5">
@@ -179,7 +186,7 @@ export function Journal() {
         </div>
         <section aria-label="Entrée du journal" className="sticky top-6 flex w-[408px] shrink-0 flex-col gap-5 rounded-card border border-border bg-surface p-5">
           {choisie ? <Detail entree={choisie} /> : <p className="text-corps font-medium text-secondary">Aucune entrée choisie.</p>}
-          <Exporter acteur={acteur} />
+          <Exporter acteur={acteur} q={q} />
         </section>
       </div>
     </div>
