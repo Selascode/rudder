@@ -112,6 +112,13 @@ class Settings(BaseSettings):
     AI_LLM_API_KEY: SecretStr | None = None
     AI_LLM_LOCALISATION: str | None = None
     AI_LLM_SORTIE: str = "json_schema"  # json_schema | json_object | outil
+    # Vision / lecture de documents (E04 attestation, E05 RIB) : modèle vision local gratuit
+    # (Ollama qwen2.5vl / llama3.2-vision) ou compatible OpenAI UE ; simulateur par défaut en dev.
+    AI_VISION_PROVIDER: str | None = None  # simulateur | compatible_openai
+    AI_VISION_MODEL: str | None = None
+    AI_VISION_BASE_URL: str | None = None
+    AI_VISION_API_KEY: SecretStr | None = None
+    AI_VISION_LOCALISATION: str | None = None  # local | ue | hors_ue
     # Par appel au fournisseur : durée maximale d'une tentative et nombre de tentatives.
     AI_TIMEOUT_SECONDS: float = 60
     AI_MAX_TENTATIVES: int = 3

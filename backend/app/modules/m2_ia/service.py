@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.core.database import TenantContext
-from app.core.storage import StorageError, deposer_objet
+from app.core.storage import StorageError, deposer_objet, lire_objet
 from app.modules.m1_auth import contrat as m1
 from app.modules.m2_ia import audio
 from app.modules.m2_ia import repository as repo
@@ -170,6 +170,24 @@ async def lire(s: AsyncSession, demande_id: UUID) -> DemandeDetail:
             "signalements": [SignalementOut.model_validate(dict(r)) for r in signalements],
         }
     )
+
+
+async def lire_audio(s: AsyncSession, demande_id: UUID) -> tuple[bytes, str]:
+    """Lit le fichier audio d'une demande vocale non purgée (US-13, RLS)."""
+    ligne = await repo.lire(s, demande_id)
+    if ligne is None:
+        raise _http(status.HTTP_404_NOT_FOUND, _INTROUVABLE)
+    cle: str | None = ligne["fichier_audio_url"]
+    if not cle:
+        raise _http(status.HTTP_404_NOT_FOUND, "Audio indisponible ou déjà purgé.")
+    try:
+        contenu = await lire_objet(cle)
+    except StorageError:
+        raise _http(
+            status.HTTP_503_SERVICE_UNAVAILABLE, "Audio momentanément indisponible."
+        ) from None
+    fmt = audio.reconnaitre(contenu)
+    return contenu, (fmt.type_mime if fmt else "application/octet-stream")
 
 
 async def marquer_notification_vue(s: AsyncSession, demande_id: UUID) -> DemandeOut:

@@ -7,7 +7,7 @@ les mêmes contrôles avec des messages clairs, et traduit tout refus de la base
 
 from collections.abc import AsyncIterator, Sequence
 from contextlib import asynccontextmanager
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Literal, TypeGuard, get_args
 from uuid import UUID
 
@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.erreurs_sql import CHECK_VIOLATION, UNIQUE_VIOLATION, message_pg, sqlstate
 from app.modules.m1_auth import contrat as m1
+from app.modules.m2_ia import contrat as m2
 from app.modules.m3_catalogue import contrat as m3
 from app.modules.m3_catalogue.schemas import TypeLigne, Unite
 from app.modules.m4_clients import contrat as m4
@@ -38,6 +39,7 @@ from app.modules.m5_devis.schemas import (
     RemiseIn,
     RemiseOut,
     Statut,
+    SuggestionOubliOut,
     TotalTvaOut,
     VersionOut,
 )
@@ -223,11 +225,30 @@ async def lister(
 async def compteurs(s: AsyncSession) -> CompteursDevis:
     totaux = await repo.compteurs(s)
     dernier = await repo.dernier_devis_sans_prix(s) if totaux["prix_a_renseigner"] else None
+    acceptes = int(totaux["devis_acceptes"])
+    refuses = int(totaux["devis_refuses"])
+    reponses = acceptes + refuses
+    taux = (
+        (Decimal(acceptes) * Decimal(100) / Decimal(reponses)).quantize(
+            Decimal("0.1"), rounding=ROUND_HALF_UP
+        )
+        if reponses > 0
+        else None
+    )
+    chiffre = Decimal(totaux["chiffre_du_mois_ttc"]).quantize(
+        Decimal("0.01"), rounding=ROUND_HALF_UP
+    )
     return CompteursDevis(
         a_valider=totaux["a_valider"],
         prix_a_renseigner=totaux["prix_a_renseigner"],
         devis_prix_a_renseigner=totaux["devis_prix_a_renseigner"],
         dernier_sans_prix=DevisSansPrix.model_validate(dernier) if dernier else None,
+        chiffre_du_mois_ttc=chiffre,
+        devis_du_mois=int(totaux["devis_du_mois"]),
+        dossiers_en_cours=int(totaux["dossiers_en_cours"]),
+        devis_acceptes=acceptes,
+        devis_refuses=refuses,
+        taux_acceptation=taux,
     )
 
 
@@ -252,6 +273,15 @@ async def _recalculer(s: AsyncSession, devis_id: UUID) -> None:
     except CalculImpossible as exc:
         raise _http(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from None
     await repo.ecrire_totaux(s, devis_id, [lg["id"] for lg in lignes], totaux)
+    # Calcul déterministe de l'acompte TTC (RG_03, Decimal ROUND_HALF_UP).
+    pct: Decimal | None = devis["acompte_pourcentage"]
+    if pct is not None and pct > 0:
+        montant_acompte = (totaux.total_ttc * pct / Decimal(100)).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        )
+        await repo.modifier(s, devis_id, {"montant_acompte_ttc": montant_acompte})
+    elif devis["montant_acompte_ttc"] is not None:
+        await repo.modifier(s, devis_id, {"montant_acompte_ttc": None})
 
 
 # ---------------------------------------------------------------------------
@@ -497,7 +527,7 @@ async def modifier(s: AsyncSession, devis_id: UUID, data: DevisUpdate) -> DevisD
     if champs:
         async with _regles_de_la_base():
             await repo.modifier(s, devis_id, champs)
-        if "remise_globale" in data.model_fields_set:
+        if {"remise_globale", "acompte_pourcentage"} & data.model_fields_set:
             await _recalculer(s, devis_id)
     return await lire(s, devis_id)
 
@@ -605,7 +635,9 @@ async def nouvelle_version(s: AsyncSession, devis_id: UUID) -> DevisDetail:
     return await lire(s, nouveau)
 
 
-async def _reponse_client(s: AsyncSession, devis_id: UUID, statut: Statut) -> DevisDetail:
+async def _reponse_client(
+    s: AsyncSession, devis_id: UUID, statut: Statut, *, motif: str | None = None
+) -> DevisDetail:
     """US-18 : passage manuel d'un devis ENVOYE à ACCEPTE ou REFUSE."""
     devis = await _lire(s, devis_id, verrouiller=True)
     if devis["archive_le"] is not None:
@@ -615,8 +647,9 @@ async def _reponse_client(s: AsyncSession, devis_id: UUID, statut: Statut) -> De
             status.HTTP_409_CONFLICT,
             "Seul un devis envoyé peut être marqué accepté ou refusé.",
         )
+    motif_propre = motif.strip() if motif and motif.strip() else None
     async with _regles_de_la_base():
-        await repo.changer_statut(s, devis_id, statut)
+        await repo.changer_statut(s, devis_id, statut, motif_refus=motif_propre)
     return await lire(s, devis_id)
 
 
@@ -624,8 +657,8 @@ async def accepter(s: AsyncSession, devis_id: UUID) -> DevisDetail:
     return await _reponse_client(s, devis_id, "ACCEPTE")
 
 
-async def refuser(s: AsyncSession, devis_id: UUID) -> DevisDetail:
-    return await _reponse_client(s, devis_id, "REFUSE")
+async def refuser(s: AsyncSession, devis_id: UUID, *, motif: str | None = None) -> DevisDetail:
+    return await _reponse_client(s, devis_id, "REFUSE", motif=motif)
 
 
 async def archiver(s: AsyncSession, devis_id: UUID) -> DevisDetail:
@@ -636,3 +669,34 @@ async def archiver(s: AsyncSession, devis_id: UUID) -> DevisDetail:
     async with _regles_de_la_base():
         await repo.archiver(s, devis_id)
     return await lire(s, devis_id)
+
+
+async def suggestions_oublis(s: AsyncSession, devis_id: UUID) -> list[SuggestionOubliOut]:
+    """US-21 : suggestions de postes souvent oubliés sur ce chantier (RG_02 strict)."""
+    devis = await _lire(s, devis_id)
+    if devis["statut"] not in MODIFIABLES or devis["archive_le"] is not None:
+        return []
+    lignes = await repo.lignes(s, devis_id)
+    catalogue = await m3.contexte_extraction(s)
+    suggestions = await m2.suggerer_oublis_devis(
+        objet=devis["objet"],
+        lignes_existantes=[str(lg["designation"]) for lg in lignes],
+        catalogue=catalogue,
+    )
+    refs = [sg.reference_catalogue for sg in suggestions if sg.reference_catalogue]
+    rapproches = await m3.rapprocher(s, refs) if refs else {}
+    sorties: list[SuggestionOubliOut] = []
+    for sg in suggestions:
+        pid = rapproches.get(sg.reference_catalogue) if sg.reference_catalogue else None
+        prest = await m3.trouver_prestation_active(s, pid) if pid else None
+        sorties.append(
+            SuggestionOubliOut(
+                designation=prest.designation if prest else sg.designation,
+                type_ligne=sg.type_ligne,
+                unite=sg.unite,
+                raison=sg.raison,
+                prestation_id=prest.id if prest else None,
+                prix_unitaire_ht=prest.prix_unitaire_ht if prest else None,
+            )
+        )
+    return sorties

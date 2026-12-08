@@ -162,6 +162,9 @@ table.lignes { width: 100%; border-collapse: collapse; margin-top: 2mm; }
     {% endfor %}
     {% endif %}
     <tr class="net"><td>Net à payer TTC</td><td>{{ devis.total_ttc | euros }}</td></tr>
+    {% if devis.snapshot.montant_acompte_ttc %}
+    <tr><td>Acompte à la commande ({{ devis.snapshot.acompte_pourcentage | taux }})</td><td>{{ devis.snapshot.montant_acompte_ttc | euros }}</td></tr>
+    {% endif %}
   </table>
 </section>
 

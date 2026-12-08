@@ -74,6 +74,27 @@ async def lire_demande(demande_id: UUID, s: TenantDb) -> DemandeDetail:
     return await service.lire(s, demande_id)
 
 
+@router.get(
+    "/{demande_id}/audio",
+    response_class=Response,
+    responses={
+        200: {
+            "content": {"audio/webm": {}, "audio/mp4": {}, "audio/ogg": {}},
+            "description": "Audio",
+        },
+        404: {"description": "Audio indisponible ou purgé"},
+    },
+)
+async def lire_audio_demande(demande_id: UUID, s: TenantDb) -> Response:
+    """Sert l'enregistrement vocal de la dictée tant qu'il n'a pas été purgé (US-13)."""
+    contenu, type_mime = await service.lire_audio(s, demande_id)
+    return Response(
+        contenu,
+        media_type=type_mime,
+        headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"},
+    )
+
+
 @router.post("/{demande_id}/reessayer", response_model=DemandeDetail)
 async def reessayer_demande(demande_id: UUID, ctx: Ctx, s: TenantDb) -> DemandeDetail:
     """ERREUR -> ENVOYE (US-09). 409 si la demande n'est pas en erreur."""

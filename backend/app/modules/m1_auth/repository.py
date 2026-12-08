@@ -9,6 +9,7 @@ Ce module n'écrit que dans les tables propriétaires de m1_auth (entreprise, ut
 consentement_utilisateur, jeton_authentification, session_auth), cf. isolation des modules.
 """
 
+import json
 from collections.abc import Mapping
 from datetime import timedelta
 from typing import Any
@@ -220,7 +221,16 @@ async def modifier_entreprise(
     inconnus = set(champs) - _ENTREPRISE_MODIFIABLES
     if inconnus or not champs:
         raise ValueError(f"Colonnes non modifiables ou absentes : {sorted(inconnus)}")
-    affectations = ", ".join(f"{col} = :{col}" for col in champs)
+    params: dict[str, Any] = {**champs, "_id": entreprise_id}
+    if "autres_assurances" in params:
+        valeur = params["autres_assurances"]
+        params["autres_assurances"] = json.dumps(valeur if valeur is not None else [])
+    affectations = ", ".join(
+        "autres_assurances = CAST(:autres_assurances AS jsonb)"
+        if col == "autres_assurances"
+        else f"{col} = :{col}"
+        for col in champs
+    )
     return (
         (
             await s.execute(
@@ -228,7 +238,7 @@ async def modifier_entreprise(
                     f"UPDATE entreprise SET {affectations} WHERE id = :_id "
                     f"RETURNING {_ENTREPRISE_COLONNES}"
                 ),
-                {**champs, "_id": entreprise_id},
+                params,
             )
         )
         .mappings()

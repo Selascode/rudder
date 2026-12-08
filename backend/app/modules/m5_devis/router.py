@@ -22,7 +22,9 @@ from app.modules.m5_devis.schemas import (
     DupliquerIn,
     LigneCreate,
     LigneUpdate,
+    RefusIn,
     Statut,
+    SuggestionOubliOut,
 )
 from app.modules.m6_documents import contrat as m6
 
@@ -69,6 +71,12 @@ async def creer_devis(data: DevisCreate, s: TenantDb) -> DevisDetail:
 @router.get("/{devis_id}", response_model=DevisDetail)
 async def lire_devis(devis_id: UUID, s: TenantDb) -> DevisDetail:
     return await service.lire(s, devis_id)
+
+
+@router.get("/{devis_id}/suggestions-oublis", response_model=list[SuggestionOubliOut])
+async def suggestions_oublis_devis(devis_id: UUID, s: TenantDb) -> list[SuggestionOubliOut]:
+    """US-21 : suggère des postes souvent oubliés (sans prix inventé, RG_02)."""
+    return await service.suggestions_oublis(s, devis_id)
 
 
 @router.patch("/{devis_id}", response_model=DevisDetail)
@@ -154,8 +162,10 @@ async def accepter_devis(devis_id: UUID, s: TenantDb) -> DevisDetail:
 
 
 @router.post("/{devis_id}/refuser", response_model=DevisDetail)
-async def refuser_devis(devis_id: UUID, s: TenantDb) -> DevisDetail:
-    return await service.refuser(s, devis_id)
+async def refuser_devis(
+    devis_id: UUID, s: TenantDb, data: RefusIn | None = None
+) -> DevisDetail:
+    return await service.refuser(s, devis_id, motif=data.motif if data else None)
 
 
 @router.post("/{devis_id}/archiver", response_model=DevisDetail)

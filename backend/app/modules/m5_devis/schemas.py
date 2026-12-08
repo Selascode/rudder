@@ -205,6 +205,7 @@ class DevisUpdate(BaseModel):
     conditions_paiement: TexteCondition | None = None
     penalites_retard: TexteCondition | None = None
     mention_dechets: TexteCondition | None = None
+    acompte_pourcentage: TauxTva | None = None
     remise_globale: RemiseIn | None = None
 
     _champs_non_nuls = field_validator("duree_validite_jours")(_non_nul)
@@ -223,6 +224,14 @@ class DupliquerIn(BaseModel):
         if self.chantier_id is not None and self.client_id is None:
             raise ValueError("Un chantier ne se choisit qu'avec son client")
         return self
+
+
+class RefusIn(BaseModel):
+    """Motif facultatif indiqué lors du refus d'un devis (US-32, E15 bis)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    motif: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] | None = None
 
 
 class DevisResume(BaseModel):
@@ -259,17 +268,27 @@ class DevisSansPrix(BaseModel):
 
 
 class CompteursDevis(BaseModel):
-    """Chiffres de l'accueil (E07), comptés sans plafond (la liste s'arrête à 200).
+    """Chiffres de l'accueil (E07) et statistiques E21, comptés sans plafond.
 
-    Seuls les devis en préparation comptent : dernière version, non archivée, BROUILLON ou
-    A_VALIDER. `prix_a_renseigner` compte des lignes (RG_02), `devis_prix_a_renseigner` des
-    devis ; `dernier_sans_prix` est le plus récent d'entre eux.
+    Dernière version non archivée de chaque dossier :
+    - `a_valider`, `prix_a_renseigner`, `devis_prix_a_renseigner` : devis en préparation
+      (BROUILLON ou A_VALIDER).
+    - `chiffre_du_mois_ttc` et `devis_du_mois` : montant TTC (RG_03, Decimal) et nombre des
+      devis émis dans le mois calendaire courant (Europe/Paris), statuts VALIDE, ENVOYE, ACCEPTE.
+    - `dossiers_en_cours` : dossiers actifs en BROUILLON, A_VALIDER, VALIDE ou ENVOYE.
+    - `devis_acceptes`, `devis_refuses`, `taux_acceptation` : statistiques d'activité (E21).
     """
 
     a_valider: int
     prix_a_renseigner: int
     devis_prix_a_renseigner: int
     dernier_sans_prix: DevisSansPrix | None
+    chiffre_du_mois_ttc: Decimal
+    devis_du_mois: int
+    dossiers_en_cours: int
+    devis_acceptes: int
+    devis_refuses: int
+    taux_acceptation: Decimal | None
 
 
 class VersionOut(BaseModel):
@@ -287,6 +306,17 @@ class NoteOut(BaseModel):
     created_at: datetime
 
 
+class SuggestionOubliOut(BaseModel):
+    """Suggestion de ligne souvent oubliée (US-21, RG_02 : prix du catalogue ou null)."""
+
+    designation: str
+    type_ligne: TypeLigne
+    unite: Unite
+    raison: str
+    prestation_id: UUID | None = None
+    prix_unitaire_ht: Decimal | None = None
+
+
 class DevisDetail(DevisResume):
     # Dictée d'origine (m2, GET /demandes/{id}) : client et adresse cités (DEC-049). None :
     # devis manuel, ou version suivante d'un devis dicté.
@@ -300,6 +330,9 @@ class DevisDetail(DevisResume):
     conditions_paiement: str | None
     penalites_retard: str | None
     mention_dechets: str | None
+    motif_refus: str | None = None
+    acompte_pourcentage: Decimal | None = None
+    montant_acompte_ttc: Decimal | None = None
     remise_globale: RemiseOut | None
     sous_total_ht: Decimal  # somme des lignes, avant remise globale
     remise_globale_ht: Decimal  # montant HT de la remise globale

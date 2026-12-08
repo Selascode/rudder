@@ -15,7 +15,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import TenantContext, get_auth_db, get_tenant_context, get_tenant_db
 from app.core.mail import EmailSender, get_email_sender
 from app.modules.m6_documents import service
-from app.modules.m6_documents.schemas import EnvoiIn, EnvoiOut, EnvoiPrerempli
+from app.modules.m6_documents.schemas import (
+    CopieAccepteeIn,
+    CopieAccepteeOut,
+    DevisPublicInfoOut,
+    EnvoiIn,
+    EnvoiOut,
+    EnvoiPrerempli,
+    ReponseClientPubliqueIn,
+    ReponseClientPubliqueOut,
+)
 
 Ctx = Annotated[TenantContext, Depends(get_tenant_context)]
 TenantDb = Annotated[AsyncSession, Depends(get_tenant_db)]
@@ -94,6 +103,20 @@ async def envoyer_devis(
     return resultat.envoi
 
 
+@documents.post("/{devis_id}/copie-acceptee", response_model=CopieAccepteeOut)
+async def envoyer_copie_acceptee(
+    devis_id: UUID,
+    ctx: Ctx,
+    s: TenantDb,
+    sender: Sender,
+    data: CopieAccepteeIn | None = None,
+) -> CopieAccepteeOut:
+    """E15 : envoie par e-mail la copie PDF confirmée d'un devis accepté (horodatée)."""
+    return await service.envoyer_copie_acceptee(
+        s, ctx, devis_id, data or CopieAccepteeIn(), sender
+    )
+
+
 @public.get("/devis/{jeton}", response_class=Response, responses=_PDF)
 async def devis_public(jeton: str, s: AuthDb) -> Response:
     """Lien public du client final : PDF figé en lecture seule, ni index ni cache."""
@@ -102,6 +125,20 @@ async def devis_public(jeton: str, s: AuthDb) -> Response:
     reponse.headers["X-Robots-Tag"] = "noindex, nofollow"
     reponse.headers["Referrer-Policy"] = "no-referrer"
     return reponse
+
+
+@public.get("/devis/{jeton}/info", response_model=DevisPublicInfoOut)
+async def info_devis_public(jeton: str, s: AuthDb) -> DevisPublicInfoOut:
+    """Infos publiques d'un devis pour la page de réponse client (US-32)."""
+    return await service.info_public(s, jeton)
+
+
+@public.post("/devis/{jeton}/reponse", response_model=ReponseClientPubliqueOut)
+async def repondre_devis_public(
+    jeton: str, data: ReponseClientPubliqueIn, s: AuthDb
+) -> ReponseClientPubliqueOut:
+    """Décision du client final (ACCEPTE / REFUSE + motif) depuis son lien public (US-32)."""
+    return await service.repondre_public(s, jeton, data)
 
 
 router = APIRouter()

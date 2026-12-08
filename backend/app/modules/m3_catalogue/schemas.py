@@ -131,3 +131,12 @@ class ResultatCatalogueMetier(BaseModel):
     libelle: str
     nb_ajoutees: int
     nb_deja_presentes: int
+
+
+class PropositionPrestationPdfOut(BaseModel):
+    """Prestation proposée depuis un PDF de tarifs (US-28, RG_01 : à valider)."""
+
+    designation: str
+    type_ligne: TypeLigne
+    unite: Unite
+    prix_unitaire_ht: Decimal | None = None
