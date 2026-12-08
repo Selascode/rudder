@@ -189,6 +189,51 @@ export function useActionDevis(id: string) {
   })
 }
 
+/** POST /devis/{id}/refuser avec motif facultatif (US-32, E15 bis). */
+export function useRefuserDevis(id: string) {
+  const apres = useApresEcriture()
+  return useMutation<Devis, EchecApi, string | null>({
+    mutationFn: async (motif) => {
+      const { data, error, response } = await api.POST('/devis/{devis_id}/refuser', {
+        params: { path: { devis_id: id } },
+        body: motif?.trim() ? { motif: motif.trim() } : {},
+      })
+      if (!data) throw echec(response.status, error)
+      return data
+    },
+    onSuccess: apres,
+  })
+}
+
+/** POST /devis/{id}/copie-acceptee : envoie au client la copie PDF confirmée (E15). */
+export function useEnvoyerCopieAcceptee(id: string) {
+  return useMutation<components['schemas']['CopieAccepteeOut'], EchecApi, string | null>({
+    mutationFn: async (destinataire) => {
+      const { data, error, response } = await api.POST('/devis/{devis_id}/copie-acceptee', {
+        params: { path: { devis_id: id } },
+        body: destinataire?.trim() ? { destinataire: destinataire.trim() } : {},
+      })
+      if (!data) throw echec(response.status, error)
+      return data
+    },
+  })
+}
+
+/** GET /devis/{id}/suggestions-oublis (US-21, RG_02 : prix catalogue ou null). */
+export function useSuggestionsOublis(id: string, actif: boolean) {
+  return useQuery({
+    enabled: actif,
+    queryKey: [...CLE, 'suggestions-oublis', id],
+    queryFn: async () => {
+      const { data, error } = await api.GET('/devis/{devis_id}/suggestions-oublis', {
+        params: { path: { devis_id: id } },
+      })
+      if (!data) throw new Error(messageErreur(error, 'Impossible de charger les suggestions.'))
+      return data
+    },
+  })
+}
+
 /** DELETE /devis/{id} : brouillon seulement (un devis validé s'archive, US-20). */
 export function useSupprimerDevis(id: string) {
   const queryClient = useQueryClient()

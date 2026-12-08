@@ -130,10 +130,10 @@ describe('E03 — Identité', () => {
     expect(entete).toHaveClass('bg-ink', 'text-on-ink')
   })
 
-  it('présente le remplissage SIRENE comme « Bientôt » (aucun appel externe)', async () => {
+  it('propose le remplissage SIRENE depuis le registre officiel', async () => {
     avecMoi(entrepriseVide())
     rendreApplication('/onboarding/entreprise', connecte)
-    expect(await screen.findByRole('group', { name: 'Remplissage depuis le registre officiel : Bientôt disponible' })).toHaveAttribute('aria-disabled', 'true')
+    expect(await screen.findByRole('button', { name: /Remplir depuis le registre officiel/ })).toBeEnabled()
     // Aucun statut inventé : pas de badge « Vérifié » sur le SIRET.
     expect(screen.queryByText('Vérifié')).not.toBeInTheDocument()
   })
@@ -229,13 +229,13 @@ describe('E03 — Logo (US-04)', () => {
 })
 
 describe('E04 — Assurance', () => {
-  it('n’envoie que soumis_decennale = false quand la décennale est décochée', async () => {
+  it('n’envoie que soumis_decennale = false quand la décennale est décochée et propose RC Pro et Multirisque', async () => {
     avecMoi(entrepriseVide())
     PATCH.mockResolvedValue(reponseApi(200, entrepriseVide({ soumis_decennale: false })) as never)
     const { routeur } = rendreApplication('/onboarding/assurance', connecte)
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Décennale' }))
-    expect(screen.queryByRole('checkbox', { name: 'RC Pro' })).not.toBeInTheDocument()
-    expect(screen.getByRole('group', { name: 'RC Pro, multirisque et autres couvertures : Bientôt disponible' })).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByRole('checkbox', { name: 'RC Pro' })).not.toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Multirisque' })).not.toBeChecked()
     await userEvent.click(screen.getByRole('button', { name: 'Continuer' }))
     await waitFor(() => expect(routeur.state.location.pathname).toBe('/onboarding/paiement'))
     expect(PATCH).toHaveBeenCalledWith('/entreprise', { body: { soumis_decennale: false } })
@@ -379,12 +379,43 @@ describe('E05 — Paiement et TVA', () => {
     await waitFor(() => expect(routeur.state.location.pathname).toBe('/accueil'))
   })
 
-  it('présente l’acompte et le scan de RIB comme « Bientôt », sans interrupteur actif', async () => {
+  it('propose le choix d’acompte par défaut et permet de scanner un RIB pour préremplir l’IBAN', async () => {
     avecMoi(entrepriseVide())
+    POST.mockResolvedValue(
+      reponseApi(200, {
+        iban_rib: 'FR7630006000011234567890189',
+        iban_valide: true,
+        source: 'simulateur',
+      }) as never,
+    )
     rendreApplication('/onboarding/paiement', connecte)
-    expect(await screen.findByRole('group', { name: 'Demander un acompte : Bientôt disponible' })).toHaveAttribute('aria-disabled', 'true')
-    expect(screen.getByRole('group', { name: 'Scanner un RIB : Bientôt disponible' })).toBeInTheDocument()
-    expect(screen.queryByRole('switch', { name: 'Demander un acompte' })).not.toBeInTheDocument()
+    const groupeAcompte = await screen.findByRole('radiogroup', { name: 'Acompte par défaut' })
+    expect(within(groupeAcompte).getByRole('radio', { name: '30 %' })).toBeInTheDocument()
+
+    const fichier = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'rib.png', { type: 'image/png' })
+    await userEvent.upload(screen.getByLabelText(/Scanner un RIB/), fichier)
+    expect(await screen.findByText(/IBAN extrait et vérifié/)).toBeInTheDocument()
+    expect(screen.getByLabelText('IBAN')).toHaveValue('FR7630006000011234567890189')
+  })
+
+  it('permet de scanner une attestation sur E04 et préremplit les champs', async () => {
+    avecMoi(entrepriseVide({ soumis_decennale: false }))
+    POST.mockResolvedValue(
+      reponseApi(200, {
+        decennale_assureur: 'SMABTP',
+        decennale_assureur_adresse: '8 rue Louis Armand, 75015 Paris',
+        decennale_numero: 'DEC-2026-845120',
+        decennale_zone: 'France métropolitaine',
+        decennale_date_validite: '2027-12-31',
+        source: 'simulateur',
+      }) as never,
+    )
+    rendreApplication('/onboarding/assurance', connecte)
+    const fichier = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'attestation.png', { type: 'image/png' })
+    await userEvent.upload(await screen.findByLabelText(/Scanner mon attestation/), fichier)
+    expect(await screen.findByText(/Informations préremplies depuis votre document/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Assureur')).toHaveValue('SMABTP')
+    expect(screen.getByLabelText('N° de contrat')).toHaveValue('DEC-2026-845120')
   })
 })
 

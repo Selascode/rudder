@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router'
 import { messageErreur } from '../../api/erreurs'
 import { LIMITE_LISTE, nombreEnTexte } from '../../listes'
 import { Alerte } from '../../ui/Alerte'
-import { Bientot } from '../../ui/Bientot'
 import { Bouton } from '../../ui/Bouton'
 import { ChampRecherche } from '../../ui/ChampRecherche'
 import { EnTeteEcran } from '../../ui/EnTeteEcran'
@@ -162,7 +161,16 @@ export function Catalogue() {
             </div>
           </div>
           <CarteCatalogueType />
-          <Bientot id="e16.import-pdf" icone="document" sousTitre="Rudder lit les prix, vous validez" />
+          <Link to="/catalogue/import-pdf" className="flex min-h-16 items-center gap-3 rounded-card border border-border bg-surface px-4 py-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-primary-soft">
+              <Icone nom="document" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-corps font-bold">Importer un PDF de tarifs</span>
+              <span className="block text-meta text-secondary">Rudder lit les prix, vous validez</span>
+            </span>
+            <Icone nom="chevron" className="size-5 shrink-0 text-secondary" />
+          </Link>
         </section>
 
         <section className="flex flex-col gap-3">

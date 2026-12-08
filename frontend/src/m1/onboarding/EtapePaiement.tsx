@@ -3,16 +3,17 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useLocation, useNavigate } from 'react-router'
 import { z } from 'zod'
+import { messageErreur } from '../../api/erreurs'
 import { retourDemande } from '../../navigation'
 import { Alerte } from '../../ui/Alerte'
 import { Badge } from '../../ui/Badge'
-import { Bientot } from '../../ui/Bientot'
 import { Bouton } from '../../ui/Bouton'
 import { Carte } from '../../ui/Carte'
 import { ChampTexte } from '../../ui/ChampTexte'
 import { Pastilles } from '../../ui/Pastilles'
 import { ZoneTexte } from '../../ui/ZoneTexte'
-import { type Entreprise, useModifierEntreprise } from '../requetes'
+import { type Entreprise, useModifierEntreprise, useScannerRib } from '../requetes'
+import { BoutonScanDocument } from './BoutonScanDocument'
 import { type ChoixDelai, delaiVersTexte, texteVersDelai } from './delaiPaiement'
 import { appliquerErreurs } from './erreurs'
 import { GabaritOnboarding } from './GabaritOnboarding'
@@ -30,6 +31,7 @@ const schema = z
     numero_tva_intracom: z.string(),
     choixDelai: z.enum(['reception', '30', '60', 'autre']),
     delaiAutre: z.string(),
+    acompteChoix: z.enum(['aucun', '20', '30', '40']),
     iban_rib: z.string().refine(ibanValide, { error: 'IBAN invalide : vérifiez sa saisie.' }),
     mediateur: z.string(),
     penalites: z.string(),
@@ -70,7 +72,10 @@ function Formulaire({ entreprise, idFormulaire }: { entreprise: Entreprise; idFo
   const navigate = useNavigate()
   const retour = retourDemande(useLocation().state)
   const modifier = useModifierEntreprise()
+  const scannerRib = useScannerRib()
   const [erreurGlobale, setErreurGlobale] = useState<string | null>(null)
+  const [messageScanRib, setMessageScanRib] = useState<string | null>(null)
+  const [erreurScanRib, setErreurScanRib] = useState<string | null>(null)
   const delai = texteVersDelai(entreprise.conditions_paiement_defaut)
   const { register, handleSubmit, setValue, setError, watch, formState } = useForm<Valeurs>({
     resolver: zodResolver(schema),
@@ -80,6 +85,10 @@ function Formulaire({ entreprise, idFormulaire }: { entreprise: Entreprise; idFo
       numero_tva_intracom: entreprise.numero_tva_intracom ?? '',
       choixDelai: delai.choix,
       delaiAutre: delai.autre,
+      acompteChoix:
+        entreprise.acompte_pourcentage_defaut && ['20', '30', '40'].includes(String(Number(entreprise.acompte_pourcentage_defaut)))
+          ? (String(Number(entreprise.acompte_pourcentage_defaut)) as '20' | '30' | '40')
+          : 'aucun',
       iban_rib: entreprise.iban_rib ?? '',
       mediateur: entreprise.mediateur_consommation ?? '',
       penalites: entreprise.penalites_retard_defaut ?? '',
@@ -99,6 +108,9 @@ function Formulaire({ entreprise, idFormulaire }: { entreprise: Entreprise; idFo
         taux_tva_defaut: assujetti ? (val.choixTaux === 'autre' ? decimalTexte(val.tauxPersonnalise) : val.choixTaux) : null,
         numero_tva_intracom: assujetti ? sansEspaces(val.numero_tva_intracom).toUpperCase() : null,
         conditions_paiement_defaut: delaiVersTexte({ choix: val.choixDelai, autre: val.delaiAutre }),
+        ...(val.acompteChoix !== 'aucun' || entreprise.acompte_pourcentage_defaut != null
+          ? { acompte_pourcentage_defaut: val.acompteChoix === 'aucun' ? null : val.acompteChoix }
+          : {}),
         iban_rib: sansEspaces(val.iban_rib).toUpperCase(),
         mediateur_consommation: texteOuNull(val.mediateur),
         penalites_retard_defaut: texteOuNull(val.penalites),
@@ -174,9 +186,54 @@ function Formulaire({ entreprise, idFormulaire }: { entreprise: Entreprise; idFo
             </p>
           </>
         )}
-        <Bientot id="e05.acompte" sousTitre="Pourcentage demandé à la signature" />
+        <div className="flex flex-col gap-2 pt-1">
+          <p className="text-libelle font-semibold">Demander un acompte par défaut</p>
+          <Pastilles<Valeurs['acompteChoix']>
+            libelle="Acompte par défaut"
+            colonnes={4}
+            options={[
+              { valeur: 'aucun', libelle: 'Aucun' },
+              { valeur: '20', libelle: '20 %' },
+              { valeur: '30', libelle: '30 %' },
+              { valeur: '40', libelle: '40 %' },
+            ]}
+            valeurs={[v.acompteChoix]}
+            onChange={([a]) => a && setValue('acompteChoix', a)}
+          />
+        </div>
       </Carte>
-      <Carte titre="Coordonnées bancaires" action={<Bientot id="e05.scan-rib" forme="texte" />}>
+      <Carte
+        titre="Coordonnées bancaires"
+        action={
+          <BoutonScanDocument
+            libelle="Scanner un RIB"
+            forme="texte"
+            enCours={scannerRib.isPending}
+            onErreur={setErreurScanRib}
+            onFichier={(fichier) => {
+              setErreurScanRib(null)
+              setMessageScanRib(null)
+              scannerRib.mutate(fichier, {
+                onSuccess: (res) => {
+                  if (res.iban_rib) {
+                    setValue('iban_rib', res.iban_rib, { shouldDirty: true, shouldValidate: true })
+                    setMessageScanRib(
+                      res.iban_valide
+                        ? 'IBAN extrait et vérifié : contrôlez-le avant de terminer.'
+                        : 'IBAN extrait mais incomplet ou invalide : vérifiez sa saisie.',
+                    )
+                  } else {
+                    setErreurScanRib('Aucun IBAN détecté sur ce document.')
+                  }
+                },
+                onError: (echec) => setErreurScanRib(messageErreur(echec.erreur, 'Lecture du RIB impossible.')),
+              })
+            }}
+          />
+        }
+      >
+        {messageScanRib && <Alerte ton="succes">{messageScanRib}</Alerte>}
+        {erreurScanRib && <Alerte ton="erreur">{erreurScanRib}</Alerte>}
         <ChampTexte
           libelle="IBAN"
           autoCapitalize="characters"

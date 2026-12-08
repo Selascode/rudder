@@ -1,13 +1,13 @@
 import { type ReactNode, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { messageErreur } from '../../api/erreurs'
+import { ExtraitDictee } from '../../m2/ExtraitDictee'
 import { useDemande } from '../../m2/requetes'
 import { libelleTypeClient } from '../../m4/clients'
 import { motDeRecherche, type Prerempli } from '../../m4/prerempli'
 import { useClient, useClients } from '../../m4/requetes'
 import { Alerte } from '../../ui/Alerte'
 import { BarreActions } from '../../ui/BarreActions'
-import { Bientot } from '../../ui/Bientot'
 import { Bouton } from '../../ui/Bouton'
 import { Carte } from '../../ui/Carte'
 import { ChampRecherche } from '../../ui/ChampRecherche'
@@ -26,8 +26,11 @@ export function idCree(etat: unknown, cle: 'clientCree' | 'chantierCree'): strin
   return typeof valeur === 'string' ? valeur : null
 }
 
-/** Client, type et adresse relevés par l'IA dans la dictée d'origine (DEC-049). */
+/** Client, type, adresse et extrait audio/texte relevés dans la dictée (DEC-049, US-13). */
 export interface Cites {
+  demandeId: string
+  texte: string | null
+  audioDisponible: boolean
   client: string | null
   type_client: 'PARTICULIER' | 'PRO' | null
   adresse: string | null
@@ -58,12 +61,13 @@ function Cite({ valeur, modifier }: { valeur: string; modifier?: { vers: string;
   )
 }
 
-export function Chantiers({ clientId, choisi, choisir, retour, adresseCitee, objet }: {
+export function Chantiers({ clientId, choisi, choisir, retour, adresseCitee, cites, objet }: {
   clientId: string
   choisi: string | null
   choisir: (id: string | null) => void
   retour: string
   adresseCitee: string | null
+  cites?: Cites | null
   objet: string | null
 }) {
   const fiche = useClient(clientId)
@@ -74,7 +78,14 @@ export function Chantiers({ clientId, choisi, choisir, retour, adresseCitee, obj
       {fiche.data && <p className="-mt-2 text-libelle font-semibold text-label">Client : {fiche.data.nom_ou_raison_sociale}</p>}
       {adresseCitee && (
         <>
-          <Bientot id="e10bis.extrait-audio" icone="lecture" sousTitre="Passage de la dictée qui cite l’adresse" />
+          {cites && (
+            <ExtraitDictee
+              demandeId={cites.demandeId}
+              texte={cites.texte}
+              audioDisponible={cites.audioDisponible}
+              libelle="Extrait de la dictée (adresse)"
+            />
+          )}
           <Cite valeur={adresseCitee} />
           <Link to={`/clients/${clientId}/chantiers/nouveau`} state={{ retour, prerempli }} className={STYLE_LIEN_CHOIX}>
             <Icone nom="plus" className="size-5 shrink-0 text-label" />
@@ -145,7 +156,14 @@ export function CarteClient({ cites, clientId, choisir, retour, objet }: {
   return (
     <Carte titre="Client">
       <h1 className="text-carte leading-tight font-extrabold">Qui est le client ?</h1>
-      {cites && <Bientot id="e10bis.extrait-audio" icone="lecture" sousTitre="Passage de la dictée qui cite le client" />}
+      {cites && (
+        <ExtraitDictee
+          demandeId={cites.demandeId}
+          texte={cites.texte}
+          audioDisponible={cites.audioDisponible}
+          libelle="Extrait de la dictée (client)"
+        />
+      )}
       {nomCite && <Cite valeur={nomCite} modifier={clientId === null ? { vers: '/clients/nouveau', etat: creation, libelle: `Modifier « ${nomCite} » avant de créer la fiche` } : undefined} />}
       <Link to="/clients/nouveau" state={creation} className={STYLE_LIEN_CHOIX}>
         <Icone nom="plus" className="size-5 shrink-0 text-label" />
@@ -225,7 +243,7 @@ function Formulaire({ devis, cites }: { devis: Devis; cites: Cites | null }) {
         </Carte>
         <CarteClient cites={cites} clientId={clientId} choisir={choisirClient} retour={retour} objet={objet.trim() || null} />
         {clientId && (
-          <Chantiers clientId={clientId} choisi={chantierId} choisir={setChantierId} retour={retour} adresseCitee={cites?.adresse ?? null} objet={objet.trim() || null} />
+          <Chantiers clientId={clientId} choisi={chantierId} choisir={setChantierId} retour={retour} adresseCitee={cites?.adresse ?? null} cites={cites} objet={objet.trim() || null} />
         )}
         {erreur && <Alerte ton="erreur">{erreur}</Alerte>}
       </main>
@@ -254,7 +272,18 @@ function AvecDictee({ demandeId, children }: { demandeId: string; children: (cit
   }
   // Dictée illisible (erreur réseau) : le choix du client reste possible, sans suggestion.
   const d = demande.data
-  return children(d ? { client: d.client_cite, type_client: d.type_client_cite, adresse: d.adresse_citee } : null)
+  return children(
+    d
+      ? {
+          demandeId,
+          texte: d.texte,
+          audioDisponible: d.audio_disponible,
+          client: d.client_cite,
+          type_client: d.type_client_cite,
+          adresse: d.adresse_citee,
+        }
+      : null,
+  )
 }
 
 /** Éléments cités par la dictée d'un devis modifiable (DEC-049) ; `null` pour un devis manuel. */

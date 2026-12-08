@@ -6,7 +6,6 @@ import { useMoi } from '../../m1/requetes'
 import { Alerte } from '../../ui/Alerte'
 import { Badge } from '../../ui/Badge'
 import { BarreActions } from '../../ui/BarreActions'
-import { Bientot } from '../../ui/Bientot'
 import { Bouton } from '../../ui/Bouton'
 import { Carte } from '../../ui/Carte'
 import { Chargement, EchecChargement } from '../../ui/Etats'
@@ -17,6 +16,7 @@ import { ETAPE_CHANTIER, ETAPE_CLIENT, etapeDeReprise, indexLigne, libelleEtape,
 import { AvecCites, CarteClient, Chantiers, type Cites, idCree } from './ClientDevis'
 import { EnTeteDevis, GabaritDevis } from './commun'
 import { FormulaireLigne } from './LigneDevis'
+import { SuggestionsOublis } from './SuggestionsOublis'
 
 const DUREE_SORTIE_MS = 260 // --animate-disparition (index.css)
 
@@ -121,7 +121,7 @@ function EtapeChantier({ devis, clientId, cites }: { devis: Devis; clientId: str
     <>
       <main className="flex flex-col gap-4 px-6 pt-5 pb-36">
         <div className={classe}>
-          <Chantiers clientId={clientId} choisi={chantierId} choisir={setChantierId} retour={urlRevision(devis.id, ETAPE_CHANTIER)} adresseCitee={cites?.adresse ?? null} objet={devis.objet} />
+          <Chantiers clientId={clientId} choisi={chantierId} choisir={setChantierId} retour={urlRevision(devis.id, ETAPE_CHANTIER)} adresseCitee={cites?.adresse ?? null} cites={cites} objet={devis.objet} />
         </div>
         {erreur && <Alerte ton="erreur">{erreur}</Alerte>}
       </main>
@@ -168,7 +168,7 @@ function EtapeOublis({ devis, etape }: { devis: Devis; etape: number }) {
               <Badge>Dernière étape</Badge>
             </div>
             <h1 className="text-carte leading-tight font-extrabold">Oublis possibles</h1>
-            <Bientot id="e10bis.oublis" icone="cible" sousTitre="Lignes souvent ajoutées sur ce type de chantier" />
+            <SuggestionsOublis devisId={devis.id} />
             <Link
               to={`/devis/${devis.id}/lignes/nouvelle`}
               className="flex min-h-14 items-center justify-center gap-2 rounded-cta border-[1.5px] border-dashed border-border-control text-corps font-bold"
