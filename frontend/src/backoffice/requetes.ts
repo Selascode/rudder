@@ -213,14 +213,22 @@ export function useChargerCatalogueMetierPilote() {
 
 export const TAILLE_PAGE_JOURNAL = 50
 
-export function useJournal(acteur: FiltreActeur | null) {
+export function useJournal(acteur: FiltreActeur | null, q = '') {
+  const terme = q.trim()
   return useInfiniteQuery({
-    queryKey: ['bo', 'journal', acteur],
+    queryKey: ['bo', 'journal', acteur, terme],
     // '' : première page (pas de borne `avant`).
     initialPageParam: '',
     queryFn: async ({ pageParam }) => {
       const { data, error } = await apiBo.GET('/admin/journal', {
-        params: { query: { acteur_type: acteur ?? undefined, avant: pageParam || undefined, limite: TAILLE_PAGE_JOURNAL } },
+        params: {
+          query: {
+            acteur_type: acteur ?? undefined,
+            q: terme || undefined,
+            avant: pageParam || undefined,
+            limite: TAILLE_PAGE_JOURNAL,
+          },
+        },
       })
       if (!data) throw new Error(messageErreur(error))
       return data
@@ -232,14 +240,89 @@ export function useJournal(acteur: FiltreActeur | null) {
 
 /** Export CSV (`text/csv`) aux filtres de l'écran, téléchargé par le navigateur. */
 export function useExporterJournal() {
-  return useMutation<Blob, Error, FiltreActeur | null>({
-    mutationFn: async (acteur) => {
+  return useMutation<Blob, Error, { acteur: FiltreActeur | null; q?: string } | FiltreActeur | null>({
+    mutationFn: async (entree) => {
+      const acteur = typeof entree === 'object' && entree !== null ? entree.acteur : entree
+      const q = typeof entree === 'object' && entree !== null ? entree.q?.trim() : undefined
       const { data, error } = await apiBo.GET('/admin/journal/export', {
-        params: { query: { acteur_type: acteur ?? undefined } },
+        params: { query: { acteur_type: acteur ?? undefined, q: q || undefined } },
         parseAs: 'blob',
       })
       if (!data) throw new Error(messageErreur(error, 'L’export n’a pas abouti. Réessayez.'))
       return data
     },
+  })
+}
+
+export function useContacterPilote() {
+  const queryClient = useQueryClient()
+  return useMutation<components['schemas']['ContacterPiloteOut'], EchecApi, { id: string; objet: string; message: string }>({
+    mutationFn: async ({ id, objet, message }) => {
+      const { data, error, response } = await apiBo.POST('/admin/pilotes/{entreprise_id}/contacter', {
+        params: { path: { entreprise_id: id } },
+        body: { objet, message },
+      })
+      if (!data) throw echec(response.status, error)
+      return data
+    },
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['bo', 'journal'] }),
+  })
+}
+
+export function useNotificationsBo() {
+  return useQuery({
+    queryKey: ['bo', 'notifications'],
+    queryFn: async () => {
+      const { data, error } = await apiBo.GET('/admin/notifications')
+      if (!data) throw new Error(messageErreur(error))
+      return data
+    },
+  })
+}
+
+export function useMarquerNotificationsLues() {
+  const queryClient = useQueryClient()
+  return useMutation<void, EchecApi, void>({
+    mutationFn: async () => {
+      const { error, response } = await apiBo.POST('/admin/notifications/lues')
+      if (!response.ok) throw echec(response.status, error)
+    },
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['bo', 'notifications'] }),
+  })
+}
+
+export function useMembresBo() {
+  return useQuery({
+    queryKey: ['bo', 'membres'],
+    queryFn: async () => {
+      const { data, error } = await apiBo.GET('/admin/membres')
+      if (!data) throw new Error(messageErreur(error))
+      return data
+    },
+  })
+}
+
+export function useModifierMonProfilBo() {
+  const queryClient = useQueryClient()
+  return useMutation<components['schemas']['MembreOut'], EchecApi, components['schemas']['ProfilEquipeUpdate']>({
+    mutationFn: async (body) => {
+      const { data, error, response } = await apiBo.PATCH('/admin/moi', { body })
+      if (!data) throw echec(response.status, error)
+      return data
+    },
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['bo', 'membres'] }),
+  })
+}
+
+export function useDesactiverMembreBo() {
+  const queryClient = useQueryClient()
+  return useMutation<void, EchecApi, string>({
+    mutationFn: async (membreId) => {
+      const { error, response } = await apiBo.POST('/admin/membres/{membre_id}/desactiver', {
+        params: { path: { membre_id: membreId } },
+      })
+      if (!response.ok) throw echec(response.status, error)
+    },
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['bo', 'membres'] }),
   })
 }

@@ -3,6 +3,7 @@ import { Gabarit } from './composants/Gabarit'
 import { Connexion } from './pages/Connexion'
 import { Journal } from './pages/Journal'
 import { NouveauPilote } from './pages/NouveauPilote'
+import { Parametres } from './pages/Parametres'
 import { Pilotes } from './pages/Pilotes'
 import { useSessionEquipe } from './session'
 
@@ -24,6 +25,7 @@ export const routesBackoffice: RouteObject[] = [
         children: [
           { path: '/pilotes', element: <Pilotes /> },
           { path: '/journal', element: <Journal /> },
+          { path: '/parametres', element: <Parametres /> },
         ],
       },
       // B02 : gabarit plein écran à panneau sombre, sans barre latérale.

@@ -56,6 +56,52 @@
         "title": "AbonnementUpdate",
         "type": "object"
       },
+      "AutreAssurance": {
+        "additionalProperties": false,
+        "description": "Couverture professionnelle complémentaire à la décennale (E04 : RC Pro, multirisque…).",
+        "properties": {
+          "assureur": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assureur"
+          },
+          "numero": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numero"
+          },
+          "type": {
+            "enum": [
+              "RC_PRO",
+              "MULTIRISQUE",
+              "AUTRE"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "AutreAssurance",
+        "type": "object"
+      },
       "Body_deposer_logo_admin_pilotes__entreprise_id__logo_put": {
         "properties": {
           "fichier": {
@@ -249,6 +295,49 @@
         "title": "ConnexionEquipe",
         "type": "object"
       },
+      "ContacterPiloteOut": {
+        "properties": {
+          "destinataire": {
+            "title": "Destinataire",
+            "type": "string"
+          },
+          "envoye_le": {
+            "format": "date-time",
+            "title": "Envoye Le",
+            "type": "string"
+          }
+        },
+        "required": [
+          "destinataire",
+          "envoye_le"
+        ],
+        "title": "ContacterPiloteOut",
+        "type": "object"
+      },
+      "ContacterPiloteRequest": {
+        "additionalProperties": false,
+        "description": "Message envoyé par e-mail au propriétaire du pilote depuis B01.",
+        "properties": {
+          "message": {
+            "maxLength": 5000,
+            "minLength": 5,
+            "title": "Message",
+            "type": "string"
+          },
+          "objet": {
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Objet",
+            "type": "string"
+          }
+        },
+        "required": [
+          "objet",
+          "message"
+        ],
+        "title": "ContacterPiloteRequest",
+        "type": "object"
+      },
       "EntreeJournal": {
         "properties": {
           "acteur": {
@@ -326,6 +415,22 @@
         "additionalProperties": false,
         "description": "Mise à jour partielle : seuls les champs fournis sont modifiés, `null` efface.\n\nListe blanche alignée sur le `GRANT UPDATE (...) ON entreprise TO app_user` du MPD.\n`logo_url` en est volontairement exclu : il ne se pose que via `PUT /entreprise/logo`\n(clé S3 calculée par le serveur) ; une URL libre serait un vecteur SSRF lors du rendu\nPDF (WeasyPrint, m6).",
         "properties": {
+          "acompte_pourcentage_defaut": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acompte Pourcentage Defaut"
+          },
           "adresse_siege": {
             "anyOf": [
               {
@@ -337,6 +442,21 @@
               }
             ],
             "title": "Adresse Siege"
+          },
+          "autres_assurances": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/AutreAssurance"
+                },
+                "maxItems": 10,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Autres Assurances"
           },
           "capital_social": {
             "anyOf": [
@@ -680,6 +800,68 @@
         "title": "ImportCatalogueOut",
         "type": "object"
       },
+      "InfoSireneBoOut": {
+        "description": "Résultat de la recherche Annuaire des Entreprises (INSEE Sirene) pour B02.",
+        "properties": {
+          "actif": {
+            "default": true,
+            "title": "Actif",
+            "type": "boolean"
+          },
+          "adresse_siege": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adresse Siege"
+          },
+          "code_ape": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code Ape"
+          },
+          "forme_juridique": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Forme Juridique"
+          },
+          "nom_commercial": {
+            "title": "Nom Commercial",
+            "type": "string"
+          },
+          "siren": {
+            "title": "Siren",
+            "type": "string"
+          },
+          "siret": {
+            "title": "Siret",
+            "type": "string"
+          }
+        },
+        "required": [
+          "siret",
+          "siren",
+          "nom_commercial"
+        ],
+        "title": "InfoSireneBoOut",
+        "type": "object"
+      },
       "InvitationOut": {
         "properties": {
           "invitation_envoyee_a": {
@@ -715,6 +897,54 @@
           "expires_in"
         ],
         "title": "JetonEquipe",
+        "type": "object"
+      },
+      "MembreEquipeDetailOut": {
+        "properties": {
+          "actif": {
+            "title": "Actif",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "derniere_connexion_le": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Derniere Connexion Le"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "nom_affiche": {
+            "title": "Nom Affiche",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "nom_affiche",
+          "actif",
+          "derniere_connexion_le",
+          "created_at"
+        ],
+        "title": "MembreEquipeDetailOut",
         "type": "object"
       },
       "MembreOut": {
@@ -895,6 +1125,77 @@
           "derniere_activite"
         ],
         "title": "MetriquesPilote",
+        "type": "object"
+      },
+      "NotificationBoOut": {
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "entreprise_id": {
+            "format": "uuid",
+            "title": "Entreprise Id",
+            "type": "string"
+          },
+          "horodatage": {
+            "format": "date-time",
+            "title": "Horodatage",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "lue": {
+            "title": "Lue",
+            "type": "boolean"
+          },
+          "titre": {
+            "title": "Titre",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "SIGNALEMENT_IA",
+              "PILOTE_SUSPENDU",
+              "INVITATION_EN_ATTENTE"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "entreprise_id",
+          "titre",
+          "detail",
+          "horodatage",
+          "lue"
+        ],
+        "title": "NotificationBoOut",
+        "type": "object"
+      },
+      "NotificationsBoListeOut": {
+        "properties": {
+          "non_lues": {
+            "title": "Non Lues",
+            "type": "integer"
+          },
+          "notifications": {
+            "items": {
+              "$ref": "#/components/schemas/NotificationBoOut"
+            },
+            "title": "Notifications",
+            "type": "array"
+          }
+        },
+        "required": [
+          "non_lues",
+          "notifications"
+        ],
+        "title": "NotificationsBoListeOut",
         "type": "object"
       },
       "PiloteCreate": {
@@ -1320,6 +1621,50 @@
         "title": "PiloteResume",
         "type": "object"
       },
+      "ProfilEquipeUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "ancien_mot_de_passe": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ancien Mot De Passe"
+          },
+          "nom_affiche": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 2,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nom Affiche"
+          },
+          "nouveau_mot_de_passe": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 10,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nouveau Mot De Passe"
+          }
+        },
+        "title": "ProfilEquipeUpdate",
+        "type": "object"
+      },
       "ResultatCatalogueMetierBoOut": {
         "properties": {
           "libelle": {
@@ -1692,6 +2037,23 @@
               ],
               "title": "Avant"
             }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
           }
         ],
         "responses": {
@@ -1807,6 +2169,23 @@
               ],
               "title": "Avant"
             }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
           }
         ],
         "responses": {
@@ -1830,6 +2209,77 @@
           }
         ],
         "summary": "Exporter Journal",
+        "tags": [
+          "back-office"
+        ]
+      }
+    },
+    "/admin/membres": {
+      "get": {
+        "operationId": "lister_membres_admin_membres_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MembreEquipeDetailOut"
+                  },
+                  "title": "Response Lister Membres Admin Membres Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lister Membres",
+        "tags": [
+          "back-office"
+        ]
+      }
+    },
+    "/admin/membres/{membre_id}/desactiver": {
+      "post": {
+        "operationId": "desactiver_membre_admin_membres__membre_id__desactiver_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "membre_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Membre Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Desactiver Membre",
         "tags": [
           "back-office"
         ]
@@ -1907,6 +2357,96 @@
           }
         ],
         "summary": "Moi",
+        "tags": [
+          "back-office"
+        ]
+      },
+      "patch": {
+        "operationId": "modifier_mon_profil_admin_moi_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfilEquipeUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembreOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Modifier Mon Profil",
+        "tags": [
+          "back-office"
+        ]
+      }
+    },
+    "/admin/notifications": {
+      "get": {
+        "description": "B01/B03 : alertes d'administration (signalements IA, suspensions, invitations > 48 h).",
+        "operationId": "lister_notifications_admin_notifications_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationsBoListeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lister Notifications",
+        "tags": [
+          "back-office"
+        ]
+      }
+    },
+    "/admin/notifications/lues": {
+      "post": {
+        "operationId": "marquer_notifications_lues_admin_notifications_lues_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Marquer Notifications Lues",
         "tags": [
           "back-office"
         ]
@@ -2262,6 +2802,65 @@
         ]
       }
     },
+    "/admin/pilotes/{entreprise_id}/contacter": {
+      "post": {
+        "description": "B01 : envoie un e-mail au propriétaire du pilote et journalise l'action.",
+        "operationId": "contacter_pilote_admin_pilotes__entreprise_id__contacter_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entreprise_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entreprise Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContacterPiloteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContacterPiloteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Contacter Pilote",
+        "tags": [
+          "back-office"
+        ]
+      }
+    },
     "/admin/pilotes/{entreprise_id}/invitation": {
       "post": {
         "description": "Nouveau lien d'activation ; les précédents sont invalidés.",
@@ -2436,6 +3035,54 @@
           }
         ],
         "summary": "Lister Signalements",
+        "tags": [
+          "back-office"
+        ]
+      }
+    },
+    "/admin/sirene/{siret}": {
+      "get": {
+        "description": "B02 : interroge l'Annuaire officiel des Entreprises (INSEE Sirene).",
+        "operationId": "rechercher_sirene_bo_admin_sirene__siret__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "siret",
+            "required": true,
+            "schema": {
+              "title": "Siret",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InfoSireneBoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Rechercher Sirene Bo",
         "tags": [
           "back-office"
         ]

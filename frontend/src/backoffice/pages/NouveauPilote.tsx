@@ -6,12 +6,12 @@ import { z } from 'zod'
 import { messageErreur } from '../../api/erreurs'
 import { codeApeValide, normaliserCodeApe, sansEspaces, siretValide, tvaIntracomValide } from '../../m1/onboarding/validation'
 import { Alerte } from '../../ui/Alerte'
-import { Bientot } from '../../ui/Bientot'
 import { Bouton } from '../../ui/Bouton'
 import { ChampSelection } from '../../ui/ChampSelection'
 import { ChampTexte } from '../../ui/ChampTexte'
 import { cx } from '../../ui/classes'
 import { Icone } from '../../ui/Icone'
+import { apiBo } from '../api/client'
 import { Logo, PanneauSombre } from '../composants/Trame'
 import {
   type ImportCatalogue,
@@ -276,6 +276,19 @@ function Catalogue({ id }: { id: string }) {
  * Le compte est créé à la fin de l'étape 2 (l'artisan reçoit son lien d'activation), le logo
  * est déposé aussitôt, puis le catalogue de départ est importé (facultatif).
  */
+const CLE_BROUILLON_B02 = 'rudder-bo-brouillon-pilote'
+
+function lireBrouillon(): Partial<Valeurs> | null {
+  try {
+    const brut = localStorage.getItem(CLE_BROUILLON_B02)
+    if (!brut) return null
+    const parsed: unknown = JSON.parse(brut)
+    return typeof parsed === 'object' && parsed !== null ? (parsed as Partial<Valeurs>) : null
+  } catch {
+    return null
+  }
+}
+
 export function NouveauPilote() {
   const navigate = useNavigate()
   const creer = useCreerPilote()
@@ -283,12 +296,81 @@ export function NouveauPilote() {
   const [etape, setEtape] = useState(1)
   const [logo, setLogo] = useState<File | null>(null)
   const [erreurGlobale, setErreurGlobale] = useState<string | null>(null)
-  const { register, handleSubmit, trigger, setError, formState } = useForm<Valeurs>({
+  const [sireneEnCours, setSireneEnCours] = useState(false)
+  const [messageSirene, setMessageSirene] = useState<string | null>(null)
+  const [erreurSirene, setErreurSirene] = useState<string | null>(null)
+  const [messageBrouillon, setMessageBrouillon] = useState<string | null>(null)
+  const initial = lireBrouillon()
+  const { register, handleSubmit, trigger, setError, setValue, getValues, reset, watch, formState } = useForm<Valeurs>({
     resolver: zodResolver(schema),
-    defaultValues: { siret: '', nom_commercial: '', forme_juridique: '', code_ape: '', adresse_siege: '', numero_tva_intracom: '', telephone_contact: '', email: '', prenom: '', nom: '' },
+    defaultValues: {
+      siret: initial?.siret ?? '',
+      nom_commercial: initial?.nom_commercial ?? '',
+      forme_juridique: initial?.forme_juridique ?? '',
+      code_ape: initial?.code_ape ?? '',
+      adresse_siege: initial?.adresse_siege ?? '',
+      numero_tva_intracom: initial?.numero_tva_intracom ?? '',
+      telephone_contact: initial?.telephone_contact ?? '',
+      email: initial?.email ?? '',
+      prenom: initial?.prenom ?? '',
+      nom: initial?.nom ?? '',
+    },
   })
   const e = formState.errors
   const cree = creer.data
+
+  const remplirDepuisSirene = async () => {
+    setErreurSirene(null)
+    setMessageSirene(null)
+    const siret = sansEspaces(watch('siret'))
+    if (!siretValide(siret)) {
+      setErreurSirene('Saisissez d’abord un SIRET valide à 14 chiffres.')
+      return
+    }
+    setSireneEnCours(true)
+    try {
+      const { data, error } = await apiBo.GET('/admin/sirene/{siret}', {
+        params: { path: { siret } },
+      })
+      if (!data) {
+        setErreurSirene(messageErreur(error, 'Entreprise introuvable dans le registre officiel.'))
+      } else {
+        setValue('nom_commercial', data.nom_commercial, { shouldDirty: true })
+        if (data.forme_juridique) {
+          const forme = data.forme_juridique === 'EI' ? 'EI (dont micro-entreprise)' : data.forme_juridique
+          if (FORMES.includes(forme)) setValue('forme_juridique', forme, { shouldDirty: true })
+        }
+        if (data.code_ape) setValue('code_ape', data.code_ape, { shouldDirty: true })
+        if (data.adresse_siege) setValue('adresse_siege', data.adresse_siege, { shouldDirty: true })
+        setMessageSirene(
+          data.actif
+            ? 'Entreprise trouvée dans le registre officiel : champs préremplis.'
+            : 'Entreprise trouvée, mais signalée comme cessée dans le registre officiel.',
+        )
+      }
+    } finally {
+      setSireneEnCours(false)
+    }
+  }
+
+  const enregistrerBrouillon = () => {
+    try {
+      localStorage.setItem(CLE_BROUILLON_B02, JSON.stringify(getValues()))
+      setMessageBrouillon('Brouillon enregistré sur ce navigateur.')
+    } catch {
+      setMessageBrouillon('Impossible d’enregistrer le brouillon localement.')
+    }
+  }
+
+  const effacerBrouillon = () => {
+    try {
+      localStorage.removeItem(CLE_BROUILLON_B02)
+    } catch {
+      // ignore
+    }
+    reset({ siret: '', nom_commercial: '', forme_juridique: '', code_ape: '', adresse_siege: '', numero_tva_intracom: '', telephone_contact: '', email: '', prenom: '', nom: '' })
+    setMessageBrouillon(null)
+  }
 
   const continuer = async () => {
     if (await trigger(ETAPE_1)) setEtape(2)
@@ -298,6 +380,11 @@ export function NouveauPilote() {
     setErreurGlobale(null)
     creer.mutate(corpsCreation(v), {
       onSuccess: (resultat) => {
+        try {
+          localStorage.removeItem(CLE_BROUILLON_B02)
+        } catch {
+          // ignore
+        }
         if (logo) deposerLogo.mutate({ id: resultat.pilote.entreprise_id, fichier: logo })
         setEtape(3)
       },
@@ -362,11 +449,36 @@ export function NouveauPilote() {
                   <ChampTexte libelle="N° TVA intracommunautaire" placeholder="FR54912345678" autoCapitalize="characters" erreur={e.numero_tva_intracom?.message} {...register('numero_tva_intracom')} />
                   <ChampTexte libelle="Téléphone" type="tel" erreur={e.telephone_contact?.message} {...register('telephone_contact')} />
                 </div>
-                {/* Maquette : badge « Vérifié » sur le SIRET et remplissage automatique ; aucun
-                    appel au registre en V1, donc aucun statut affiché. */}
-                <Bientot id="b02.sirene" icone="info" sousTitre="Saisir le SIRET pour remplir le nom, la forme juridique, le code APE et l’adresse" />
+                <button
+                  type="button"
+                  disabled={sireneEnCours}
+                  onClick={() => void remplirDepuisSirene()}
+                  className="flex min-h-14 items-center gap-3 rounded-card border-[1.5px] border-dashed border-accent bg-primary-soft px-4 py-3 text-left text-text focus-visible:outline-2 focus-visible:outline-border-focus disabled:opacity-60"
+                >
+                  <Icone nom="info" className="size-5 shrink-0 text-accent" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-corps font-bold">
+                      {sireneEnCours ? 'Recherche dans le registre officiel…' : 'Remplir et vérifier depuis le SIRET'}
+                    </span>
+                    <span className="block text-meta text-secondary">
+                      Annuaire des Entreprises (INSEE Sirene) : nom, forme juridique, code APE et adresse
+                    </span>
+                  </span>
+                </button>
+                {messageSirene && <Alerte ton="succes">{messageSirene}</Alerte>}
+                {erreurSirene && <Alerte ton="erreur">{erreurSirene}</Alerte>}
+                {messageBrouillon && (
+                  <Alerte ton="info">
+                    {messageBrouillon}{' '}
+                    <button type="button" onClick={effacerBrouillon} className="underline">
+                      Effacer
+                    </button>
+                  </Alerte>
+                )}
                 <div className="flex justify-end gap-3">
-                  <Bientot id="b02.brouillon" forme="bouton" />
+                  <Bouton type="button" variante="secondaire" onClick={enregistrerBrouillon}>
+                    Enregistrer le brouillon
+                  </Bouton>
                   <Bouton type="submit">Continuer</Bouton>
                 </div>
               </>

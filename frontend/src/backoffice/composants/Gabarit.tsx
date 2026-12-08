@@ -1,5 +1,4 @@
 import { NavLink, Outlet } from 'react-router'
-import { Bientot } from '../../ui/Bientot'
 import { cx } from '../../ui/classes'
 import { Icone, type NomIcone } from '../../ui/Icone'
 import { useSessionEquipe } from '../session'
@@ -53,11 +52,7 @@ export function Gabarit() {
           <Lien vers="/journal" icone="liste">Journal d’administration</Lien>
         </nav>
         <div className="mt-auto flex flex-col gap-3">
-          {/* Fond neutre clair de « Bientôt » : lisible sur la barre sombre (DEC-026). */}
-          <Bientot id="b01.parametres">
-            <Icone nom="parametres" className="size-5 text-secondary" />
-            <span>Paramètres</span>
-          </Bientot>
+          <Lien vers="/parametres" icone="parametres">Paramètres</Lien>
           {membre && (
             <div className="flex flex-col gap-1">
               <div className="flex items-center gap-3 rounded-cta bg-on-ink-surface p-3">
