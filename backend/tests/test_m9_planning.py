@@ -111,7 +111,19 @@ async def test_planning_crud_compteur_et_rls(
     ).json()
     assert [x["id"] for x in plage] == [i1["id"]]
 
-    # Annulation : retirée du compteur du jour.
+    # Export iCalendar (.ics) pour Google Agenda / Apple Calendar : A voit les siens, B vide.
+    r_ics = await client.get("/interventions/calendrier.ics", headers=a.auth)
+    assert r_ics.status_code == 200
+    assert r_ics.headers["content-type"].startswith("text/calendar")
+    assert "BEGIN:VCALENDAR" in r_ics.text
+    assert "SUMMARY:Pose carrelage SDB" in r_ics.text
+    assert "LOCATION:14 avenue Jean Jaurès\\, 69007 Lyon" in r_ics.text
+
+    r_ics_b = await client.get("/interventions/calendrier.ics", headers=b.auth)
+    assert r_ics_b.status_code == 200
+    assert "BEGIN:VEVENT" not in r_ics_b.text
+
+    # Annulation : retirée du compteur du jour et de l'export .ics.
     rm = await client.patch(
         f"/interventions/{i1['id']}", headers=a.auth, json={"statut": "ANNULEE"}
     )

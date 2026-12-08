@@ -8709,6 +8709,85 @@
         ]
       }
     },
+    "/interventions/calendrier.ics": {
+      "get": {
+        "operationId": "exporter_calendrier_ics_interventions_calendrier_ics_get",
+        "parameters": [
+          {
+            "description": "Début de la plage (ISO 8601)",
+            "in": "query",
+            "name": "du",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Début de la plage (ISO 8601)",
+              "title": "Du"
+            }
+          },
+          {
+            "description": "Fin de la plage (ISO 8601)",
+            "in": "query",
+            "name": "au",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Fin de la plage (ISO 8601)",
+              "title": "Au"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "text/calendar": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Exporter Calendrier Ics",
+        "tags": [
+          "planning"
+        ]
+      }
+    },
     "/interventions/compteur-jour": {
       "get": {
         "operationId": "compteur_planning_jour_interventions_compteur_jour_get",

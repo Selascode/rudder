@@ -15,7 +15,12 @@ import { useSessionEquipe } from '../session'
 const schema = z.object({
   email: z.email({ error: 'Saisissez une adresse email valide.' }),
   mot_de_passe: z.string().min(1, { error: 'Saisissez votre mot de passe.' }),
-  code_totp: z.string().trim().regex(/^[0-9]{3} ?[0-9]{3}$/, { error: 'Code à 6 chiffres de votre application d’authentification.' }),
+  code_totp: z
+    .string()
+    .trim()
+    .refine((val) => val === '' || /^[0-9]{3} ?[0-9]{3}$/.test(val), {
+      error: 'Code à 6 chiffres de votre application d’authentification.',
+    }),
 })
 type Valeurs = z.infer<typeof schema>
 
@@ -38,7 +43,9 @@ export function Connexion() {
 
   const envoyer = (v: Valeurs) => {
     setErreur(null)
-    connexion.mutate(v, {
+    connexion.mutate(
+      { email: v.email, mot_de_passe: v.mot_de_passe, ...(v.code_totp ? { code_totp: v.code_totp } : {}) },
+      {
       onSuccess: async (j) => {
         setOuverture(true)
         try {
@@ -80,7 +87,7 @@ export function Connexion() {
             inputMode="numeric"
             autoComplete="one-time-code"
             placeholder="123 456"
-            aide="6 chiffres affichés par votre application d’authentification."
+            aide="Facultatif en local (6 chiffres si activé)."
             erreur={e.code_totp?.message}
             {...register('code_totp')}
           />

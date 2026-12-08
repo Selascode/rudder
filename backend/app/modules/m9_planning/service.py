@@ -1,6 +1,6 @@
 """Règles métier du planning des interventions (E07, E22)."""
 
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
@@ -107,3 +107,57 @@ async def modifier(
 async def supprimer(s: AsyncSession, intervention_id: UUID) -> None:
     if not await repo.supprimer(s, intervention_id):
         raise HTTPException(status.HTTP_404_NOT_FOUND, _INTROUVABLE)
+
+
+def _echapper_ics(texte: str) -> str:
+    return (
+        texte.replace("\\", "\\\\")
+        .replace(";", "\\;")
+        .replace(",", "\\,")
+        .replace("\r\n", "\\n")
+        .replace("\n", "\\n")
+    )
+
+
+def _date_ics(dt: datetime) -> str:
+    return dt.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
+
+
+def generer_ics(interventions: list[InterventionOut]) -> str:
+    """Construit un fichier calendrier iCalendar (RFC 5545) importable dans Google Agenda."""
+    maintenant = _date_ics(datetime.now(UTC))
+    lignes: list[str] = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//Rudder//Planning Interventions//FR",
+        "CALSCALE:GREGORIAN",
+        "METHOD:PUBLISH",
+        "X-WR-CALNAME:Planning Rudder",
+    ]
+    for item in interventions:
+        if item.statut == "ANNULEE":
+            continue
+        details_parties: list[str] = []
+        if item.client_nom:
+            details_parties.append(f"Client : {item.client_nom}")
+        if item.chantier_libelle:
+            details_parties.append(f"Chantier : {item.chantier_libelle}")
+        if item.notes:
+            details_parties.append(item.notes)
+        lignes.extend(
+            [
+                "BEGIN:VEVENT",
+                f"UID:intervention-{item.id}@rudder.fr",
+                f"DTSTAMP:{maintenant}",
+                f"DTSTART:{_date_ics(item.date_debut)}",
+                f"DTEND:{_date_ics(item.date_fin)}",
+                f"SUMMARY:{_echapper_ics(item.titre)}",
+            ]
+        )
+        if item.chantier_adresse:
+            lignes.append(f"LOCATION:{_echapper_ics(item.chantier_adresse)}")
+        if details_parties:
+            lignes.append(f"DESCRIPTION:{_echapper_ics(chr(10).join(details_parties))}")
+        lignes.append("END:VEVENT")
+    lignes.append("END:VCALENDAR")
+    return "\r\n".join(lignes) + "\r\n"
