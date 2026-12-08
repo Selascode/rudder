@@ -15,52 +15,72 @@
 {{ polices | safe }}
 @page {
   size: A4;
-  margin: 14mm 14mm 18mm;
-  @bottom-left { content: "Devis {{ devis.numero }}"; font: 500 7.5pt 'Plus Jakarta Sans', sans-serif; color: #657588; }
+  margin: 13mm 14mm 17mm;
+  @bottom-left { content: "Devis {{ devis.numero }} — {{ entreprise.nom_commercial or '' }}"; font: 500 7.5pt 'Plus Jakarta Sans', sans-serif; color: #657588; }
   @bottom-right { content: "Page " counter(page) " / " counter(pages); font: 500 7.5pt 'Plus Jakarta Sans', sans-serif; color: #657588; }
 }
 * { box-sizing: border-box; }
 html { background: #fff; }
-body { margin: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 500; font-size: 9pt; line-height: 1.4; color: #17243A; }
+body { margin: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 500; font-size: 8.8pt; line-height: 1.42; color: #17243A; }
 @media screen { body { max-width: 210mm; margin: 0 auto; padding: 12mm; } }
-.entete { display: flex; justify-content: space-between; align-items: flex-start; gap: 8mm; padding-bottom: 5mm; border-bottom: 2px solid #43BFA2; }
-.emetteur { display: flex; gap: 4mm; align-items: flex-start; min-width: 0; }
-.logo { max-width: 42mm; max-height: 22mm; object-fit: contain; }
-.pastille { width: 13mm; height: 13mm; border-radius: 3mm; background: #17243A; color: #fff; font-weight: 800; font-size: 12pt; display: flex; align-items: center; justify-content: center; flex: none; }
-.nom { font-size: 13pt; font-weight: 800; margin: 0 0 1mm; }
-.meta { color: #657588; font-size: 8pt; margin: 0; }
-.document { text-align: right; flex: none; }
-.document h1 { font-size: 18pt; font-weight: 800; margin: 0 0 1mm; letter-spacing: .02em; }
-.document p { margin: 0; color: #657588; font-size: 8pt; }
-.document .numero { color: #17243A; font-weight: 700; font-size: 9pt; }
-.objet { margin: 5mm 0 0; font-size: 11pt; font-weight: 700; }
-.parties { display: flex; gap: 4mm; margin: 5mm 0; }
-.partie { flex: 1; background: #F5F7F8; border-radius: 2.5mm; padding: 3mm 4mm; }
-.partie h2, .bloc h2, .accord h2 { font-size: 7pt; font-weight: 700; color: #566577; text-transform: uppercase; letter-spacing: .06em; margin: 0 0 1mm; }
-.partie p { margin: 0; }
-.partie .fort { font-weight: 700; }
-table.lignes { width: 100%; border-collapse: collapse; margin-top: 2mm; }
-.lignes th { font-size: 7pt; font-weight: 700; color: #566577; text-transform: uppercase; letter-spacing: .04em; text-align: right; padding: 2mm 1.5mm; background: #F5F7F8; }
+
+.entete { display: flex; justify-content: space-between; align-items: stretch; gap: 8mm; padding-bottom: 5mm; border-bottom: 2.5px solid #17243A; }
+.emetteur { display: flex; gap: 4mm; align-items: flex-start; min-width: 0; flex: 1; }
+.logo { max-width: 44mm; max-height: 24mm; object-fit: contain; }
+.pastille { width: 14mm; height: 14mm; border-radius: 2.5mm; background: #17243A; color: #fff; font-weight: 800; font-size: 12pt; display: flex; align-items: center; justify-content: center; flex: none; }
+.nom { font-size: 13.5pt; font-weight: 800; margin: 0 0 1.2mm; color: #17243A; }
+.meta { color: #566577; font-size: 7.8pt; margin: 0; line-height: 1.38; }
+
+.document { width: 64mm; flex: none; border: 1px solid #D8E0E6; border-radius: 2mm; overflow: hidden; display: flex; flex-direction: column; }
+.document-titre { background: #17243A; color: #fff; padding: 2.2mm 3.5mm; display: flex; justify-content: space-between; align-items: baseline; }
+.document-titre h1 { font-size: 13pt; font-weight: 800; margin: 0; letter-spacing: .06em; }
+.document-titre .numero { font-size: 9.5pt; font-weight: 700; color: #43BFA2; margin: 0; }
+.document-meta { padding: 2.5mm 3.5mm; background: #F8FAFC; flex: 1; }
+.document-meta table { width: 100%; border-collapse: collapse; font-size: 7.8pt; }
+.document-meta td { padding: 0.6mm 0; color: #566577; }
+.document-meta td:last-child { text-align: right; font-weight: 700; color: #17243A; }
+
+.parties { display: flex; gap: 5mm; margin: 4.5mm 0; }
+.partie { flex: 1; border: 1px solid #D8E0E6; border-radius: 2mm; padding: 3mm 4mm; background: #fff; }
+.partie h2, .bloc h2, .accord h2 { font-size: 7pt; font-weight: 800; color: #17243A; text-transform: uppercase; letter-spacing: .06em; margin: 0 0 1.5mm; padding-bottom: 1mm; border-bottom: 1px solid #E2E8F0; }
+.partie p { margin: 0; font-size: 8.5pt; }
+.partie .fort { font-weight: 700; font-size: 9.5pt; margin-bottom: 0.6mm; }
+
+.objet { margin: 0 0 3.5mm; padding: 2.2mm 3.5mm; background: #F1F5F9; border-left: 3.5px solid #43BFA2; font-size: 9.5pt; font-weight: 700; color: #17243A; }
+
+table.lignes { width: 100%; border-collapse: collapse; border: 1px solid #D8E0E6; }
+.lignes thead { display: table-header-group; }
+.lignes th { font-size: 7.2pt; font-weight: 700; color: #fff; text-transform: uppercase; letter-spacing: .04em; text-align: right; padding: 2.4mm 2.2mm; background: #17243A; border-right: 1px solid #2A3B56; }
+.lignes th:last-child { border-right: none; }
 .lignes th:first-child, .lignes td:first-child { text-align: left; }
-.lignes td { padding: 2.2mm 1.5mm; border-bottom: 1px solid #E2E8F0; text-align: right; vertical-align: top; }
+.lignes td { padding: 2.4mm 2.2mm; border-bottom: 1px solid #E2E8F0; border-right: 1px solid #F1F5F9; text-align: right; vertical-align: top; }
+.lignes td:last-child { border-right: none; }
+.lignes tbody tr:nth-child(even) { background: #F8FAFC; }
 .lignes tr { break-inside: avoid; }
-.lignes .detail { display: block; color: #657588; font-size: 7.5pt; }
+.lignes .designation { font-weight: 600; color: #17243A; }
+.lignes .detail { display: block; color: #657588; font-size: 7.4pt; font-weight: 500; margin-top: 0.4mm; }
 .lignes .total { font-weight: 700; white-space: nowrap; }
 .nowrap { white-space: nowrap; }
-.bas { display: flex; justify-content: space-between; gap: 8mm; margin-top: 4mm; break-inside: avoid; }
+
+.bas { display: flex; justify-content: space-between; align-items: flex-start; gap: 6mm; margin-top: 5mm; break-inside: avoid; }
 .garanties { flex: 1; min-width: 0; }
 .garanties > div + div { margin-top: 3mm; }
-.totaux { width: 78mm; flex: none; border-collapse: collapse; }
-.totaux td { padding: 1.2mm 2mm; }
+.bloc { border: 1px solid #D8E0E6; border-radius: 2mm; padding: 2.8mm 3.5mm; background: #F8FAFC; }
+.bloc p { margin: 0; font-size: 8pt; }
+
+.totaux { width: 76mm; flex: none; border-collapse: collapse; border: 1px solid #D8E0E6; }
+.totaux td { padding: 1.8mm 2.8mm; border-bottom: 1px solid #E2E8F0; font-size: 8.5pt; }
 .totaux td:last-child { text-align: right; white-space: nowrap; font-weight: 700; }
-.totaux .net td { background: #EBF8F5; font-weight: 800; font-size: 10.5pt; padding: 2.5mm 2mm; }
-.totaux .note td { color: #657588; font-weight: 500; font-size: 7.5pt; }
-.bloc { border: 1px solid #E2E8F0; border-radius: 2.5mm; padding: 3mm; }
-.bloc p { margin: 0; }
-.accord { border: 1px dashed #D8E0E6; border-radius: 2.5mm; padding: 3mm; min-height: 24mm; }
+.totaux .net td { background: #17243A; color: #fff; font-weight: 800; font-size: 10.5pt; padding: 2.6mm 2.8mm; border-bottom: none; }
+.totaux .acompte td { background: #EBF8F5; color: #17243A; font-weight: 700; font-size: 8.5pt; border-top: 1px solid #43BFA2; border-bottom: none; }
+.totaux .note td { color: #566577; font-weight: 500; font-size: 7.5pt; background: #F8FAFC; }
+
+.accord { border: 1px solid #94A3B8; border-radius: 2mm; padding: 3mm 3.5mm; min-height: 29mm; background: #fff; display: flex; flex-direction: column; justify-content: space-between; }
 .accord p { margin: 0; }
-.mentions { margin-top: 6mm; color: #566577; font-size: 7.5pt; break-inside: avoid; }
-.mentions p { margin: 0 0 1.6mm; }
+.accord-champs { display: flex; justify-content: space-between; font-size: 7.8pt; color: #566577; margin-top: 10mm; padding-top: 1.5mm; border-top: 1px dotted #CBD5E1; }
+
+.mentions { margin-top: 5.5mm; padding-top: 3.5mm; border-top: 1px solid #D8E0E6; color: #566577; font-size: 7.3pt; line-height: 1.4; break-inside: avoid; }
+.mentions p { margin: 0 0 1.4mm; }
 .mentions strong { color: #17243A; font-weight: 700; }
 </style>
 </head>
@@ -85,14 +105,19 @@ table.lignes { width: 100%; border-collapse: collapse; margin-top: 2mm; }
     </div>
   </div>
   <div class="document">
-    <h1>DEVIS</h1>
-    <p class="numero">N° {{ devis.numero }}</p>
-    <p>Émis le {{ devis.date_emission | date_fr }}</p>
-    <p>Valable jusqu’au {{ devis.date_validite | date_fr }}</p>
+    <div class="document-titre">
+      <h1>DEVIS</h1>
+      <p class="numero">N° {{ devis.numero }}</p>
+    </div>
+    <div class="document-meta">
+      <table>
+        <tr><td>Émis le</td><td>{{ devis.date_emission | date_fr }}</td></tr>
+        <tr><td>Valable jusqu’au</td><td>{{ devis.date_validite | date_fr }}</td></tr>
+        <tr><td>Validité</td><td>{{ devis.duree_validite_jours }} jours</td></tr>
+      </table>
+    </div>
   </div>
 </header>
-
-{% if devis.objet %}<p class="objet">{{ devis.objet }}</p>{% endif %}
 
 <section class="parties">
   <div class="partie">
@@ -114,15 +139,23 @@ table.lignes { width: 100%; border-collapse: collapse; margin-top: 2mm; }
   </div>
 </section>
 
+{% if devis.objet %}<p class="objet">Objet : {{ devis.objet }}</p>{% endif %}
+
 <table class="lignes">
   <thead>
-    <tr><th>Désignation</th><th>Qté</th><th>PU HT</th>{% if not franchise %}<th>TVA</th>{% endif %}<th>Total HT</th></tr>
+    <tr>
+      <th style="width: 47%;">Désignation</th>
+      <th style="width: 15%;">Qté</th>
+      <th style="width: 14%;">PU HT</th>
+      {% if not franchise %}<th style="width: 8%;">TVA</th>{% endif %}
+      <th style="width: 16%;">Total HT</th>
+    </tr>
   </thead>
   <tbody>
     {% for ligne in devis.lignes %}
     <tr>
       <td>
-        {{ ligne.designation }}
+        <span class="designation">{{ ligne.designation }}</span>
         <span class="detail">{{ ligne.type_ligne | type_ligne }}{% if ligne.remise_type == 'POURCENTAGE' %} · remise {{ ligne.remise_valeur | taux }}{% elif ligne.remise_type == 'MONTANT' %} · remise {{ ligne.remise_valeur | euros }}{% endif %}</span>
       </td>
       <td class="nowrap">{{ ligne.quantite | nombre }} {{ ligne.unite | unite }}</td>
@@ -144,8 +177,14 @@ table.lignes { width: 100%; border-collapse: collapse; margin-top: 2mm; }
     </div>
     {% endif %}
     <div class="accord">
-      <h2>Bon pour accord</h2>
-      <p class="meta">Date et signature du client, précédées de la mention « Bon pour accord ».</p>
+      <div>
+        <h2>Bon pour accord</h2>
+        <p class="meta">Date et signature du client, précédées de la mention « Bon pour accord ».</p>
+      </div>
+      <div class="accord-champs">
+        <span>Le : ____ / ____ / ________</span>
+        <span>Signature :</span>
+      </div>
     </div>
   </div>
   <table class="totaux">
@@ -163,7 +202,7 @@ table.lignes { width: 100%; border-collapse: collapse; margin-top: 2mm; }
     {% endif %}
     <tr class="net"><td>Net à payer TTC</td><td>{{ devis.total_ttc | euros }}</td></tr>
     {% if devis.snapshot.montant_acompte_ttc %}
-    <tr><td>Acompte à la commande ({{ devis.snapshot.acompte_pourcentage | taux }})</td><td>{{ devis.snapshot.montant_acompte_ttc | euros }}</td></tr>
+    <tr class="acompte"><td>Acompte à la commande ({{ devis.snapshot.acompte_pourcentage | taux }})</td><td>{{ devis.snapshot.montant_acompte_ttc | euros }}</td></tr>
     {% endif %}
   </table>
 </section>
