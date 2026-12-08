@@ -270,9 +270,16 @@
         "additionalProperties": false,
         "properties": {
           "code_totp": {
-            "pattern": "^[0-9 ]{6,7}$",
-            "title": "Code Totp",
-            "type": "string"
+            "anyOf": [
+              {
+                "pattern": "^[0-9 ]{6,7}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code Totp"
           },
           "email": {
             "format": "email",
@@ -289,8 +296,7 @@
         },
         "required": [
           "email",
-          "mot_de_passe",
-          "code_totp"
+          "mot_de_passe"
         ],
         "title": "ConnexionEquipe",
         "type": "object"

@@ -541,7 +541,7 @@ export interface components {
         /** ConnexionEquipe */
         ConnexionEquipe: {
             /** Code Totp */
-            code_totp: string;
+            code_totp?: string | null;
             /**
              * Email
              * Format: email

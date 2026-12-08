@@ -61,6 +61,7 @@ class Settings(BaseSettings):
     # Secret propre aux jetons de l'équipe : jamais celui de l'API publique (JWT_SECRET_KEY).
     BACKOFFICE_JWT_SECRET: SecretStr | None = None
     BACKOFFICE_JWT_EXPIRE_MINUTES: int = 30
+    BACKOFFICE_TOTP_REQUIS: bool = True
     # Origines de l'interface du back-office (tranche 7b), séparées par des virgules.
     BACKOFFICE_CORS_ORIGINS: str = ""
     # Lien d'invitation d'un pilote (création du mot de passe), doc 04 flux 8.

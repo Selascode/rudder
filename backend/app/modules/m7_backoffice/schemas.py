@@ -25,7 +25,7 @@ class _Requete(BaseModel):
 class ConnexionEquipe(_Requete):
     email: Email
     mot_de_passe: Annotated[str, StringConstraints(min_length=1, max_length=128)]
-    code_totp: CodeTotp
+    code_totp: CodeTotp | None = None
 
 
 class JetonEquipe(BaseModel):

@@ -222,7 +222,7 @@ async def test_connexion_exige_mot_de_passe_et_code(bo: AsyncClient, membre: Mem
         assert resp.status_code == 401
         assert resp.json()["detail"] == "Identifiants ou code invalides"
     sans_code = {"email": membre.email, "mot_de_passe": MOT_DE_PASSE_EQUIPE}
-    assert (await bo.post("/admin/connexion", json=sans_code)).status_code == 422
+    assert (await bo.post("/admin/connexion", json=sans_code)).status_code == 401
 
 
 async def test_code_totp_deja_utilise_refuse(bo: AsyncClient, membre: MembreTest) -> None:

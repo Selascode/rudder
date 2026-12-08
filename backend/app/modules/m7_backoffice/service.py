@@ -100,13 +100,18 @@ async def connecter(s: AsyncSession, data: ConnexionEquipe) -> UUID:
         await verify_password(data.mot_de_passe, DUMMY_PASSWORD_HASH)  # temps constant
         raise _refus_connexion()
     mot_de_passe_ok = await verify_password(data.mot_de_passe, membre["password_hash"])
-    pas_totp = totp.verifier(membre["totp_secret"], data.code_totp)
-    if not (mot_de_passe_ok and membre["actif"]) or pas_totp is None:
+    if not (mot_de_passe_ok and membre["actif"]):
         raise _refus_connexion()
-    dernier = membre["dernier_pas_totp"]
-    if dernier is not None and pas_totp <= dernier:
-        raise _refus_connexion()
-    await repo.noter_connexion(s, membre["id"], pas_totp)
+    if get_settings().BACKOFFICE_TOTP_REQUIS:
+        if not data.code_totp:
+            raise _refus_connexion()
+        pas_totp = totp.verifier(membre["totp_secret"], data.code_totp)
+        if pas_totp is None:
+            raise _refus_connexion()
+        dernier = membre["dernier_pas_totp"]
+        if dernier is not None and pas_totp <= dernier:
+            raise _refus_connexion()
+        await repo.noter_connexion(s, membre["id"], pas_totp)
     identifiant = membre["id"]
     if not isinstance(identifiant, UUID):
         raise TypeError("UUID attendu")
