@@ -17,15 +17,38 @@ const compteurs = {
   prix_a_renseigner: 4,
   devis_prix_a_renseigner: 2,
   dernier_sans_prix: { id: 'd9', client_nom: 'MARTIN Paul', objet: 'Salle de bain', sans_prix: 2 },
+  chiffre_du_mois_ttc: '12480.00',
+  devis_du_mois: 5,
+  dossiers_en_cours: 4,
+  devis_acceptes: 3,
+  devis_refuses: 1,
+  taux_acceptation: '75.0',
 }
-const aucunCompteur = { a_valider: 0, prix_a_renseigner: 0, devis_prix_a_renseigner: 0, dernier_sans_prix: null }
+const aucunCompteur = {
+  a_valider: 0,
+  prix_a_renseigner: 0,
+  devis_prix_a_renseigner: 0,
+  dernier_sans_prix: null,
+  chiffre_du_mois_ttc: '0.00',
+  devis_du_mois: 0,
+  dossiers_en_cours: 0,
+  devis_acceptes: 0,
+  devis_refuses: 0,
+  taux_acceptation: null,
+}
 
-function simulerApi({ abonnement = 'ACTIF', devis = compteurs, clients = 48 }: { abonnement?: string; devis?: unknown; clients?: number } = {}) {
+function simulerApi({
+  abonnement = 'ACTIF',
+  devis = compteurs,
+  clients = 48,
+  interventions = 2,
+}: { abonnement?: string; devis?: unknown; clients?: number; interventions?: number } = {}) {
   GET.mockImplementation(getParChemin({
     '/me': moi(abonnement),
     '/consentements': conditionsSignees,
     '/devis/compteurs': devis,
     '/clients/compteur': { clients },
+    '/interventions/compteur-jour': { aujourd_hui: interventions },
   }) as never)
 }
 
@@ -46,22 +69,27 @@ describe('E07 — Accueil et tableau de bord', () => {
     const devis = screen.getByRole('link', { name: /^Devis.*3 à valider/ })
     expect(devis).toHaveAttribute('href', '/devis')
 
+    const mois = screen.getByRole('link', { name: /Devis ce mois-ci.*12\s*480,00\s*€/ })
+    expect(mois).toHaveAttribute('href', '/devis')
+    const dossiers = screen.getByRole('link', { name: /Dossiers en cours.*4/ })
+    expect(dossiers).toHaveAttribute('href', '/devis')
+    const planning = screen.getByRole('link', { name: /Planning.*2 interventions aujourd’hui/ })
+    expect(planning).toHaveAttribute('href', '/planning')
+    const compte = screen.getByRole('link', { name: /Mon compte/ })
+    expect(compte).toHaveAttribute('href', '/mon-compte')
+
     // RG_02 : le bandeau mène au plus récent des devis concernés et annonce les autres.
     const bandeau = screen.getByRole('link', { name: /4 prix à renseigner/ })
     expect(bandeau).toHaveAttribute('href', '/devis/d9')
     expect(within(bandeau).getByText('Devis MARTIN Paul · Salle de bain et 1 autre devis')).toBeInTheDocument()
   })
 
-  it('grise « Bientôt » ce qui n’a pas de story, sans aucun chiffre inventé', async () => {
-    simulerApi()
+  it('n’a plus aucun élément « Bientôt » sur l’accueil', async () => {
+    simulerApi({ interventions: 0 })
     rendreApplication('/accueil', connecte)
     await screen.findByRole('link', { name: /48 contacts/ })
-    for (const nom of ['Devis ce mois-ci', 'Dossiers en cours', 'Planning', 'Mon compte']) {
-      const zone = screen.getByRole('group', { name: `${nom} : Bientôt disponible` })
-      expect(zone).toHaveAttribute('aria-disabled', 'true')
-      expect(within(zone).queryByRole('link')).not.toBeInTheDocument()
-      expect(zone.textContent).not.toMatch(/\d/)
-    }
+    expect(screen.getByRole('link', { name: /Planning.*Aucune intervention aujourd’hui/ })).toBeInTheDocument()
+    expect(screen.queryByText('Bientôt')).not.toBeInTheDocument()
   })
 
   it('sans devis à valider ni prix manquant : pas de badge, pas de bandeau', async () => {

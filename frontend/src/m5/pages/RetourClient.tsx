@@ -1,15 +1,18 @@
-import { useState } from 'react'
+import { type FormEvent, useId, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
 import { messageErreur } from '../../api/erreurs'
 import { formaterEuros } from '../../montants'
+import { useCreerIntervention } from '../../planning/requetes'
 import { Alerte } from '../../ui/Alerte'
 import { BarreActions } from '../../ui/BarreActions'
-import { Bientot } from '../../ui/Bientot'
 import { Bouton } from '../../ui/Bouton'
+import { ChampTexte } from '../../ui/ChampTexte'
 import { cx } from '../../ui/classes'
+import { FenetreFlottante } from '../../ui/FenetreFlottante'
 import { Icone } from '../../ui/Icone'
+import { ZoneTexte } from '../../ui/ZoneTexte'
 import { dateCourte, type Devis, numeroDevis, titreDevis } from '../devis'
-import { useActionDevis } from '../requetes'
+import { useActionDevis, useEnvoyerCopieAcceptee } from '../requetes'
 import { ActionSuite, BadgeStatut, Confirmation, GabaritDevis } from './commun'
 
 /** Frise Créé → Validé → Envoyé → Accepté / Refusé : étapes franchies, dates de l'API. */
@@ -40,10 +43,130 @@ function Frise({ devis }: { devis: Devis }) {
   )
 }
 
+function FenetrePlanifier({ devis, onFermer, onPlanifie }: { devis: Devis; onFermer: () => void; onPlanifie: () => void }) {
+  const id = useId()
+  const creer = useCreerIntervention()
+  const aujourdHui = new Date().toLocaleDateString('fr-CA', { timeZone: 'Europe/Paris' })
+  const [titre, setTitre] = useState(devis.objet ?? `Chantier ${numeroDevis(devis)}`)
+  const [date, setDate] = useState(aujourdHui)
+  const [heureDebut, setHeureDebut] = useState('08:30')
+  const [heureFin, setHeureFin] = useState('17:00')
+  const [notes, setNotes] = useState('')
+  const [erreur, setErreur] = useState<string | null>(null)
+
+  const soumettre = (e: FormEvent) => {
+    e.preventDefault()
+    if (!titre.trim()) return setErreur('Indiquez le titre du chantier.')
+    const debut = new Date(`${date}T${heureDebut}:00`)
+    const fin = new Date(`${date}T${heureFin}:00`)
+    if (Number.isNaN(debut.getTime()) || Number.isNaN(fin.getTime()) || fin <= debut) {
+      return setErreur('L’heure de fin doit être postérieure à l’heure de début.')
+    }
+    setErreur(null)
+    creer.mutate(
+      {
+        titre: titre.trim(),
+        date_debut: debut.toISOString(),
+        date_fin: fin.toISOString(),
+        client_id: devis.client_id ?? null,
+        chantier_id: devis.chantier_id ?? null,
+        devis_id: devis.id,
+        statut: 'PLANIFIEE',
+        notes: notes.trim() || null,
+      },
+      {
+        onSuccess: () => {
+          onPlanifie()
+          onFermer()
+        },
+        onError: (err) => setErreur(messageErreur(err.erreur, 'Impossible de planifier le chantier.')),
+      },
+    )
+  }
+
+  return (
+    <FenetreFlottante id={id} titre="Planifier le chantier" onFermer={onFermer}>
+      <form onSubmit={soumettre} className="flex flex-col gap-3">
+        <ChampTexte libelle="Titre" value={titre} onChange={(e) => setTitre(e.target.value)} />
+        <ChampTexte libelle="Date de début" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        <div className="grid grid-cols-2 gap-3">
+          <ChampTexte libelle="Début" type="time" value={heureDebut} onChange={(e) => setHeureDebut(e.target.value)} />
+          <ChampTexte libelle="Fin" type="time" value={heureFin} onChange={(e) => setHeureFin(e.target.value)} />
+        </div>
+        <ZoneTexte libelle="Notes (facultatif)" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
+        {erreur && <Alerte ton="erreur">{erreur}</Alerte>}
+        <Bouton type="submit" pleineLargeur enCours={creer.isPending}>
+          Ajouter au planning
+        </Bouton>
+      </form>
+    </FenetreFlottante>
+  )
+}
+
+function FenetreCopieAcceptee({
+  devis,
+  onFermer,
+  onEnvoye,
+}: {
+  devis: Devis
+  onFermer: () => void
+  onEnvoye: (dest: string) => void
+}) {
+  const id = useId()
+  const envoyer = useEnvoyerCopieAcceptee(devis.id)
+  const emailSnapshot =
+    typeof devis.snapshot_legal === 'object' &&
+    devis.snapshot_legal !== null &&
+    'client' in devis.snapshot_legal &&
+    typeof (devis.snapshot_legal as { client?: { email?: unknown } }).client?.email === 'string'
+      ? ((devis.snapshot_legal as { client: { email: string } }).client.email)
+      : ''
+  const [email, setEmail] = useState(emailSnapshot)
+  const [erreur, setErreur] = useState<string | null>(null)
+
+  const soumettre = (e: FormEvent) => {
+    e.preventDefault()
+    if (!email.trim()) return setErreur('Indiquez l’adresse e-mail du client.')
+    setErreur(null)
+    envoyer.mutate(email.trim(), {
+      onSuccess: (res) => {
+        onEnvoye(res.destinataire)
+        onFermer()
+      },
+      onError: (err) => setErreur(messageErreur(err.erreur, 'Impossible d’envoyer la copie confirmée.')),
+    })
+  }
+
+  return (
+    <FenetreFlottante id={id} titre="Envoyer la copie confirmée" onFermer={onFermer}>
+      <form onSubmit={soumettre} className="flex flex-col gap-3">
+        <p className="text-libelle text-secondary">
+          Le client recevra la copie PDF du devis {numeroDevis(devis)} accompagnée de la confirmation horodatée de son acceptation.
+        </p>
+        <ChampTexte
+          libelle="E-mail du client"
+          type="email"
+          placeholder="client@exemple.fr"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+        {erreur && <Alerte ton="erreur">{erreur}</Alerte>}
+        <Bouton type="submit" pleineLargeur enCours={envoyer.isPending}>
+          Envoyer par e-mail
+        </Bouton>
+      </form>
+    </FenetreFlottante>
+  )
+}
+
 function Contenu({ devis }: { devis: Devis }) {
   const navigate = useNavigate()
   const action = useActionDevis(devis.id)
   const [confirmer, setConfirmer] = useState(false)
+  const [planifierOuvert, setPlanifierOuvert] = useState(false)
+  const [planifie, setPlanifie] = useState(false)
+  const [copieOuverte, setCopieOuverte] = useState(false)
+  const [copieEnvoyeeA, setCopieEnvoyeeA] = useState<string | null>(null)
   const accepte = devis.statut === 'ACCEPTE'
   const archive = devis.archive_le !== null
   const derniere = devis.versions.at(-1)?.id === devis.id
@@ -82,7 +205,34 @@ function Contenu({ devis }: { devis: Devis }) {
             <span className="text-corps font-bold">Montant TTC</span>
             <span className="text-[22px] font-extrabold">{formaterEuros(devis.total_ttc)}</span>
           </div>
-          {accepte ? <Bientot id="e15.acompte" icone="horloge" sousTitre="Montant et date d’exigibilité" /> : <Bientot id="e15bis.motif" icone="bulle" sousTitre="Raison donnée en refusant le devis" />}
+          {accepte ? (
+            <div className="flex items-center gap-3 rounded-field border border-border bg-bg p-3">
+              <Icone nom="horloge" className="size-5 shrink-0 text-accent" />
+              <div className="min-w-0 flex-1">
+                <p className="text-libelle font-bold text-text">Acompte exigible</p>
+                {devis.montant_acompte_ttc ? (
+                  <p className="text-meta text-secondary">
+                    {formaterEuros(devis.montant_acompte_ttc)}
+                    {devis.acompte_pourcentage
+                      ? ` (${Number(devis.acompte_pourcentage).toString().replace('.', ',')} % du TTC à la commande)`
+                      : ' à la commande'}
+                  </p>
+                ) : (
+                  <p className="text-meta text-secondary">Aucun acompte prévu sur ce devis.</p>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-start gap-3 rounded-field border border-border bg-bg p-3">
+              <Icone nom="bulle" className="mt-0.5 size-5 shrink-0 text-accent" />
+              <div className="min-w-0 flex-1">
+                <p className="text-libelle font-bold text-text">Motif indiqué par le client</p>
+                <p className="text-meta whitespace-pre-wrap text-secondary">
+                  {devis.motif_refus ?? 'Aucun motif renseigné.'}
+                </p>
+              </div>
+            </div>
+          )}
         </section>
 
         {archive ? (
@@ -92,8 +242,30 @@ function Contenu({ devis }: { devis: Devis }) {
             <h2 className="mt-2 text-[17px] font-extrabold">Et maintenant ?</h2>
             {accepte ? (
               <>
-                <Bientot id="e15.planifier" icone="calendrier" sousTitre="Date de début des travaux" />
-                <Bientot id="e15.copie-signee" icone="navigation" sousTitre="Au client, par e-mail" />
+                {planifie && (
+                  <Alerte ton="succes">
+                    Chantier ajouté au planning.{' '}
+                    <Link to="/planning" className="underline">
+                      Voir le planning
+                    </Link>
+                  </Alerte>
+                )}
+                {copieEnvoyeeA && (
+                  <Alerte ton="succes">Copie confirmée envoyée à {copieEnvoyeeA}.</Alerte>
+                )}
+                <ActionSuite
+                  mise
+                  icone="calendrier"
+                  titre="Planifier le chantier"
+                  sousTitre="Date de début des travaux"
+                  onClick={() => setPlanifierOuvert(true)}
+                />
+                <ActionSuite
+                  icone="navigation"
+                  titre="Envoyer la copie confirmée"
+                  sousTitre="Copie PDF horodatée par e-mail au client"
+                  onClick={() => setCopieOuverte(true)}
+                />
               </>
             ) : (
               <>
@@ -132,6 +304,16 @@ function Contenu({ devis }: { devis: Devis }) {
           Retour à l’accueil
         </Bouton>
       </BarreActions>
+      {planifierOuvert && (
+        <FenetrePlanifier devis={devis} onFermer={() => setPlanifierOuvert(false)} onPlanifie={() => setPlanifie(true)} />
+      )}
+      {copieOuverte && (
+        <FenetreCopieAcceptee
+          devis={devis}
+          onFermer={() => setCopieOuverte(false)}
+          onEnvoye={(dest) => setCopieEnvoyeeA(dest)}
+        />
+      )}
     </>
   )
 }

@@ -250,3 +250,53 @@ export function useApercuLogo(cle: string | null) {
     },
   })
 }
+
+export const DOCUMENT_SCAN_TAILLE_MAX = 5 * 1024 * 1024
+const DOCUMENT_SCAN_TYPES = ['image/png', 'image/jpeg', 'application/pdf']
+
+export function refusDocumentScan(fichier: Pick<File, 'size' | 'type'>): string | null {
+  if (fichier.type && !DOCUMENT_SCAN_TYPES.includes(fichier.type)) {
+    return 'Format non pris en charge : PNG, JPG ou PDF uniquement.'
+  }
+  if (fichier.size > DOCUMENT_SCAN_TAILLE_MAX) return 'Document trop lourd : 5 Mo maximum.'
+  return null
+}
+
+export type ResultatScanAttestation = components['schemas']['ScanAttestationOut']
+export type ResultatScanRib = components['schemas']['ScanRibOut']
+
+/** POST /entreprise/scan-attestation (E04, RG_01 : préremplit le formulaire sans enregistrer). */
+export function useScannerAttestation() {
+  return useMutation<ResultatScanAttestation, EchecApi, File>({
+    mutationFn: async (fichier) => {
+      const { data, error, response } = await api.POST('/entreprise/scan-attestation', {
+        body: { fichier: fichier.name },
+        bodySerializer: () => {
+          const formulaire = new FormData()
+          formulaire.append('fichier', fichier)
+          return formulaire
+        },
+      })
+      if (!data) throw { statut: response.status, erreur: error } satisfies EchecApi
+      return data
+    },
+  })
+}
+
+/** POST /entreprise/scan-rib (E05, RG_01 : préremplit l'IBAN sans enregistrer). */
+export function useScannerRib() {
+  return useMutation<ResultatScanRib, EchecApi, File>({
+    mutationFn: async (fichier) => {
+      const { data, error, response } = await api.POST('/entreprise/scan-rib', {
+        body: { fichier: fichier.name },
+        bodySerializer: () => {
+          const formulaire = new FormData()
+          formulaire.append('fichier', fichier)
+          return formulaire
+        },
+      })
+      if (!data) throw { statut: response.status, erreur: error } satisfies EchecApi
+      return data
+    },
+  })
+}

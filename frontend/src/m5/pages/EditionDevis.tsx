@@ -8,7 +8,6 @@ import { formaterEuros } from '../../montants'
 import { Alerte } from '../../ui/Alerte'
 import { Badge } from '../../ui/Badge'
 import { BarreActions } from '../../ui/BarreActions'
-import { Bientot } from '../../ui/Bientot'
 import { Bouton } from '../../ui/Bouton'
 import { Carte } from '../../ui/Carte'
 import { cx } from '../../ui/classes'
@@ -18,6 +17,7 @@ import { type ActionDevis, useActionDevis, useSupprimerDevis } from '../requetes
 import { revisionAReprendre, urlRevision } from '../revision'
 import { ActionSuite, BadgeStatut, Confirmation, EnTeteDevis, type EntreeMenu, GabaritDevis, MenuActions, Totaux } from './commun'
 import { CarteConditions } from './ConditionsDevis'
+import { SuggestionsOublis } from './SuggestionsOublis'
 
 function Valeur({ libelle, children, droite = false }: { libelle: string; children: ReactNode; droite?: boolean }) {
   return (
@@ -247,7 +247,7 @@ function Contenu({ devis }: { devis: Devis }) {
               <Icone nom="plus" className="size-5 text-text" />
               Ajouter une ligne ou depuis le catalogue
             </Link>
-            <Bientot id="e10.oublis" icone="cible" sousTitre="Lignes souvent ajoutées sur ce type de chantier" />
+            <SuggestionsOublis devisId={devis.id} />
           </>
         )}
 

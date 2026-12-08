@@ -3,14 +3,13 @@ import { Link, useNavigate } from 'react-router'
 import { messageErreur } from '../../api/erreurs'
 import { useMoi } from '../../m1/requetes'
 import { Alerte } from '../../ui/Alerte'
-import { Bientot } from '../../ui/Bientot'
 import { Bouton } from '../../ui/Bouton'
 import { Carte } from '../../ui/Carte'
 import { ChampTexte } from '../../ui/ChampTexte'
 import { Icone } from '../../ui/Icone'
 import { Pastilles } from '../../ui/Pastilles'
 import { type ChoixRemise, cibleBlocage, corpsRemise, type Devis, estModifiable, pourcentageValide } from '../devis'
-import { prixTexte } from '../../montants'
+import { formaterEuros, prixTexte } from '../../montants'
 import { useActionDevis, useModifierDevis } from '../requetes'
 import { EnTeteDevis, GabaritDevis, Totaux, valeurRemiseSaisie } from './commun'
 import { CarteConditions } from './ConditionsDevis'
@@ -103,6 +102,52 @@ function AvantDeValider({ devis }: { devis: Devis }) {
   )
 }
 
+function BlocAcompte({ devis, modifiable }: { devis: Devis; modifiable: boolean }) {
+  const modifier = useModifierDevis(devis.id)
+  const [erreur, setErreur] = useState<string | null>(null)
+  const pct = devis.acompte_pourcentage ? String(Number(devis.acompte_pourcentage)) : 'aucun'
+  const choisir = (val: string) => {
+    setErreur(null)
+    modifier.mutate(
+      { acompte_pourcentage: val === 'aucun' ? null : val },
+      { onError: (e) => setErreur(messageErreur(e.erreur, 'Impossible de modifier l’acompte.')) },
+    )
+  }
+
+  return (
+    <div className="flex flex-col gap-2 rounded-field border border-border bg-bg p-3">
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex items-center gap-2 text-libelle font-bold text-text">
+          <Icone nom="horloge" className="size-4 text-accent" />
+          Acompte demandé
+        </span>
+        {devis.montant_acompte_ttc ? (
+          <span className="text-corps font-extrabold text-accent">
+            {formaterEuros(devis.montant_acompte_ttc)}
+          </span>
+        ) : (
+          <span className="text-meta text-secondary">Aucun</span>
+        )}
+      </div>
+      {modifiable && (
+        <Pastilles<string>
+          libelle="Pourcentage d’acompte"
+          colonnes={4}
+          options={[
+            { valeur: 'aucun', libelle: 'Aucun' },
+            { valeur: '20', libelle: '20 %' },
+            { valeur: '30', libelle: '30 %' },
+            { valeur: '40', libelle: '40 %' },
+          ]}
+          valeurs={[['aucun', '20', '30', '40'].includes(pct) ? pct : 'aucun']}
+          onChange={([v]) => v && choisir(v)}
+        />
+      )}
+      {erreur && <Alerte ton="erreur">{erreur}</Alerte>}
+    </div>
+  )
+}
+
 function Contenu({ devis }: { devis: Devis }) {
   const navigate = useNavigate()
   const franchise = useMoi().data?.entreprise.regime_tva === 'FRANCHISE_BASE'
@@ -117,7 +162,7 @@ function Contenu({ devis }: { devis: Devis }) {
     <main className="flex flex-col gap-4 px-6 pt-5 pb-10">
       <h1 className="text-[22px] font-extrabold">Récapitulatif des totaux</h1>
       <Totaux devis={devis} franchise={franchise}>
-        <Bientot id="e11.acompte" icone="horloge" sousTitre="Pourcentage demandé à la signature" />
+        <BlocAcompte devis={devis} modifiable={modifiable} />
       </Totaux>
       {modifiable ? (
         <>
