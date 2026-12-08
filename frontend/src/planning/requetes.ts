@@ -74,3 +74,16 @@ export function useSupprimerIntervention() {
     onSuccess: () => void qc.invalidateQueries({ queryKey: CLE }),
   })
 }
+
+export function useTelechargerCalendrierIcs() {
+  return useMutation<Blob, Error, { du?: string; au?: string } | undefined>({
+    mutationFn: async (plage) => {
+      const { data, error } = await api.GET('/interventions/calendrier.ics', {
+        params: { query: plage },
+        parseAs: 'blob',
+      })
+      if (!data) throw new Error(messageErreur(error, 'Impossible de générer le calendrier (.ics).'))
+      return data
+    },
+  })
+}

@@ -1080,6 +1080,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/interventions/calendrier.ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Exporter Calendrier Ics */
+        get: operations["exporter_calendrier_ics_interventions_calendrier_ics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/interventions/compteur-jour": {
         parameters: {
             query?: never;
@@ -5103,6 +5120,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InterventionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    exporter_calendrier_ics_interventions_calendrier_ics_get: {
+        parameters: {
+            query?: {
+                /** @description Début de la plage (ISO 8601) */
+                du?: string | null;
+                /** @description Fin de la plage (ISO 8601) */
+                au?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "text/calendar": string;
                 };
             };
             /** @description Validation Error */

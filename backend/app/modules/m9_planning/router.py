@@ -34,6 +34,24 @@ async def compteur_planning_jour(s: TenantDb) -> CompteurPlanning:
     return await service.compteur_jour(s)
 
 
+@router.get(
+    "/calendrier.ics",
+    responses={200: {"content": {"text/calendar": {"schema": {"type": "string"}}}}},
+)
+async def exporter_calendrier_ics(
+    s: TenantDb,
+    du: Annotated[datetime | None, Query(description="Début de la plage (ISO 8601)")] = None,
+    au: Annotated[datetime | None, Query(description="Fin de la plage (ISO 8601)")] = None,
+) -> Response:
+    interventions = await service.lister(s, du=du, au=au)
+    ics = service.generer_ics(interventions)
+    return Response(
+        content=ics,
+        media_type="text/calendar; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="planning-rudder.ics"'},
+    )
+
+
 @router.post("", response_model=InterventionOut, status_code=status.HTTP_201_CREATED)
 async def creer_intervention(data: InterventionCreate, s: TenantDb) -> InterventionOut:
     return await service.creer(s, data)
