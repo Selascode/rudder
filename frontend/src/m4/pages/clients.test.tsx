@@ -207,7 +207,7 @@ describe('E10 bis 1a — Nouvelle fiche client', () => {
 })
 
 describe('E19 — Fiche client', () => {
-  it('montre coordonnées, chantiers, devis du client, notes/photos ; itinéraire en « Bientôt »', async () => {
+  it('montre coordonnées, chantiers, devis du client, notes/photos et itinéraire multi-services', async () => {
     simulerApi()
     POST.mockResolvedValue(reponseApi(201, fiche.pieces[0]) as never)
     DELETE.mockResolvedValue({ data: undefined, error: undefined, response: new Response(null, { status: 204 }) } as never)
@@ -215,7 +215,15 @@ describe('E19 — Fiche client', () => {
     expect(await screen.findByText('Particulier · client depuis nov. 2026')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Appeler' })).toHaveAttribute('href', 'tel:0612345678')
     expect(screen.getByRole('link', { name: 'E-mail' })).toHaveAttribute('href', 'mailto:jean.dupont@example.com')
-    expect(screen.getByRole('group', { name: 'Itinéraire : Bientôt disponible' })).toHaveAttribute('aria-disabled', 'true')
+
+    // Itinéraire : ouvre la fenêtre avec Google Maps, Apple Plans et Waze.
+    await userEvent.click(screen.getByRole('button', { name: 'Itinéraire' }))
+    const fenetre = screen.getByRole('dialog', { name: 'Itinéraire' })
+    expect(within(fenetre).getByRole('link', { name: /Google Maps/ })).toHaveAttribute('href', expect.stringContaining('google.com/maps/dir'))
+    expect(within(fenetre).getByRole('link', { name: /Apple Plans/ })).toHaveAttribute('href', expect.stringContaining('maps.apple.com'))
+    expect(within(fenetre).getByRole('link', { name: /Waze/ })).toHaveAttribute('href', expect.stringContaining('waze.com/ul'))
+    await userEvent.click(within(fenetre).getByRole('button', { name: /Fermer/ }))
+
     expect(within(screen.getByRole('list', { name: 'Chantiers' })).getByRole('link')).toHaveTextContent('Code portail 4521')
 
     // US-34 : devis du client.

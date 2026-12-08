@@ -2,16 +2,16 @@ import { type ReactNode, useId, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { useSession } from '../auth/contexte'
 import { lireSessionConnue } from '../auth/sessionConnue'
-import { type IdBientot, BIENTOT } from '../bientot'
 import { pourcentageProfil } from '../m1/onboarding/progression'
 import { dateFr } from '../m1/onboarding/validation'
 import { useMoi } from '../m1/requetes'
 import { useCaptures } from '../m2/file'
 import { useNombreClients } from '../m4/requetes'
 import { useCompteursDevis } from '../m5/requetes'
+import { useCompteurPlanningJour } from '../planning/requetes'
+import { formaterEuros } from '../montants'
 import { Alerte } from '../ui/Alerte'
 import { Badge } from '../ui/Badge'
-import { Bientot } from '../ui/Bientot'
 import { Bouton } from '../ui/Bouton'
 import { FenetreFlottante } from '../ui/FenetreFlottante'
 import { Icone, type NomIcone } from '../ui/Icone'
@@ -26,6 +26,7 @@ export function Accueil() {
   const { statut } = useSession()
   const horsLigne = statut === 'hors-ligne'
   const moi = useMoi()
+  const compteurs = useCompteursDevis(!horsLigne).data
   // Hors ligne (DEC-042) : prénom retenu lors de la dernière connexion, rien d'autre du serveur.
   const prenom = moi.data?.utilisateur.prenom ?? (horsLigne ? lireSessionConnue()?.prenom : undefined)
   const profilComplet = profilCompletAnnonce(useLocation().state)
@@ -35,8 +36,20 @@ export function Accueil() {
     <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col bg-bg">
       <EnTete prenom={prenom} entreprise={moi.data?.entreprise} />
       <div className="relative z-10 -mt-12 grid grid-cols-2 gap-3 px-6">
-        <CarteChiffre id="e07.chiffre-du-mois" icone="document" />
-        <CarteChiffre id="e07.dossiers-en-cours" icone="dossier" />
+        <CarteChiffre
+          vers="/devis"
+          icone="document"
+          libelle="Devis ce mois-ci"
+          valeur={compteurs?.chiffre_du_mois_ttc != null ? formaterEuros(compteurs.chiffre_du_mois_ttc) : '—'}
+          detail={compteurs?.devis_du_mois != null ? `${compteurs.devis_du_mois} devis TTC` : undefined}
+        />
+        <CarteChiffre
+          vers="/devis"
+          icone="dossier"
+          libelle="Dossiers en cours"
+          valeur={compteurs?.dossiers_en_cours != null ? String(compteurs.dossiers_en_cours) : '—'}
+          detail={compteurs?.a_valider != null ? (compteurs.a_valider > 0 ? `${compteurs.a_valider} à valider` : 'en suivi') : undefined}
+        />
       </div>
       <main className="flex flex-1 flex-col gap-6 px-6 pt-6 pb-28">
         {moi.isPending && !horsLigne && <p className="text-corps text-secondary">Chargement…</p>}
@@ -171,18 +184,34 @@ function Menu({ id, onFermer }: { id: string; onFermer: () => void }) {
   )
 }
 
-/** Carte chiffrée du haut (maquette : « 12 480 € », « 4 ») : aucune story, donc structure seule. */
-function CarteChiffre({ id, icone }: { id: IdBientot; icone: NomIcone }) {
-  // Fond blanc dessous : l'opacité réduite de « Bientôt » ne laisse pas voir le bandeau sombre.
+/** Carte chiffrée du haut (E07) : montants et compteurs réels de l'API, neutre hors ligne. */
+function CarteChiffre({
+  vers,
+  icone,
+  libelle,
+  valeur,
+  detail,
+}: {
+  vers: string
+  icone: NomIcone
+  libelle: string
+  valeur: string
+  detail?: string
+}) {
   return (
-    <div className="rounded-card bg-surface shadow-[0_8px_24px_rgb(23_36_58/0.08)]">
-      <Bientot id={id} className="h-full min-h-28 flex-col items-start justify-between rounded-card border-solid">
-        <span className="flex items-center gap-1.5 text-libelle font-semibold">
-          <Icone nom={icone} className="size-4 text-secondary" />
-          {BIENTOT[id].libelle}
-        </span>
-      </Bientot>
-    </div>
+    <Link
+      to={vers}
+      className="flex min-h-28 flex-col justify-between rounded-card border border-border bg-surface p-4 shadow-[0_8px_24px_rgb(23_36_58/0.08)] focus-visible:outline-2 focus-visible:outline-border-focus"
+    >
+      <span className="flex items-center gap-1.5 text-libelle font-semibold text-secondary">
+        <Icone nom={icone} className="size-4 text-accent" />
+        {libelle}
+      </span>
+      <span className="mt-2 block">
+        <span className="block text-[22px] leading-tight font-extrabold text-text">{valeur}</span>
+        {detail && <span className="mt-0.5 block text-meta text-secondary">{detail}</span>}
+      </span>
+    </Link>
   )
 }
 
@@ -190,6 +219,7 @@ function AccesRapides({ horsLigne }: { horsLigne: boolean }) {
   // Hors ligne (DEC-042) : rien n'est lu du serveur, les raccourcis restent sans chiffre.
   const nombreClients = useNombreClients(!horsLigne).data
   const aValider = useCompteursDevis(!horsLigne).data?.a_valider
+  const interventionsJour = useCompteurPlanningJour(!horsLigne).data
   return (
     <section aria-labelledby="titre-acces-rapides" className="flex flex-col gap-3">
       <h2 id="titre-acces-rapides" className="text-section font-extrabold">
@@ -202,8 +232,16 @@ function AccesRapides({ horsLigne }: { horsLigne: boolean }) {
         <Raccourci vers="/devis" icone="documentValide" titre="Devis">
           {aValider === undefined ? 'Brouillons et suivi' : aValider > 0 ? <Badge ton="alerte">{aValider} à valider</Badge> : 'Rien à valider'}
         </Raccourci>
-        <TuileBientot id="e07.planning" icone="calendrier" sousTitre="Interventions du jour" />
-        <TuileBientot id="e07.mon-compte" icone="utilisateur" sousTitre="Statistiques et tarifs appliqués" />
+        <Raccourci vers="/planning" icone="calendrier" titre="Planning">
+          {interventionsJour === undefined
+            ? 'Interventions du jour'
+            : interventionsJour === 0
+              ? 'Aucune intervention aujourd’hui'
+              : `${interventionsJour} intervention${interventionsJour > 1 ? 's' : ''} aujourd’hui`}
+        </Raccourci>
+        <Raccourci vers="/mon-compte" icone="utilisateur" titre="Mon compte">
+          Statistiques et tarifs appliqués
+        </Raccourci>
       </div>
     </section>
   )
@@ -225,20 +263,6 @@ function Raccourci({ vers, icone, titre, children }: { vers: string; icone: NomI
       <span className="mt-1 text-section leading-tight font-bold text-text">{titre}</span>
       <span className="text-libelle text-secondary">{children}</span>
     </Link>
-  )
-}
-
-/** Tuile d'accès rapide maquettée sans story : grisée « Bientôt », sous-titre générique. */
-function TuileBientot({ id, icone, sousTitre }: { id: IdBientot; icone: NomIcone; sousTitre: string }) {
-  return (
-    // Badge « Bientôt » en haut à droite, à la place de la flèche des raccourcis actifs.
-    <Bientot id={id} className={`${TUILE} items-start border-dashed [&>span:last-child]:absolute [&>span:last-child]:top-4 [&>span:last-child]:right-4`}>
-      <span className="flex size-10 items-center justify-center rounded-[10px] bg-surface">
-        <Icone nom={icone} className="size-5 text-secondary" />
-      </span>
-      <span className="mt-1 text-section leading-tight font-bold">{BIENTOT[id].libelle}</span>
-      <span className="text-libelle">{sousTitre}</span>
-    </Bientot>
   )
 }
 
