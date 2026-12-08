@@ -49,6 +49,7 @@ TABLES_RLS_LISIBLES = (
     "lien_partage_devis",
     "envoi_devis",
     "piece_jointe_note",
+    "intervention",
     "journal_audit",
 )
 # Tables totalement révoquées pour app_user (REVOKE ALL).
