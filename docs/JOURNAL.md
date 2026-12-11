@@ -326,3 +326,12 @@
   - Correctifs identifiés par les tests d'intégration : suppression d'un deadlock PostgreSQL dans `signer_devis_public` (séparation des transactions `auth_user` / `tenant_transaction`), suppression de deux `AmbiguousParameterError` `asyncpg` dans `maj_relance` et `maj_paiement_facture`, isolation `BACKOFFICE_TOTP_REQUIS` dans `test_m7_backoffice.py`.
 - Décisions : DEC-060 à DEC-065.
 - Tests : `ruff` (0 erreur), `mypy` strict (167 fichiers, 0 erreur), `pytest` complet (**712 passed**, 28 skipped IA live, 0 failed), `tsc -b` (0 erreur), Vitest (**373 passed** sur 38 fichiers, dont `v2.test.tsx`), `npm run build` et `npm run build:backoffice` verts.
+
+## 2026-12-11 — Graphe de connaissances graphify
+- Fait : `.graphifyignore`, `graphify-out/` dans `.gitignore`, graphe construit en local (403 fichiers, 5 574 nœuds, 18 673 liens avant cette mise à jour des docs), section `## graphify` et limites dans CLAUDE.md, hooks Claude Code dans `.claude/settings.json` (commande portable au lieu du chemin absolu écrit par l'installateur), mode d'emploi dans `backend/README.md`, arborescence du doc 03.
+- Documentation remise à niveau : `m9_planning`, `m10_facturation` et `m11_abonnement` ajoutés à CLAUDE.md §3 et au doc 03 (§2 et §6).
+- Décision : DEC-066.
+- Vérifié : `.env` et `.mcp.json` absents du graphe ; hooks sans erreur avec et sans graphify ; `importers app.modules.m5_devis.contrat` identique à `grep` (10 fichiers).
+- Limites constatées : SQL des migrations `0002+` non indexé ; `importers` avec un chemin mélange les `contrat.py`.
+- Signalé par `graphify cycles`, non traité : cycle d'import `m1_auth/contrat` → `m1_auth/service` → `m5_devis/contrat` → `m5_devis/service` → `m1_auth/contrat`, sans effet au démarrage car l'import de m5 par m1 est fait dans une fonction.
+- Aucun code applicatif modifié. Tests : `pytest` (**712 passed**, 28 skipped), `ruff` et `tsc -b` verts ; Vitest non relancé.

@@ -420,3 +420,9 @@
   - Statuts `ESSAI` et `ACTIF` autorisant la validation de devis (`trg_devis_garde` et `m5_devis`) et l'émission de factures (`m10_facturation`) ; `IMPAYE`, `SUSPENDU` et `ANNULE` bloquent les nouvelles validations/émissions (409 Conflict).
   - Client `stripe_client.py` (`STRIPE_MODE=simulateur` en local ou `stripe` réel via API Checkout/Portail), vérification HMAC-SHA256 en temps constant de `Stripe-Signature` (`POST /webhooks/stripe`), et intégration UI dans `MonCompte.tsx` (`E21`/`D10`).
 - **Alternatives écartées** : gestion multi-paliers complexe ; écriture directe sur `entreprise.statut_abonnement` par `app_user` sans passer par webhook HMAC ni back-office.
+
+## DEC-066 — Outillage : graphe de connaissances graphify, local et non versionné (2026-12-11)
+- **Contexte** : le dépôt dépasse 400 fichiers utiles ; retrouver un appelant, un contrat ou une décision coûtait de nombreuses recherches.
+- **Choix** : `graphifyy[sql]` en outil `uv` (hors dépendances du produit), extraction locale sans LLM, `.graphifyignore` (skills tierces, `.mcp.json`, exports OpenAPI, binaires), `graphify-out/` ignoré par Git, section `## graphify` de CLAUDE.md et hooks non bloquants, sans effet si l'outil est absent.
+- **Alternatives écartées** : versionner `graph.json` (plus de 7 Mo réécrits à chaque mise à jour) ; extraction sémantique des docs par LLM (coût en jetons) ; hook Git post-commit ; mode `--strict`, qui bloque des lectures.
+- **Impact** : `graphify update .` après une modification du code. Le SQL des migrations `0002+` n'est pas indexé : `backend/alembic/versions/` reste la source de vérité.

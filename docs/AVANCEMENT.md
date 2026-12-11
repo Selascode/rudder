@@ -65,6 +65,7 @@ IA locale de test (PR #29, DEC-048, DEC-049) fusionnée. Parcours téléphone (`
   - **US-39 & US-41 Facturation Factur-X & PDP** : migration `0018`, module `m10_facturation` (`ACOMPTE`, `INTERMEDIAIRE`, `SOLDE`, `FINALE`, `AVOIR`), numérotation gapless `F-AAAA-NNN` / `AV-AAAA-NNN`, immutabilité, règlements, XML CII EN 16931 embarqué dans PDF/A-3 via `pypdf`, adaptateur PDP partenaire (`simulateur`/`http`), export RGPD enrichi (`factures.csv`), écrans `ListeFactures.tsx` & `EditionFacture.tsx`.
   - **US-49 V2 Stripe Billing** : module `m11_abonnement` (tarif unique 19,99 € HT/mois / 23,99 € TTC, CB + SEPA, 14 j d'essai gratuit, Checkout, Portail Client, webhooks HMAC idempotents, blocage validation/émission sur `SUSPENDU`/`ANNULE`), exposition back-office et écran `MonCompte.tsx` (`E21`/`D10`).
   - Vérification : **712 passed** (`pytest`, 28 skipped IA live, 0 failed), **373 passed** (`vitest`, 38 fichiers), `ruff`, `mypy` strict (167 fichiers), `tsc -b` et builds Vite PWA + back-office verts.
+- [x] Outillage : graphe de connaissances graphify (DEC-066), local et non versionné (`graphify update .`), `.graphifyignore`, règles et limites dans CLAUDE.md, hooks Claude Code portables, mode d'emploi dans `backend/README.md`. Aucun code applicatif modifié.
 
 ## Prochaine tâche
 1. En recette Scaleway : `alembic upgrade head`, image à reconstruire, conteneurs `purge` et `relances` à lancer, vérification DPA Scaleway Generative APIs et configuration des clés réelles (`STRIPE_*`, `SMS_*`, `PDP_*`).
