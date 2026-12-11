@@ -159,9 +159,14 @@ table.lignes { width: 100%; border-collapse: collapse; border: 1px solid #D8E0E6
 </section>
 
 <section class="mentions">
+  {% if entreprise.soumis_decennale %}
+  <p><strong>Assurance décennale :</strong> {{ entreprise.decennale_assureur }}{% if entreprise.decennale_assureur_adresse %}, {{ entreprise.decennale_assureur_adresse }}{% endif %} · contrat n° {{ entreprise.decennale_numero }}{% if entreprise.decennale_zone %} · couverture : {{ entreprise.decennale_zone }}{% endif %}{% if entreprise.decennale_date_validite %} · valable jusqu’au {{ entreprise.decennale_date_validite | date_fr }}{% endif %}</p>
+  {% endif %}
   <p><strong>Escompte :</strong> {{ facture.mention_escompte or "Pas d'escompte pour paiement anticipé." }}</p>
   {% if facture.penalites_retard %}<p><strong>Pénalités de retard :</strong> {{ facture.penalites_retard }}</p>{% endif %}
-  <p><strong>Indemnité forfaitaire pour frais de recouvrement (B2B) :</strong> 40 € en cas de retard de paiement (art. L441-10 et D441-5 C. com.).</p>
+  {% if not particulier %}
+  <p><strong>Indemnité forfaitaire pour frais de recouvrement :</strong> 40 € en cas de retard de paiement (art. L441-10 et D441-5 C. com.).</p>
+  {% endif %}
   {% if particulier and entreprise.mediateur_consommation %}<p><strong>Médiation :</strong> {{ entreprise.mediateur_consommation }}</p>{% endif %}
   <p><strong>Facturation électronique :</strong> document hybride Factur-X (profil EN 16931) contenant les données structurées XML CII.</p>
 </section>

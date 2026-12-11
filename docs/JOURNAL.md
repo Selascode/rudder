@@ -337,3 +337,9 @@
 - Limites constatées : SQL des migrations `0002+` non indexé ; `importers` avec un chemin mélange les `contrat.py`.
 - Signalé par `graphify cycles`, non traité : cycle d'import `m1_auth/contrat` → `m1_auth/service` → `m5_devis/contrat` → `m5_devis/service` → `m1_auth/contrat`, sans effet au démarrage car l'import de m5 par m1 est fait dans une fonction.
 - Aucun code applicatif modifié. Tests : `pytest` (**712 passed**, 28 skipped), `ruff` et `tsc -b` verts ; Vitest non relancé.
+
+## 2026-12-11 — Mentions légales des factures (décennale, indemnité de 40 €)
+- Fait : migration `0019` appliquée à la base Docker locale (aucune facture émise avant elle), gabarit et rendu de `m10_facturation`, 5 tests ajoutés (migration aller-retour, mentions selon le type de client, décennale figée à l'émission, entreprise non soumise). Rendu du PDF contrôlé visuellement.
+- Décision : DEC-067.
+- Tests : `pytest` complet (**717 passed**, 28 skipped), `ruff` et `mypy` strict (168 fichiers) verts. Aucun changement d'API ni de frontend.
+- Reste : reconstruire l'image `api` ; validation des libellés par le juriste.

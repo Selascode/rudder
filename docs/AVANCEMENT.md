@@ -66,6 +66,7 @@ IA locale de test (PR #29, DEC-048, DEC-049) fusionnée. Parcours téléphone (`
   - **US-49 V2 Stripe Billing** : module `m11_abonnement` (tarif unique 19,99 € HT/mois / 23,99 € TTC, CB + SEPA, 14 j d'essai gratuit, Checkout, Portail Client, webhooks HMAC idempotents, blocage validation/émission sur `SUSPENDU`/`ANNULE`), exposition back-office et écran `MonCompte.tsx` (`E21`/`D10`).
   - Vérification : **712 passed** (`pytest`, 28 skipped IA live, 0 failed), **373 passed** (`vitest`, 38 fichiers), `ruff`, `mypy` strict (167 fichiers), `tsc -b` et builds Vite PWA + back-office verts.
 - [x] Outillage : graphe de connaissances graphify (DEC-066), local et non versionné (`graphify update .`), `.graphifyignore`, règles et limites dans CLAUDE.md, hooks Claude Code portables, mode d'emploi dans `backend/README.md`. Aucun code applicatif modifié.
+- [x] Mentions légales des factures (RG_07, DEC-067) : migration `0019` (`emettre_facture` fige l'assurance décennale dans `snapshot_legal`), décennale affichée sur le PDF, indemnité de 40 € réservée aux clients professionnels. 717 tests verts. Libellés à faire valider par le juriste avec ceux des devis.
 
 ## Prochaine tâche
 1. En recette Scaleway : `alembic upgrade head`, image à reconstruire, conteneurs `purge` et `relances` à lancer, vérification DPA Scaleway Generative APIs et configuration des clés réelles (`STRIPE_*`, `SMS_*`, `PDP_*`).
@@ -91,7 +92,6 @@ IA locale de test (PR #29, DEC-048, DEC-049) fusionnée. Parcours téléphone (`
 - **Montants en texte dans `PATCH /entreprise`** (DEC-020, RG_03) : `capital_social` et `taux_tva_defaut` acceptent encore un nombre JSON ; à aligner sur le type `PrixHT` (refus des nombres) avec le frontend M1.
 
 ## Points bloquants / à trancher
-- **Assurance décennale absente des factures (RG_07)** : elle figure sur les devis, mais ni dans `gabarits/facture.html`, ni dans le `snapshot_legal` construit par `emettre_facture()` (migration `0018`). À corriger avant toute facture réelle ; les factures déjà émises restent immuables. À voir en même temps : l'indemnité de 40 € « (B2B) » s'affiche aussi pour les particuliers.
 - **Maquette Figma, points ouverts** :
   - aucune variable ni aucun style ;
   - avatar « CL » de D10 en blanc sur menthe (conservé tel quel, décision du 2026-12-01) ;

@@ -426,3 +426,9 @@
 - **Choix** : `graphifyy[sql]` en outil `uv` (hors dépendances du produit), extraction locale sans LLM, `.graphifyignore` (skills tierces, `.mcp.json`, exports OpenAPI, binaires), `graphify-out/` ignoré par Git, section `## graphify` de CLAUDE.md et hooks non bloquants, sans effet si l'outil est absent.
 - **Alternatives écartées** : versionner `graph.json` (plus de 7 Mo réécrits à chaque mise à jour) ; extraction sémantique des docs par LLM (coût en jetons) ; hook Git post-commit ; mode `--strict`, qui bloque des lectures.
 - **Impact** : `graphify update .` après une modification du code. Le SQL des migrations `0002+` n'est pas indexé : `backend/alembic/versions/` reste la source de vérité.
+
+## DEC-067 — M10 : assurance décennale figée sur les factures, indemnité de 40 € réservée aux professionnels (2026-12-11)
+- **Contexte** : la décennale figurait sur les devis, mais ni sur le PDF des factures ni dans leur `snapshot_legal` (RG_07) ; l'indemnité de recouvrement s'affichait aussi pour les particuliers.
+- **Choix** : migration `0019` : `emettre_facture` fige les six champs `decennale_*` / `soumis_decennale`, comme `valider_devis` ; le gabarit lit uniquement le `snapshot_legal`.
+- **Alternatives écartées** : lire l'entreprise au moment du rendu (la mention changerait après l'émission, RG_05) ; recopier toute la fonction SQL dans la migration (relue depuis `0018`, qui reste figée).
+- **Impact** : `alembic upgrade head` et image `api` à reconstruire. Une facture émise avant `0019` reste sans la mention ; la corriger passe par un avoir.
