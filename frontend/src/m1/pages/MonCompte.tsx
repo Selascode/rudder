@@ -1,22 +1,46 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
+import { messageErreur } from '../../api/erreurs'
 import { useSession } from '../../auth/contexte'
-import { formaterEuros } from '../../montants'
 import { usePrestations } from '../../m3/requetes'
 import { useNombreClients } from '../../m4/requetes'
 import { useCompteursDevis } from '../../m5/requetes'
+import { formaterEuros } from '../../montants'
+import { Alerte } from '../../ui/Alerte'
 import { Badge } from '../../ui/Badge'
 import { Bouton } from '../../ui/Bouton'
 import { Carte } from '../../ui/Carte'
 import { Chargement, EchecChargement } from '../../ui/Etats'
 import { Icone, type NomIcone } from '../../ui/Icone'
-import { useMoi } from '../requetes'
+import {
+  useAbonnement,
+  useCheckoutStripe,
+  useMoi,
+  usePortailStripe,
+  useSimulerAbonnement,
+} from '../requetes'
 
 const STATUT_ABONNEMENT: Record<string, { libelle: string; ton: 'succes' | 'alerte' | 'erreur'; detail: string }> = {
-  ACTIF: { libelle: 'Actif', ton: 'succes', detail: 'Votre accès Rudder est actif.' },
+  ESSAI: {
+    libelle: 'Essai gratuit (14 j)',
+    ton: 'succes',
+    detail: 'Profitez gratuitement de toutes les fonctionnalités pendant 14 jours.',
+  },
+  ACTIF: { libelle: 'Actif', ton: 'succes', detail: 'Votre abonnement Rudder (19,99 € HT/mois · 23,99 € TTC) est actif.' },
+  IMPAYE: {
+    libelle: 'Impayé',
+    ton: 'alerte',
+    detail: 'Le dernier renouvellement a échoué. Régularisez votre moyen de paiement (CB ou SEPA).',
+  },
   SUSPENDU: {
     libelle: 'Suspendu',
     ton: 'alerte',
-    detail: 'La validation de nouveaux devis est suspendue. Contactez l’équipe Rudder.',
+    detail: 'La validation de nouveaux devis et l’émission de factures sont suspendues.',
+  },
+  ANNULE: {
+    libelle: 'Résilié',
+    ton: 'erreur',
+    detail: 'Votre abonnement a pris fin. Réactivez-le à tout moment pour retrouver la création et l’émission.',
   },
   CLOTURE: { libelle: 'Clôturé', ton: 'erreur', detail: 'Ce compte est clôturé.' },
 }
@@ -45,31 +69,71 @@ function Stat({ libelle, valeur, detail }: { libelle: string; valeur: string; de
   return (
     <div className="rounded-field border border-border bg-bg p-3">
       <p className="text-meta font-semibold text-label">{libelle}</p>
-      <p className="mt-1 text-carte leading-tight font-extrabold text-text">{valeur}</p>
+      <p className="mt-1 text-[20px] leading-tight font-extrabold text-text">{valeur}</p>
       {detail && <p className="mt-0.5 text-meta text-secondary">{detail}</p>}
     </div>
   )
 }
 
 /**
- * E21 — Mon compte (US-49 + statistiques d'activité réelles et tarifs appliqués).
+ * E21 / D10 — Mon compte & abonnement Stripe Billing (US-49 V2) :
+ * - Abonnement unique 19,99 € HT / mois (23,99 € TTC) avec 14 jours d'essai gratuit
+ * - Carte bancaire & prélèvement SEPA via Stripe Checkout et Portail Client
+ * - Mode simulateur en environnement local
  */
 export function MonCompte() {
   const { deconnecter } = useSession()
   const moi = useMoi()
-  const compteurs = useCompteursDevis(true)
-  const clients = useNombreClients(true)
+  const abonnement = useAbonnement(Boolean(moi.data))
+  const checkout = useCheckoutStripe()
+  const portail = usePortailStripe()
+  const simuler = useSimulerAbonnement()
+  const compteurs = useCompteursDevis(Boolean(moi.data))
+  const clients = useNombreClients(Boolean(moi.data))
   const prestations = usePrestations()
+  const [messageStripe, setMessageStripe] = useState<string | null>(null)
+  const [erreurStripe, setErreurStripe] = useState<string | null>(null)
 
   const u = moi.data?.utilisateur
   const e = moi.data?.entreprise
-  const abo = e ? STATUT_ABONNEMENT[e.statut_abonnement] : undefined
+  const aboInfo = abonnement.data
+  const abo = e ? STATUT_ABONNEMENT[aboInfo?.statut ?? e.statut_abonnement] : undefined
   const stats = compteurs.data
   const nbPrestations = prestations.data?.length
   const taux = stats?.taux_acceptation != null ? `${stats.taux_acceptation.replace('.', ',')} %` : '—'
 
+  function lancerCheckout() {
+    setMessageStripe(null)
+    setErreurStripe(null)
+    checkout.mutate(undefined, {
+      onSuccess: (res) => {
+        if (res.url && res.mode !== 'simulateur' && typeof window !== 'undefined') {
+          window.location.assign(res.url)
+        } else {
+          setMessageStripe('Session Stripe Checkout prête (mode simulateur local).')
+        }
+      },
+      onError: (err) => setErreurStripe(messageErreur(err.erreur, 'Impossible d’ouvrir Stripe Checkout.')),
+    })
+  }
+
+  function lancerPortail() {
+    setMessageStripe(null)
+    setErreurStripe(null)
+    portail.mutate(undefined, {
+      onSuccess: (res) => {
+        if (res.url && res.mode !== 'simulateur' && typeof window !== 'undefined') {
+          window.location.assign(res.url)
+        } else {
+          setMessageStripe('Portail client Stripe ouvert (mode simulateur local).')
+        }
+      },
+      onError: (err) => setErreurStripe(messageErreur(err.erreur, 'Impossible d’ouvrir le portail Stripe.')),
+    })
+  }
+
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg">
+    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg lg:max-w-5xl">
       <header className="bg-ink px-6 pt-12 pb-7 text-on-ink">
         <div className="flex items-center gap-3">
           <Link
@@ -97,12 +161,71 @@ export function MonCompte() {
                 <div className="min-w-0">
                   <p className="truncate text-section font-bold">{e.nom_commercial ?? 'Entreprise à configurer'}</p>
                   <p className="text-meta text-secondary">
-                    {u.prenom} {u.nom}
+                    {u.prenom} {u.nom} · {aboInfo ? `${aboInfo.prix_ht_mensuel} € HT/mois (${aboInfo.prix_ttc_mensuel} € TTC)` : '19,99 € HT/mois (23,99 € TTC)'}
                   </p>
                 </div>
                 {abo && <Badge ton={abo.ton}>{abo.libelle}</Badge>}
               </div>
               {abo && <p className="text-libelle text-secondary">{abo.detail}</p>}
+              {aboInfo?.statut === 'ESSAI' && aboInfo.jours_essai_restants != null && (
+                <Alerte ton="info">
+                  Essai gratuit : il reste {aboInfo.jours_essai_restants} jour{aboInfo.jours_essai_restants > 1 ? 's' : ''}. Paiement accepté par Carte bancaire ou prélèvement SEPA.
+                </Alerte>
+              )}
+              {messageStripe && <Alerte ton="succes">{messageStripe}</Alerte>}
+              {erreurStripe && <Alerte ton="erreur">{erreurStripe}</Alerte>}
+
+              <div className="flex flex-wrap gap-2 pt-1">
+                <Bouton className="flex-1" enCours={checkout.isPending} onClick={lancerCheckout}>
+                  Souscrire (CB / SEPA)
+                </Bouton>
+                <Bouton variante="secondaire" className="flex-1" enCours={portail.isPending} onClick={lancerPortail}>
+                  Portail client &amp; factures
+                </Bouton>
+              </div>
+
+              {aboInfo?.mode === 'simulateur' && (
+                <div className="mt-2 rounded-field border border-dashed border-border-control bg-bg p-3">
+                  <p className="mb-2 text-meta font-bold text-text">Mode simulateur Stripe (développement)</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(
+                      [
+                        ['ACTIVER_CB', 'Activer CB'],
+                        ['ACTIVER_SEPA', 'Activer SEPA'],
+                        ['DEMARRER_ESSAI', 'Essai 14 j'],
+                        ['SIMULER_IMPAYE', 'Simuler impayé'],
+                        ['ANNULER', 'Résilier'],
+                      ] as const
+                    ).map(([action, label]) => (
+                      <button
+                        key={action}
+                        type="button"
+                        disabled={simuler.isPending}
+                        onClick={() => simuler.mutate({ action })}
+                        className="rounded-field border border-border-control bg-surface px-2.5 py-1.5 text-meta font-bold text-text hover:bg-primary-soft"
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {aboInfo && aboInfo.factures.length > 0 && (
+                <div className="border-t border-border pt-3">
+                  <p className="mb-2 text-libelle font-bold text-text">Factures d’abonnement</p>
+                  <ul className="divide-y divide-border">
+                    {aboInfo.factures.map((fa) => (
+                      <li key={fa.id} className="flex items-center justify-between gap-2 py-2 text-meta">
+                        <span>
+                          {fa.numero ?? fa.emise_le.slice(0, 10)} · {fa.statut}
+                        </span>
+                        <span className="font-bold">{formaterEuros(fa.montant_ttc)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </Carte>
 
             <Carte titre="Statistiques d’activité">
@@ -157,6 +280,18 @@ export function MonCompte() {
 
             <Carte titre="Gérer mon espace">
               <ul className="-my-2 divide-y divide-border">
+                <LienCompte
+                  vers="/parametres"
+                  icone="parametres"
+                  titre="Paramètres avancés"
+                  sousTitre="Équipe, relances automatiques, Factur-X & PDP"
+                />
+                <LienCompte
+                  vers="/parametres/equipe"
+                  icone="utilisateur"
+                  titre="Équipe &amp; collaborateurs"
+                  sousTitre="Inviter des membres et gérer les rôles"
+                />
                 <LienCompte
                   vers="/onboarding/entreprise"
                   icone="entreprise"

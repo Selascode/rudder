@@ -300,3 +300,163 @@ export function useScannerRib() {
     },
   })
 }
+
+// ---------------------------------------------------------------------------
+// US-03 Équipe multi-utilisateurs (E06)
+// ---------------------------------------------------------------------------
+
+export type MembreEquipe = components['schemas']['MembreEquipeOut']
+export type RoleEntreprise = MembreEquipe['role']
+
+export const CLE_EQUIPE = ['equipe'] as const
+
+export function useEquipe(actif = true) {
+  return useQuery<MembreEquipe[]>({
+    enabled: actif,
+    queryKey: CLE_EQUIPE,
+    queryFn: async () => {
+      const { data, error } = await api.GET('/equipe')
+      if (!data) throw new Error(messageErreur(error, 'Impossible de charger la composition de l’équipe.'))
+      return data
+    },
+  })
+}
+
+export function useInviterMembre() {
+  const queryClient = useQueryClient()
+  return useMutation<MembreEquipe, EchecApi, components['schemas']['InviterCollaborateurRequest']>({
+    mutationFn: async (corps) => {
+      const { data, error, response } = await api.POST('/equipe/inviter', { body: corps })
+      if (!data) throw { statut: response.status, erreur: error } satisfies EchecApi
+      return data
+    },
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: CLE_EQUIPE }),
+  })
+}
+
+export function useChangerRoleMembre() {
+  const queryClient = useQueryClient()
+  return useMutation<MembreEquipe, EchecApi, { utilisateurId: string; role: RoleEntreprise }>({
+    mutationFn: async ({ utilisateurId, role }) => {
+      const { data, error, response } = await api.PATCH('/equipe/{utilisateur_id}/role', {
+        params: { path: { utilisateur_id: utilisateurId } },
+        body: { role },
+      })
+      if (!data) throw { statut: response.status, erreur: error } satisfies EchecApi
+      return data
+    },
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: CLE_EQUIPE }),
+  })
+}
+
+export function useRevoquerMembre() {
+  const queryClient = useQueryClient()
+  return useMutation<void, EchecApi, string>({
+    mutationFn: async (utilisateurId) => {
+      const { error, response } = await api.DELETE('/equipe/{utilisateur_id}', {
+        params: { path: { utilisateur_id: utilisateurId } },
+      })
+      if (!response.ok) throw { statut: response.status, erreur: error } satisfies EchecApi
+    },
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: CLE_EQUIPE }),
+  })
+}
+
+export function useAccepterInvitation() {
+  return useMutation<components['schemas']['MessageResponse'], EchecApi, components['schemas']['AcceptInviteRequest']>({
+    mutationFn: async (corps) => {
+      const { data, error, response } = await api.POST('/auth/accepter-invitation', { body: corps })
+      if (!data) throw { statut: response.status, erreur: error } satisfies EchecApi
+      return data
+    },
+  })
+}
+
+// ---------------------------------------------------------------------------
+// US-37 Paramètres de relances automatiques entreprise
+// ---------------------------------------------------------------------------
+
+export type ParametresRelancesEntreprise = components['schemas']['RelancesConfigOut']
+
+export function useRelancesEntreprise(actif = true) {
+  return useQuery<ParametresRelancesEntreprise>({
+    enabled: actif,
+    queryKey: ['entreprise', 'relances'],
+    queryFn: async () => {
+      const { data, error } = await api.GET('/entreprise/relances')
+      if (!data) throw new Error(messageErreur(error, 'Impossible de charger les paramètres de relance.'))
+      return data
+    },
+  })
+}
+
+export function useModifierRelancesEntreprise() {
+  const queryClient = useQueryClient()
+  return useMutation<ParametresRelancesEntreprise, EchecApi, components['schemas']['RelancesConfigUpdate']>({
+    mutationFn: async (corps) => {
+      const { data, error, response } = await api.PATCH('/entreprise/relances', { body: corps })
+      if (!data) throw { statut: response.status, erreur: error } satisfies EchecApi
+      return data
+    },
+    onSuccess: (donnees) => {
+      queryClient.setQueryData(['entreprise', 'relances'], donnees)
+    },
+  })
+}
+
+// ---------------------------------------------------------------------------
+// US-49 V2 Stripe Billing
+// ---------------------------------------------------------------------------
+
+export type AbonnementOut = components['schemas']['AbonnementDetailOut']
+export type CheckoutUrlOut = components['schemas']['CheckoutUrlOut']
+export type PortailUrlOut = components['schemas']['PortailUrlOut']
+
+export const CLE_ABONNEMENT = ['abonnement'] as const
+
+export function useAbonnement(actif = true) {
+  return useQuery<AbonnementOut>({
+    enabled: actif,
+    queryKey: CLE_ABONNEMENT,
+    queryFn: async () => {
+      const { data, error } = await api.GET('/abonnement')
+      if (!data) throw new Error(messageErreur(error, 'Impossible de charger l’état de l’abonnement.'))
+      return data
+    },
+  })
+}
+
+export function useCheckoutStripe() {
+  return useMutation<CheckoutUrlOut, EchecApi, void>({
+    mutationFn: async () => {
+      const { data, error, response } = await api.POST('/abonnement/checkout')
+      if (!data) throw { statut: response.status, erreur: error } satisfies EchecApi
+      return data
+    },
+  })
+}
+
+export function usePortailStripe() {
+  return useMutation<PortailUrlOut, EchecApi, void>({
+    mutationFn: async () => {
+      const { data, error, response } = await api.POST('/abonnement/portail')
+      if (!data) throw { statut: response.status, erreur: error } satisfies EchecApi
+      return data
+    },
+  })
+}
+
+export function useSimulerAbonnement() {
+  const queryClient = useQueryClient()
+  return useMutation<AbonnementOut, EchecApi, components['schemas']['SimulerAbonnementIn']>({
+    mutationFn: async (corps) => {
+      const { data, error, response } = await api.POST('/abonnement/simuler', { body: corps })
+      if (!data) throw { statut: response.status, erreur: error } satisfies EchecApi
+      return data
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: CLE_ABONNEMENT })
+      void queryClient.invalidateQueries({ queryKey: CLE_MOI })
+    },
+  })
+}

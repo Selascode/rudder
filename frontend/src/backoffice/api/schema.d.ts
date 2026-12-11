@@ -446,6 +446,22 @@ export interface components {
             /** Statut Abonnement */
             statut_abonnement: string;
         };
+        /** AbonnementStripeBoOut */
+        AbonnementStripeBoOut: {
+            /** Essai Fin Le */
+            essai_fin_le?: string | null;
+            /** Moyen Paiement */
+            moyen_paiement?: string | null;
+            /** Periode Courante Fin Le */
+            periode_courante_fin_le?: string | null;
+            /** Statut */
+            statut: string;
+            /**
+             * Stripe Lie
+             * @default false
+             */
+            stripe_lie: boolean;
+        };
         /** AbonnementUpdate */
         AbonnementUpdate: {
             /** Motif */
@@ -648,6 +664,10 @@ export interface components {
             nom_commercial?: string | null;
             /** Numero Tva Intracom */
             numero_tva_intracom?: string | null;
+            /** Pdp Active */
+            pdp_active?: boolean | null;
+            /** Pdp Identifiant Tiers */
+            pdp_identifiant_tiers?: string | null;
             /** Penalites Retard Defaut */
             penalites_retard_defaut?: string | null;
             /** Regime Tva */
@@ -871,9 +891,10 @@ export interface components {
         /**
          * PiloteDetail
          * @description Fiche B02/B03 : profil, état du compte, taille du catalogue, dernier changement
-         *     d'abonnement (motif saisi par l'équipe).
+         *     d'abonnement (motif saisi par l'équipe) et état Stripe.
          */
         PiloteDetail: {
+            abonnement_stripe?: components["schemas"]["AbonnementStripeBoOut"] | null;
             /** Cloture Le */
             cloture_le: string | null;
             /** Contact Email */

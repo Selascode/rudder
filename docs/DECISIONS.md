@@ -372,3 +372,51 @@
   - **Tranche 6 (back-office B01–B03)** : recherche `q` sur `GET /admin/journal` et `GET /admin/journal/export` ; `POST /admin/pilotes/{id}/contacter` (journalisé sans corps de message) ; `GET /admin/notifications` et `POST /admin/notifications/lues` (cloche d'en-tête) ; `GET /admin/membres`, `PATCH /admin/moi`, `POST /admin/membres/{id}/desactiver` et page `/parametres` ; brouillon local `localStorage` sur B02.
 - **Alternatives écartées** : prestataire de signature électronique payant en V1 ; stockage S3 des PDF importés pour le catalogue ; laisser le LLM suggérer des prix sur les oublis (interdit par RG_02).
 - **Impact** : `frontend/src/bientot.ts` est désormais vide (**0 élément « Bientôt »** restant sur toute l'application et le back-office). Schémas OpenAPI (`openapi.json`, `openapi-backoffice.json`) et types TS régénérés.
+
+## DEC-060 — V1.5 : gabarit PC adaptatif D00–D20, hub Paramètres E20/D11 et cache hors ligne étendu (2026-12-11)
+- **Contexte** : déploiement des écrans et de l'ergonomie V1.5 (desktop PC ≥ 1024 px, écran central Paramètres et consultation hors ligne des devis, clients et catalogue).
+- **Choix** :
+  - `GabaritApplication` (`D00`) enveloppant `RouteProtegee` : transparent sur mobile (`< 1024 px` ou `jsdom`) afin de ne pas altérer la PWA terrain, et barre latérale fixe `#17243A` sur desktop (`>= 1024 px`) avec élargissement des conteneurs principaux (`lg:max-w-5xl` / `lg:max-w-none`).
+  - Hub `Paramètres` (`/parametres`, `E20`/`D11`) centralisant identité, assurances, paiement/TVA, équipe, abonnement Stripe, confidentialité RGPD, relances automatiques (`GET/PATCH /entreprise/relances`) et facturation électronique PDP (`pdp_active`, `pdp_identifiant_tiers`).
+  - Cache local Dexie (`rudder-cache-hors-ligne`) scopé par `utilisateur_id` pour devis, clients et prestations : synchronisation silencieuse (`SynchroHorsLigne`), lecture seule avec bandeau `BandeauLectureHorsLigne` lorsque la session est `hors-ligne`, purge complète à la déconnexion (`viderCacheHorsLigne()`).
+- **Alternatives écartées** : dupliquer toutes les pages mobile/PC dans deux arborescences distinctes ; autoriser des écritures hors ligne sur devis/clients (conflits de numérotation `RG_04` et de totaux `RG_03`).
+- **Impact** : ergonomie PC native sans régression mobile ; consultation hors ligne fiable et cloisonnée par compte.
+
+## DEC-061 — V2 M1/M5/M4 : multi-utilisateurs (US-03), avenants (US-22) et dossier client complet (US-36) (2026-12-11)
+- **Contexte** : ouverture de la collaboration multi-utilisateurs en entreprise, émission d'avenants rattachés à un devis et dossier client unifié.
+- **Choix** :
+  - Migration `0017` : jetons `INVITATION_COLLABORATEUR` (validité 72 h), fonctions `SECURITY DEFINER` (`inviter_collaborateur`, `modifier_role_utilisateur`, `revoquer_collaborateur`, `accepter_invitation_collaborateur`), routes `/equipe/*` + `/auth/accepter-invitation` et écrans `Equipe.tsx` (`E06`) & `AccepterInvitation.tsx`. Seul le rôle `PROPRIETAIRE` gère l'équipe.
+  - Avenants `US-22` : `devis.type_devis` (`STANDARD` / `AVENANT`) et `devis_principal_id` ; `POST /devis/{id}/avenant` autorisé uniquement sur un devis `STANDARD` validé, envoyé ou accepté ; numérotation continue commune `D-AAAA-NNN` (`RG_04`) et mention `AVENANT` sur le PDF.
+  - Dossier client complet `US-36` : endpoint agrégé `GET /clients/{id}/dossier-complet` via les contrats lecture seule `m5_devis`, `m9_planning` et `m10_facturation` (4 indicateurs `Decimal`, factures, interventions et chronologie unifiée) affiché dans `FicheClient.tsx`.
+- **Alternatives écartées** : séquence de numérotation séparée `AVN-*` (moins lisible côté artisan qu'une série continue `RG_04`) ; accès SQL croisé entre `m4_clients` et les tables des autres modules.
+
+## DEC-062 — V2 M6/M8 : relances manuelles et automatiques de devis (US-37) (2026-12-11)
+- **Contexte** : relancer les clients après l'envoi d'un devis resté sans réponse.
+- **Choix** :
+  - Table `relance_devis` sous `FORCE RLS`, réglages par entreprise (`relances_auto_actives`, `relances_delais_jours`, `relances_max`, `relances_message_defaut`) et par devis (`relances_actives`, `relances_delais_jours`), avec réclamation sans verrou bloquant via `reclamer_relances_dues(integer)`.
+  - Job périodique dédié `app.modules.m8_jobs.relances` (`--une-fois` ou boucle horaire) ouvrant une transaction `FORCE RLS` par entreprise et déléguant à `m6.envoyer_relance_auto` ; routes artisan `GET/POST /devis/{id}/relances` et `/relancer`. Dès que le devis sort de `ENVOYE` (accepté, refusé, archivé), aucune relance automatique ne part.
+- **Alternatives écartées** : planifier des tâches différées en mémoire non persistantes ; relancer sans opt-out par devis.
+
+## DEC-063 — V2 M6 : signature électronique simple (SES) conforme eIDAS + OTP Email/SMS (US-38) (2026-12-11)
+- **Contexte** : recueillir nativement le consentement et la signature électronique sur `/public/devis/:jeton`, sans dépendance à un prestataire externe payant en V2.
+- **Choix** :
+  - Tables `signature_otp` et `signature_devis` sous `FORCE RLS`, avec opérations publiques bornées par des fonctions `SECURITY DEFINER` pour `auth_user` (`creer_otp_signature`, `valider_otp_et_signer_devis`, `enregistrer_pdf_signe_public`, `consulter_pdf_signe_public`).
+  - Parcours en 2 temps sur `ReponsePublique.tsx` : saisie du signataire + tracé tactile/souris `SignatureCanvas.tsx` (PNG vérifié via Pillow) + case « Bon pour accord », puis code OTP à 6 chiffres envoyé par e-mail ou SMS (`app/core/sms.py`, `simulateur` en local / `http` en prod).
+  - Génération d'un PDF signé contenant le certificat eIDAS (horodatage UTC, canal OTP, empreintes SHA-256 du PDF original et du PDF signé, hash IP), stocké sur S3 (`{eid}/{devis_id}_signe.pdf`) et envoyé par e-mail avec copie aux deux parties.
+- **Alternatives écartées** : QES / prestataire externe coûteux dès V2 ; stockage direct d'un PDF modifiable sans empreinte cryptographique ni vérification OTP.
+
+## DEC-064 — V2 M10 : facturation complète, format hybride Factur-X EN 16931 et adaptateur PDP partenaire (US-39, US-41) (2026-12-11)
+- **Contexte** : couvrir le cycle de facturation (acompte, situation, solde, finale, avoir) avec génération native Factur-X PDF/A-3 + XML CII EN 16931 et connexion API vers une Plateforme Agréée (PDP) partenaire, sans devenir soi-même PDP.
+- **Choix** :
+  - Migration `0018` et module `m10_facturation` (`FORCE RLS`) : calcul serveur `Decimal` `ROUND_HALF_UP`, émission explicite (`F-AAAA-NNN`) et avoir (`AV-AAAA-NNN`) gapless via `compteur_numerotation` + `emettre_facture()`, trigger `trg_facture_immuable`, suivi des règlements (`reglement_facture`) et inclusion dans l'export RGPD (`factures.csv`).
+  - Générateur XML `m10_facturation/facturx.py` (CrossIndustryInvoice EN 16931) embarqué dans le PDF WeasyPrint en pièce jointe `factur-x.xml` via `pypdf` (`rendu.py`).
+  - Adaptateur `m10_facturation/pdp.py` (`PDP_PROVIDER=simulateur` local ou `http` avec clé Bearer `PDP_API_URL` / `PDP_API_KEY`) : dépôt (`POST /factures/{id}/transmettre-pdp`) et suivi d'état (`DEPOSEE`, `ACCEPTEE_PDP`, `REJETEE_PDP`, `ENCAISSEE`).
+- **Alternatives écartées** : devenir PDP immatriculée DGFiP en propre ; déléguer la génération du PDF et du XML à un SaaS payant externe.
+
+## DEC-065 — V2 M11 : abonnement Stripe Billing 19,99 € HT / 23,99 € TTC, CB & SEPA, essai 14 jours (US-49 V2) (2026-12-11)
+- **Contexte** : monétisation de Rudder par abonnement unique à 19,99 € HT/mois (23,99 € TTC), carte bancaire et prélèvement SEPA, avec 14 jours d'essai gratuit.
+- **Choix** :
+  - Tables `abonnement_stripe` et `facture_abonnement` (`FORCE RLS`), table technique `stripe_webhook_event` (idempotence des événements) accessible uniquement via `traiter_webhook_stripe()` sous `auth_user` + `synchroniser_abonnement_tenant()`.
+  - Statuts `ESSAI` et `ACTIF` autorisant la validation de devis (`trg_devis_garde` et `m5_devis`) et l'émission de factures (`m10_facturation`) ; `IMPAYE`, `SUSPENDU` et `ANNULE` bloquent les nouvelles validations/émissions (409 Conflict).
+  - Client `stripe_client.py` (`STRIPE_MODE=simulateur` en local ou `stripe` réel via API Checkout/Portail), vérification HMAC-SHA256 en temps constant de `Stripe-Signature` (`POST /webhooks/stripe`), et intégration UI dans `MonCompte.tsx` (`E21`/`D10`).
+- **Alternatives écartées** : gestion multi-paliers complexe ; écriture directe sur `entreprise.statut_abonnement` par `app_user` sans passer par webhook HMAC ni back-office.

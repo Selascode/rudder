@@ -21,7 +21,7 @@ const devisDe = (surcharges: Partial<Devis> = {}): Devis => ({
   date_emission: '2026-11-21', duree_validite_jours: 30, date_validite: '2026-12-21', delai_intervention: null, conditions_paiement: null,
   penalites_retard: null, mention_dechets: null, remise_globale: null, sous_total_ht: '1735.00', remise_globale_ht: '0.00', total_tva: '312.00',
   lignes: [], totaux_tva: [], versions: [{ id: 'd1', numero_version: 1, statut: 'VALIDE', archive_le: null }],
-  blocages_validation: [], snapshot_legal: null, ...surcharges,
+  blocages_validation: [], snapshot_legal: null, avenants: [], type_devis: 'STANDARD', relances_actives: true, ...surcharges,
 })
 
 const PREREMPLI: EnvoiPrerempli = {

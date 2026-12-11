@@ -23,6 +23,7 @@ const entreprise = (surcharges: Partial<Entreprise> = {}): Entreprise => ({
   decennale_date_validite: '2030-01-01', decennale_expiree: false, autres_assurances: [], code_ape: null,
   regime_tva: 'ASSUJETTI', taux_tva_defaut: '20.00', conditions_paiement_defaut: 'À réception', penalites_retard_defaut: null,
   mention_dechets_defaut: null, mediateur_consommation: null, profil_complet: true, statut_abonnement: 'ACTIF',
+  pdp_active: false, relances_auto_actives: false, relances_delais_jours: [3, 7, 14], relances_max: 2,
   created_at: '2026-11-01T00:00:00Z', ...surcharges,
 })
 
@@ -48,7 +49,7 @@ const devisDe = (surcharges: Partial<Devis> = {}): Devis => ({
   lignes: LIGNES,
   totaux_tva: [{ taux_tva: '10.00', base_ht: '350.00', montant_tva: '35.00' }, { taux_tva: '20.00', base_ht: '1200.00', montant_tva: '240.00' }],
   versions: [{ id: 'd1', numero_version: 1, statut: 'BROUILLON', archive_le: null }],
-  blocages_validation: [], snapshot_legal: null, demande_source_id: null, notes: [], ...surcharges,
+  blocages_validation: [], snapshot_legal: null, demande_source_id: null, notes: [], avenants: [], type_devis: 'STANDARD', relances_actives: true, ...surcharges,
 })
 const valide = devisDe({ statut: 'VALIDE', numero: 'D-2026-001', numero_dossier: 'D-2026-001', valide_le: '2026-11-21T10:00:00Z', lignes: [LIGNES[0]!], versions: [{ id: 'd1', numero_version: 1, statut: 'VALIDE', archive_le: null }] })
 
@@ -65,7 +66,7 @@ const fiche = (surcharges: Partial<FicheClient> = {}): FicheClient => ({ ...clie
 
 const resume = (d: Devis): ResumeDevis => ({
   id: d.id, dossier_id: d.dossier_id, numero: d.numero, numero_dossier: d.numero_dossier, numero_version: d.numero_version, statut: d.statut,
-  mode_creation: d.mode_creation, objet: d.objet, client_id: d.client_id, client_nom: d.client_nom, total_ht: d.total_ht, total_ttc: d.total_ttc,
+  type_devis: d.type_devis, mode_creation: d.mode_creation, objet: d.objet, client_id: d.client_id, client_nom: d.client_nom, total_ht: d.total_ht, total_ttc: d.total_ttc,
   created_at: d.created_at, valide_le: d.valide_le, envoye_le: d.envoye_le, reponse_client_le: d.reponse_client_le, archive_le: d.archive_le,
 })
 

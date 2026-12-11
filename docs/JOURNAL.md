@@ -312,3 +312,17 @@
   - `frontend/src/bientot.ts` vidé (0 entrée restante) ; OpenAPI public + back-office et types TS régénérés ; conteneurs Docker `api` et `backoffice` reconstruits et vérifiés.
 - Décision : DEC-059.
 - Tests : `ruff` (0 erreur), `mypy` strict (140 fichiers, 0 erreur), `pytest` complet (**703 passed**, 28 skipped IA live, 0 failed — dont `test_fin_bientot.py`, `test_socle_migrations.py`, `test_socle_rls.py`, `test_socle_roles.py`, `test_openapi_a_jour.py`), `tsc -b`, Vitest (**366 passed** sur 37 fichiers) et builds PWA + back-office verts.
+
+## 2026-12-11 — Déploiement complet V1.5 (ergonomie PC, Paramètres, hors-ligne) & Roadmap V2
+- Fait :
+  - **Migrations `0017_v2_equipe_avenants_relances_signature.py` et `0018_v2_facturation_abonnement.py`** appliquées et vérifiées en cycle migration/RLS/rôles.
+  - **V1.5** : barre latérale desktop `D00` (`GabaritApplication.tsx` >= 1024 px), hub `Paramètres` (`E20`/`D11`), cache local Dexie hors ligne (lecture seule devis/clients/prestations, purgé à la déconnexion).
+  - **US-03 Équipe (`E06`)** : `/equipe*` + `/auth/accepter-invitation`, `Equipe.tsx` et `AccepterInvitation.tsx`.
+  - **US-22 Avenants & US-37 Relances** : `POST /devis/{id}/avenant`, PDF `AVENANT`, `relance_devis` + job `m8_jobs.relances`, `PanneauRelancesDevis.tsx`, configuration relances entreprise & devis.
+  - **US-36 Dossier client complet** : `GET /clients/{id}/dossier-complet` + onglets et KPI dans `FicheClient.tsx`.
+  - **US-38 Signature électronique simple (SES eIDAS)** : `SignatureCanvas.tsx` tactile/souris + OTP 6 chiffres par e-mail ou SMS (`app/core/sms.py`) + PDF signé avec certificat SHA-256 sur `/public/devis/:jeton` et `RetourClient.tsx`.
+  - **US-39 & US-41 Facturation Factur-X & PDP** : `m10_facturation` (`ACOMPTE`, `INTERMEDIAIRE`, `SOLDE`, `FINALE`, `AVOIR`), `F-AAAA-NNN` / `AV-AAAA-NNN`, règlements, XML CII EN 16931 embarqué en PDF/A-3 (`pypdf`), connecteur PDP partenaire (`simulateur`/`http`), export RGPD (`factures.csv`), écrans `ListeFactures.tsx` & `EditionFacture.tsx`.
+  - **US-49 V2 Stripe Billing** : `m11_abonnement` (19,99 € HT/mois / 23,99 € TTC, CB + SEPA, 14 j essai gratuit, Checkout, Portail Client, webhooks HMAC idempotents), intégration back-office et `MonCompte.tsx`.
+  - Correctifs identifiés par les tests d'intégration : suppression d'un deadlock PostgreSQL dans `signer_devis_public` (séparation des transactions `auth_user` / `tenant_transaction`), suppression de deux `AmbiguousParameterError` `asyncpg` dans `maj_relance` et `maj_paiement_facture`, isolation `BACKOFFICE_TOTP_REQUIS` dans `test_m7_backoffice.py`.
+- Décisions : DEC-060 à DEC-065.
+- Tests : `ruff` (0 erreur), `mypy` strict (167 fichiers, 0 erreur), `pytest` complet (**712 passed**, 28 skipped IA live, 0 failed), `tsc -b` (0 erreur), Vitest (**373 passed** sur 38 fichiers, dont `v2.test.tsx`), `npm run build` et `npm run build:backoffice` verts.

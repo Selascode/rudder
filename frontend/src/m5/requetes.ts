@@ -2,8 +2,15 @@ import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClie
 import { api } from '../api/client'
 import { type EchecApi, messageErreur } from '../api/erreurs'
 import type { components } from '../api/schema'
+import {
+  lireDetailDevisCache,
+  lireDevisCache,
+  sauvegarderDetailDevisCache,
+  sauvegarderDevisCache,
+} from '../horsLigne/cacheLocal'
+import { useStatutSession } from '../horsLigne/useStatutSession'
 import { LIMITE_LISTE } from '../listes'
-import type { Devis, Statut } from './devis'
+import type { Devis, ResumeDevis, Statut } from './devis'
 
 type Creation = components['schemas']['DevisCreate']
 type MiseAJour = components['schemas']['DevisUpdate']
@@ -17,18 +24,46 @@ const echec = (statut: number, erreur: unknown): EchecApi => ({ statut, erreur }
 /** Filtre de la liste (D06) : un statut, ou les archivés (qui gardent leur dernier statut). */
 export type FiltreDevis = 'TOUS' | 'ARCHIVES' | Statut
 
+function filtrerDevisLocaux(liste: ResumeDevis[], { q, filtre }: { q: string; filtre: FiltreDevis }) {
+  const terme = q.trim().toLowerCase()
+  return liste.filter((d) => {
+    if (filtre === 'ARCHIVES') {
+      if (d.archive_le === null) return false
+    } else if (filtre === 'TOUS') {
+      if (d.archive_le !== null) return false
+    } else {
+      if (d.archive_le !== null || d.statut !== filtre) return false
+    }
+    if (!terme) return true
+    return (
+      (d.numero ?? '').toLowerCase().includes(terme) ||
+      (d.numero_dossier ?? '').toLowerCase().includes(terme) ||
+      (d.client_nom ?? '').toLowerCase().includes(terme) ||
+      (d.objet ?? '').toLowerCase().includes(terme)
+    )
+  })
+}
+
 /** GET /devis page par page (200 par page) : dernière version de chaque dossier (DEC-031). */
 export function usePagesDevis({ q, filtre }: { q: string; filtre: FiltreDevis }) {
+  const statutSession = useStatutSession()
+  const horsLigne = statutSession === 'hors-ligne'
   return useInfiniteQuery({
-    queryKey: [...CLE, 'liste', { q, filtre }],
+    queryKey: [...CLE, 'liste', { q, filtre, horsLigne }],
     placeholderData: keepPreviousData, // pas d'écran vide entre deux frappes
     initialPageParam: 0,
     queryFn: async ({ pageParam }) => {
+      if (horsLigne) {
+        if (pageParam > 0) return []
+        const cache = await lireDevisCache()
+        return filtrerDevisLocaux(cache, { q, filtre })
+      }
       const statut = filtre === 'TOUS' || filtre === 'ARCHIVES' ? undefined : filtre
       const { data, error } = await api.GET('/devis', {
         params: { query: { q: q || undefined, statut, archives: filtre === 'ARCHIVES', decalage: pageParam } },
       })
       if (!data) throw new Error(messageErreur(error, 'Impossible de charger vos devis.'))
+      if (pageParam === 0 && q === '' && filtre === 'TOUS') void sauvegarderDevisCache(data)
       return data
     },
     getNextPageParam: (page, pages) => (page.length === LIMITE_LISTE ? pages.length * LIMITE_LISTE : undefined),
@@ -51,11 +86,19 @@ export function useCompteursDevis(actif: boolean) {
 
 /** GET /devis/{id} : lignes, totaux calculés par le serveur (RG_03) et blocages de validation. */
 export function useDevis(id: string) {
+  const statutSession = useStatutSession()
+  const horsLigne = statutSession === 'hors-ligne'
   return useQuery({
-    queryKey: cleDevis(id),
+    queryKey: horsLigne ? [...cleDevis(id), 'hors-ligne'] : cleDevis(id),
     queryFn: async () => {
+      if (horsLigne) {
+        const cache = await lireDetailDevisCache(id)
+        if (!cache) throw new Error('Devis non disponible hors ligne.')
+        return cache
+      }
       const { data, error } = await api.GET('/devis/{devis_id}', { params: { path: { devis_id: id } } })
       if (!data) throw new Error(messageErreur(error, 'Impossible de charger le devis.'))
+      void sauvegarderDetailDevisCache(data)
       return data
     },
   })
@@ -245,6 +288,109 @@ export function useSupprimerDevis(id: string) {
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: cleDevis(id) })
       void queryClient.invalidateQueries({ queryKey: [...CLE, 'liste'] })
+    },
+  })
+}
+
+// ---------------------------------------------------------------------------
+// US-22 Avenants, US-37 Relances et US-38 Preuve de signature
+// ---------------------------------------------------------------------------
+
+export function useCreerAvenant(devisPrincipalId: string) {
+  const queryClient = useQueryClient()
+  const apres = useApresEcriture()
+  return useMutation<Devis, EchecApi, { objet?: string | null } | undefined>({
+    mutationFn: async (corps) => {
+      const { data, error, response } = await api.POST('/devis/{devis_id}/avenant', {
+        params: { path: { devis_id: devisPrincipalId } },
+        body: corps ?? {},
+      })
+      if (!data) throw echec(response.status, error)
+      return data
+    },
+    onSuccess: (avenant) => {
+      apres(avenant)
+      void queryClient.invalidateQueries({ queryKey: cleDevis(devisPrincipalId) })
+    },
+  })
+}
+
+export function useConfigurerRelancesDevis(id: string) {
+  const apres = useApresEcriture()
+  return useMutation<Devis, EchecApi, components['schemas']['DevisRelancesUpdate']>({
+    mutationFn: async (corps) => {
+      const { data, error, response } = await api.PATCH('/devis/{devis_id}/relances', {
+        params: { path: { devis_id: id } },
+        body: corps,
+      })
+      if (!data) throw echec(response.status, error)
+      return data
+    },
+    onSuccess: apres,
+  })
+}
+
+export type RelanceDevis = components['schemas']['RelanceOut']
+
+export function useHistoriqueRelancesDevis(id: string, actif = true) {
+  const statutSession = useStatutSession()
+  return useQuery<RelanceDevis[]>({
+    enabled: Boolean(id) && actif && statutSession !== 'hors-ligne',
+    queryKey: [...cleDevis(id), 'relances'],
+    queryFn: async () => {
+      const { data, error } = await api.GET('/devis/{devis_id}/relances', {
+        params: { path: { devis_id: id } },
+      })
+      if (!data) throw new Error(messageErreur(error, 'Impossible de charger les relances du devis.'))
+      return data
+    },
+  })
+}
+
+export function useRelancerDevis(id: string) {
+  const queryClient = useQueryClient()
+  return useMutation<RelanceDevis, EchecApi, { message?: string | null } | undefined>({
+    mutationFn: async (corps) => {
+      const { data, error, response } = await api.POST('/devis/{devis_id}/relancer', {
+        params: { path: { devis_id: id } },
+        body: corps ?? {},
+      })
+      if (!data) throw echec(response.status, error)
+      return data
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [...cleDevis(id), 'relances'] })
+    },
+  })
+}
+
+export type SignaturePreuve = components['schemas']['SignaturePreuveOut']
+
+export function useSignatureDevis(id: string, actif = true) {
+  const statutSession = useStatutSession()
+  return useQuery<SignaturePreuve | null>({
+    enabled: Boolean(id) && actif && statutSession !== 'hors-ligne',
+    queryKey: [...cleDevis(id), 'signature'],
+    queryFn: async () => {
+      const { data, error, response } = await api.GET('/devis/{devis_id}/signature', {
+        params: { path: { devis_id: id } },
+      })
+      if (response.status === 404) return null
+      if (!data) throw new Error(messageErreur(error, 'Impossible de charger la preuve de signature.'))
+      return data
+    },
+  })
+}
+
+export function useTelechargerPdfSigneDevis(id: string) {
+  return useMutation<Blob, Error, void>({
+    mutationFn: async () => {
+      const { data, error } = await api.GET('/devis/{devis_id}/pdf-signe', {
+        params: { path: { devis_id: id } },
+        parseAs: 'blob',
+      })
+      if (!data) throw new Error(messageErreur(error, 'Impossible de télécharger le PDF signé.'))
+      return data
     },
   })
 }
