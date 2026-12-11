@@ -4,7 +4,7 @@ import { useSession } from '../auth/contexte'
 import { lireSessionConnue } from '../auth/sessionConnue'
 import { pourcentageProfil } from '../m1/onboarding/progression'
 import { dateFr } from '../m1/onboarding/validation'
-import { useMoi } from '../m1/requetes'
+import { useApercuLogo, useMoi } from '../m1/requetes'
 import { useCaptures } from '../m2/file'
 import { useNombreClients } from '../m4/requetes'
 import { useCompteursDevis } from '../m5/requetes'
@@ -34,7 +34,7 @@ export function Accueil() {
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col bg-bg md:max-w-3xl lg:max-w-none">
-      <EnTete prenom={prenom} entreprise={moi.data?.entreprise} />
+      <EnTete prenom={prenom} entreprise={moi.data?.entreprise} horsLigne={horsLigne} />
       <div className="relative z-10 -mt-12 grid grid-cols-2 gap-3 px-6 lg:px-8">
         <CarteChiffre
           vers="/devis"
@@ -102,13 +102,15 @@ const STATUTS_ABONNEMENT: Record<string, { libelle: string; pastille: string; te
 // « MERCREDI 25 NOVEMBRE » : la date du jour, à Paris.
 const aujourdhui = () => new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' })
 
-function EnTete({ prenom, entreprise }: {
+function EnTete({ prenom, entreprise, horsLigne }: {
   prenom: string | null | undefined
-  entreprise: { nom_commercial: string | null; statut_abonnement: string } | undefined
+  entreprise: { nom_commercial: string | null; statut_abonnement: string; logo_url?: string | null } | undefined
+  horsLigne: boolean
 }) {
   const [menuOuvert, setMenuOuvert] = useState(false)
   const idMenu = useId()
   const abonnement = entreprise ? STATUTS_ABONNEMENT[entreprise.statut_abonnement] : undefined
+  const apercuLogo = useApercuLogo(horsLigne ? null : (entreprise?.logo_url ?? null))
   return (
     <header
       className="bg-ink px-6 pt-[max(3rem,calc(env(safe-area-inset-top)+1rem))] pb-20 text-on-ink lg:px-8"
@@ -119,8 +121,22 @@ function EnTete({ prenom, entreprise }: {
       }}
     >
       <div className="flex items-center gap-3">
-        <span className="flex size-12 shrink-0 items-center justify-center rounded-field bg-on-ink-surface">
-          <Icone nom="entreprise" className="size-6 text-on-ink" />
+        <span
+          className={
+            apercuLogo.data
+              ? 'flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-field bg-surface p-1'
+              : 'flex size-12 shrink-0 items-center justify-center rounded-field bg-on-ink-surface'
+          }
+        >
+          {apercuLogo.data ? (
+            <img
+              src={apercuLogo.data}
+              alt={`Logo ${entreprise?.nom_commercial ?? 'de l’entreprise'}`}
+              className="size-full object-contain"
+            />
+          ) : (
+            <Icone nom="entreprise" className="size-6 text-on-ink" />
+          )}
         </span>
         <div className="min-w-0 flex-1">
           {entreprise && <p className="truncate text-section font-bold">{entreprise.nom_commercial ?? 'Entreprise à configurer'}</p>}

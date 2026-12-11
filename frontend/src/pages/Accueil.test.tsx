@@ -107,6 +107,30 @@ describe('E07 — Accueil et tableau de bord', () => {
     expect(screen.queryByText('Abonnement actif')).not.toBeInTheDocument()
   })
 
+  it('affiche le logo de l’entreprise sur le tableau de bord quand il est enregistré', async () => {
+    GET.mockImplementation(
+      getParChemin({
+        '/me': {
+          utilisateur: { prenom: 'Camille' },
+          entreprise: {
+            nom_commercial: 'Studio Lemoine',
+            profil_complet: true,
+            statut_abonnement: 'ACTIF',
+            logo_url: 'medias/e1/logo/logo.png',
+          },
+        },
+        '/entreprise/logo': new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' }),
+        '/consentements': conditionsSignees,
+        '/devis/compteurs': aucunCompteur,
+        '/clients/compteur': { clients: 0 },
+        '/interventions/compteur-jour': { aujourd_hui: 0 },
+      }) as never,
+    )
+    rendreApplication('/accueil', connecte)
+    const logo = await screen.findByRole('img', { name: 'Logo Studio Lemoine' })
+    expect(logo).toHaveAttribute('src', expect.stringMatching(/^data:image\/png;base64,/))
+  })
+
   it('le menu s’ouvre en fenêtre flottante sur fond flouté et mène aux écrans sans raccourci', async () => {
     simulerApi()
     const { routeur } = rendreApplication('/accueil', connecte)
