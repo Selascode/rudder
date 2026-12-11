@@ -477,11 +477,8 @@
           "acompte_pourcentage_defaut": {
             "anyOf": [
               {
-                "maximum": 100.0,
-                "minimum": 0.0,
-                "type": "number"
-              },
-              {
+                "example": "20.00",
+                "pattern": "^[0-9]{1,3}(\\.[0-9]{1,2})?$",
                 "type": "string"
               },
               {
@@ -520,10 +517,8 @@
           "capital_social": {
             "anyOf": [
               {
-                "minimum": 0.0,
-                "type": "number"
-              },
-              {
+                "example": "10000.00",
+                "pattern": "^[0-9]{1,12}(\\.[0-9]{1,2})?$",
                 "type": "string"
               },
               {
@@ -796,11 +791,8 @@
           "taux_tva_defaut": {
             "anyOf": [
               {
-                "maximum": 100.0,
-                "minimum": 0.0,
-                "type": "number"
-              },
-              {
+                "example": "20.00",
+                "pattern": "^[0-9]{1,3}(\\.[0-9]{1,2})?$",
                 "type": "string"
               },
               {
@@ -842,6 +834,107 @@
           "motif_rejet"
         ],
         "title": "ErreurImportOut",
+        "type": "object"
+      },
+      "FeedbackBetaBoOut": {
+        "properties": {
+          "categorie": {
+            "enum": [
+              "BUG",
+              "UX",
+              "IDEE",
+              "AUTRE"
+            ],
+            "title": "Categorie",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "entreprise_id": {
+            "format": "uuid",
+            "title": "Entreprise Id",
+            "type": "string"
+          },
+          "entreprise_nom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entreprise Nom"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "page": {
+            "title": "Page",
+            "type": "string"
+          },
+          "plateforme": {
+            "enum": [
+              "web",
+              "ios",
+              "android"
+            ],
+            "title": "Plateforme",
+            "type": "string"
+          },
+          "utilisateur_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utilisateur Email"
+          },
+          "viewport": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Viewport"
+          }
+        },
+        "required": [
+          "id",
+          "entreprise_id",
+          "categorie",
+          "page",
+          "plateforme",
+          "message",
+          "created_at"
+        ],
+        "title": "FeedbackBetaBoOut",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -2037,6 +2130,83 @@
           }
         ],
         "summary": "Changer Abonnement",
+        "tags": [
+          "back-office"
+        ]
+      }
+    },
+    "/admin/feedbacks": {
+      "get": {
+        "description": "Retours bêta soumis par les testeurs dans l'application (migration 0020).",
+        "operationId": "lister_feedbacks_beta_admin_feedbacks_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "categorie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "BUG",
+                    "UX",
+                    "IDEE",
+                    "AUTRE"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Categorie"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limite",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limite",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FeedbackBetaBoOut"
+                  },
+                  "title": "Response Lister Feedbacks Beta Admin Feedbacks Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lister Feedbacks Beta",
         "tags": [
           "back-office"
         ]

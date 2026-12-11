@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Rudder</string>
+    <string name="title_activity_main">Rudder</string>
+    <string name="package_name">fr.rudder.app</string>
+    <string name="custom_url_scheme">fr.rudder.app</string>
+</resources>

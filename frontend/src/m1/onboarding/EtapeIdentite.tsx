@@ -56,7 +56,12 @@ function Formulaire({ entreprise, idFormulaire }: { entreprise: Entreprise; idFo
     },
   })
   const e = formState.errors
-  const societe = !['', 'EI (dont micro-entreprise)'].includes(watch('forme_juridique'))
+  const formeCourante = watch('forme_juridique')
+  const optionsFormes =
+    entreprise.forme_juridique && !FORMES.includes(entreprise.forme_juridique)
+      ? [entreprise.forme_juridique, ...FORMES]
+      : FORMES
+  const societe = !['', 'EI', 'EI (dont micro-entreprise)'].includes(formeCourante)
   const siretSaisi = sansEspaces(watch('siret'))
 
   const remplirDepuisSirene = async () => {
@@ -113,7 +118,7 @@ function Formulaire({ entreprise, idFormulaire }: { entreprise: Entreprise; idFo
       <CarteLogo cle={entreprise.logo_url} />
       <Carte titre="Identité">
         <ChampTexte libelle="Nom commercial" autoComplete="organization" erreur={e.nom_commercial?.message} {...register('nom_commercial')} />
-        <ChampSelection libelle="Forme juridique" options={FORMES} erreur={e.forme_juridique?.message} {...register('forme_juridique')} />
+        <ChampSelection libelle="Forme juridique" options={optionsFormes} erreur={e.forme_juridique?.message} {...register('forme_juridique')} />
         {/* Sous la forme juridique (la maquette les met côte à côte) : en demi-colonne à 390 px,
             « EI (dont micro-entreprise) » est tronqué. */}
         <ChampTexte libelle="Code APE (facultatif)" placeholder="Ex. 4321A" autoCapitalize="characters" erreur={e.code_ape?.message} {...register('code_ape')} />

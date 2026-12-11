@@ -86,6 +86,7 @@ describe('E09 — Saisie de texte', () => {
     GET.mockImplementation(getParChemin({ '/consentements': consentements }) as never)
     await ouvrir()
     expect(screen.getByLabelText('Description des travaux')).toHaveAttribute('maxLength', '2000')
+    expect(screen.getByLabelText('Guide de dictée sur ordinateur')).toBeInTheDocument()
   })
 
   it('sans réseau : la dictée attend sur le téléphone, « Réessayer » la renvoie avec la même clé', async () => {

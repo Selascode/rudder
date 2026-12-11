@@ -14,7 +14,7 @@ export function EnTeteEcran({ titre, sousTitre, retour, action, children }: {
   children?: ReactNode
 }) {
   return (
-    <header className="bg-ink px-6 pt-12 pb-7 text-on-ink">
+    <header className="bg-ink px-6 pt-[max(3rem,calc(env(safe-area-inset-top)+1rem))] pb-7 text-on-ink">
       <div className="flex items-center justify-between gap-3">
         <Link to={retour} aria-label="Retour" className="flex size-12 items-center justify-center rounded-field bg-on-ink-surface">
           <Icone nom="retour" className="size-6 text-on-ink" />

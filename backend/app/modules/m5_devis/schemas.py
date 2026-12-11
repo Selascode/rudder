@@ -17,6 +17,7 @@ from pydantic import (
     ConfigDict,
     Field,
     StringConstraints,
+    WithJsonSchema,
     field_validator,
     model_validator,
 )
@@ -48,12 +49,20 @@ Quantite = Annotated[
     Decimal,
     BeforeValidator(_decimal_en_texte),
     Field(gt=0, max_digits=10, decimal_places=2, examples=["1.5"]),
+    WithJsonSchema(
+        {"type": "string", "pattern": r"^[0-9]{1,8}(\.[0-9]{1,2})?$", "example": "1.5"},
+        mode="validation",
+    ),
 ]
 # numeric(5,2) entre 0 et 100 (ck_ligne_tva) : « 20 », « 5.5 ».
 TauxTva = Annotated[
     Decimal,
     BeforeValidator(_decimal_en_texte),
     Field(ge=0, le=100, max_digits=5, decimal_places=2, examples=["20"]),
+    WithJsonSchema(
+        {"type": "string", "pattern": r"^[0-9]{1,3}(\.[0-9]{1,2})?$", "example": "20"},
+        mode="validation",
+    ),
 ]
 
 

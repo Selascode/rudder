@@ -432,3 +432,23 @@
 - **Choix** : migration `0019` : `emettre_facture` fige les six champs `decennale_*` / `soumis_decennale`, comme `valider_devis` ; le gabarit lit uniquement le `snapshot_legal`.
 - **Alternatives écartées** : lire l'entreprise au moment du rendu (la mention changerait après l'émission, RG_05) ; recopier toute la fonction SQL dans la migration (relue depuis `0018`, qui reste figée).
 - **Impact** : `alembic upgrade head` et image `api` à reconstruire. Une facture émise avant `0019` reste sans la mention ; la corriger passe par un avoir.
+
+## DEC-068 — Packaging multi-plateforme Web (PWA) + App Store (iOS) + Google Play (Android) via Capacitor (2026-12-11)
+- **Contexte** : proposer une application installable sur App Store (iOS), Google Play Store (Android) et navigateur Web (PWA) à partir d'une seule base de code React/TypeScript.
+- **Choix** :
+  - Intégration de Capacitor (`@capacitor/core`, `@capacitor/ios` via Swift Package Manager, `@capacitor/android`) dans `frontend/` (`appId: 'fr.rudder.app'`, `capacitor.config.ts`).
+  - `CapacitorHttp: { enabled: true }` afin de router les appels HTTP par la pile native (`URLSession` / `HttpURLConnection`) et préserver le cookie `HttpOnly` de rafraîchissement sans contournement ITP/CORS ; `REFRESH_COOKIE_SAMESITE` configurable côté backend (`lax` par défaut) et `"PUT"` ajouté à `CORSMiddleware`.
+  - `VitePWA` activé sur le build Web (`npm run build`) et désactivé lors du build natif (`CAPACITOR=1` via `npm run build:mobile`).
+  - Centralisation des liens publics PDF (`/public/devis/...`) sur `API_BASE_URL`, partage natif PDF via `@capacitor/filesystem` + `@capacitor/share` (`frontend/src/m6/partage.ts`), gestion du bouton retour matériel Android (`frontend/src/plateforme.ts`), zones sûres (`env(safe-area-inset-top)` / `bottom`) et permissions `Info.plist` / `AndroidManifest.xml`.
+- **Alternatives écartées** : réécrire l'application en React Native ou Flutter (duplication complète de la logique métier et UI) ; stocker le refresh token dans `localStorage` côté mobile (vulnérable XSS, violation des choix sécurité M1).
+- **Impact** : une seule base frontend pour Web PWA, iOS (TestFlight/App Store) et Android (Google Play/Firebase App Distribution) ; guide dédié dans `docs/DEPLOIEMENT_MOBILE_STORES.md`.
+
+## DEC-069 — Finitions RG_03 OpenAPI, ergonomie D03/E03 et collecte de retours bêta sous FORCE RLS (2026-12-11)
+- **Contexte** : solder les finitions techniques ouvertes dans `AVANCEMENT.md` et outiller le partage à des collègues testeurs avec remontée centralisée de leurs feedbacks.
+- **Choix** :
+  - Typage strict `RG_03` : `PrixHT`, `MontantTexte` (`capital_social`), `PourcentageTexte` (`taux_tva_defaut`, `acompte_pourcentage_defaut`), `PourcentageStrictPositifTexte` (`pourcentage_acompte`), `Quantite` et `TauxTva` annotés par `WithJsonSchema(..., mode="validation")` pour exposer `string` (et non `number | string`) dans `openapi.json` et `schema.d.ts`, et refuser tout nombre JSON à l'entrée (`422`).
+  - Finitions UI : `EtapeIdentite.tsx` (E03) conserve toute `forme_juridique` hors liste et traite `EI` sans capital social ; `Capture.tsx` (D03) adopte une grille 2 colonnes dédiée sur ordinateur (`>= 1024 px`) sans modifier la capture terrain mobile (`< 1024 px`).
+  - Retours bêta intégrés : migration `0020_feedback_beta.py` (`feedback_beta` sous `FORCE RLS`), routes artisan `POST/GET /feedback`, contrat `m1_auth/contrat_backoffice.py`, route `GET /admin/feedbacks`, bouton flottant `BoutonFeedbackBeta.tsx` (capturant route, plateforme et taille d'écran) et onglet `Retours bêta` (`/feedbacks`) dans le back-office ; tunnel HTTPS instantané via `scripts/partager_demo.sh` (`cloudflared`, `allowedHosts: ['.trycloudflare.com']`).
+- **Alternatives écartées** : outil SaaS tiers de feedback (coût, fuite potentielle d'URL/contexte hors infra UE) ; contournement `RG_03` en tolérant des nombres flottants dans `EntrepriseUpdate`.
+- **Impact** : `openapi.json`, `openapi-backoffice.json` et types TS stricts régénérés ; `alembic upgrade head` requis pour `0020`.
+

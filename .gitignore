@@ -22,13 +22,20 @@ htmlcov/
 dist/
 build/
 
-# --- Frontend (React / Vite / Node) ---
+# --- Frontend (React / Vite / Node / Capacitor) ---
 node_modules/
 frontend/dist/
 frontend/dist-backoffice/
 frontend/dev-dist/
 frontend/.vite/
 frontend/.certificats/
+frontend/android/.gradle/
+frontend/android/app/build/
+frontend/android/build/
+frontend/android/capacitor-cordova-android-plugins/build/
+frontend/ios/App/Pods/
+frontend/ios/App/build/
+frontend/ios/DerivedData/
 *.local
 npm-debug.log*
 pnpm-debug.log*

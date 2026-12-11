@@ -23,6 +23,7 @@ from pydantic import (
     model_validator,
 )
 
+from app.core.types_api import MontantTexte, PourcentageTexte
 from app.modules.m1_auth.constants import FUSEAU_LEGAL, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH
 
 Email = Annotated[EmailStr, StringConstraints(max_length=255)]
@@ -161,7 +162,7 @@ class EntrepriseUpdate(_Requete):
 
     nom_commercial: Annotated[_Texte, StringConstraints(max_length=255)] | None = None
     forme_juridique: Annotated[_Texte, StringConstraints(max_length=50)] | None = None
-    capital_social: Decimal | None = Field(default=None, ge=0, max_digits=14, decimal_places=2)
+    capital_social: MontantTexte | None = None
     siret: Annotated[str, StringConstraints(pattern=r"^[0-9]{14}$")] | None = None
     immatriculation_registre: Annotated[_Texte, StringConstraints(max_length=120)] | None = None
     numero_tva_intracom: (
@@ -181,12 +182,8 @@ class EntrepriseUpdate(_Requete):
     autres_assurances: list[AutreAssurance] | None = Field(default=None, max_length=10)
     code_ape: CodeApe | None = None
     regime_tva: Literal["ASSUJETTI", "FRANCHISE_BASE"] | None = None
-    taux_tva_defaut: Decimal | None = Field(
-        default=None, ge=0, le=100, max_digits=5, decimal_places=2
-    )
-    acompte_pourcentage_defaut: Decimal | None = Field(
-        default=None, ge=0, le=100, max_digits=5, decimal_places=2
-    )
+    taux_tva_defaut: PourcentageTexte | None = None
+    acompte_pourcentage_defaut: PourcentageTexte | None = None
     conditions_paiement_defaut: _Texte | None = None
     penalites_retard_defaut: _Texte | None = None
     mention_dechets_defaut: _Texte | None = None
@@ -403,3 +400,31 @@ class RelancesConfigUpdate(_Requete):
         if v is None:
             raise ValueError("Ce champ ne peut pas être null")
         return v
+
+
+# ---------------------------------------------------------------------------
+# Retours bêta (/feedback)
+# ---------------------------------------------------------------------------
+
+CategorieFeedback = Literal["BUG", "UX", "IDEE", "AUTRE"]
+PlateformeFeedback = Literal["web", "ios", "android"]
+
+
+class FeedbackCreate(_Requete):
+    categorie: CategorieFeedback
+    note: Annotated[int, Field(ge=1, le=5)] | None = None
+    page: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
+    plateforme: PlateformeFeedback = "web"
+    viewport: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] | None = None
+    message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=2000)]
+
+
+class FeedbackOut(_Lecture):
+    id: UUID
+    categorie: CategorieFeedback
+    note: int | None = None
+    page: str
+    plateforme: PlateformeFeedback
+    viewport: str | None = None
+    message: str
+    created_at: datetime

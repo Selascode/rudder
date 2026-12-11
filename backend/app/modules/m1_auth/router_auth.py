@@ -46,15 +46,16 @@ class _CookieAttributes(TypedDict):
 def _cookie_attributes() -> _CookieAttributes:
     """Attributs communs à la pose et à la suppression du cookie de refresh.
 
-    SameSite=Lax : le cookie n'est pas envoyé sur les POST cross-site (refresh/logout
+    SameSite=Lax par défaut : le cookie n'est pas envoyé sur les POST cross-site (refresh/logout
     protégés du CSRF), tout en restant compatible avec une navigation entrante vers la PWA.
-    `Secure` est piloté par REFRESH_COOKIE_SECURE (False en local HTTP, True en production).
+    `Secure` et `SameSite` sont pilotés par REFRESH_COOKIE_SECURE / REFRESH_COOKIE_SAMESITE
+    (`none` uniquement si nécessaire avec HTTPS et Capacitor sans CapacitorHttp).
     """
     return {
         "path": REFRESH_COOKIE_PATH,
         "httponly": True,  # inaccessible au JavaScript (XSS)
         "secure": get_settings().REFRESH_COOKIE_SECURE,
-        "samesite": "lax",
+        "samesite": get_settings().REFRESH_COOKIE_SAMESITE,
     }
 
 

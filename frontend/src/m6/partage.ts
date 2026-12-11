@@ -1,11 +1,29 @@
+import { Directory, Filesystem } from '@capacitor/filesystem'
+import { Share } from '@capacitor/share'
+import { estAppNative } from '../plateforme'
+
 /**
  * Partage du devis depuis le téléphone de l'artisan (E13). Les API du navigateur ne sont
  * appelées que dans un geste de l'artisan ; aucune ne compte l'envoi : l'écran le trace
  * ensuite, seulement si le partage a abouti.
  */
 
-/** Le navigateur sait-il partager ce fichier (feuille de partage du téléphone) ? */
+function fichierEnBase64(fichier: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const lecteur = new FileReader()
+    lecteur.onerror = () => reject(new Error('Lecture du fichier impossible'))
+    lecteur.onload = () => {
+      const resultat = typeof lecteur.result === 'string' ? lecteur.result : ''
+      const virgule = resultat.indexOf(',')
+      resolve(virgule >= 0 ? resultat.slice(virgule + 1) : resultat)
+    }
+    lecteur.readAsDataURL(fichier)
+  })
+}
+
+/** Le navigateur (ou l'app native Capacitor) sait-il partager ce fichier ? */
 export function peutPartagerFichier(fichier: File): boolean {
+  if (estAppNative()) return true
   return typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && navigator.canShare({ files: [fichier] })
 }
 
@@ -13,6 +31,28 @@ export type IssuePartage = 'partage' | 'annule'
 
 /** Ouvre la feuille de partage ; « annule » si l'artisan la referme sans choisir. */
 export async function partagerFichier(fichier: File, titre: string): Promise<IssuePartage> {
+  if (estAppNative()) {
+    try {
+      const data = await fichierEnBase64(fichier)
+      const nomSain = fichier.name.replace(/[^a-zA-Z0-9._-]/g, '_')
+      const { uri } = await Filesystem.writeFile({
+        path: nomSain,
+        data,
+        directory: Directory.Cache,
+      })
+      await Share.share({
+        title: titre,
+        files: [uri],
+        dialogTitle: titre,
+      })
+      return 'partage'
+    } catch (erreur) {
+      const msg = erreur instanceof Error ? erreur.message.toLowerCase() : String(erreur).toLowerCase()
+      if (msg.includes('cancel') || msg.includes('abort')) return 'annule'
+      throw erreur
+    }
+  }
+
   try {
     await navigator.share({ files: [fichier], title: titre })
     return 'partage'

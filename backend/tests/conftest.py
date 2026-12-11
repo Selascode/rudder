@@ -255,6 +255,7 @@ async def _purger_comptes(emails: list[str], entreprises: list[str]) -> None:
                 "jeton_authentification",
                 "consentement_utilisateur",
                 "journal_administration",
+                "feedback_beta",
                 "utilisateur",
             ):
                 await conn.execute(

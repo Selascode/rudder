@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { Alerte } from '../../ui/Alerte'
 import { Bouton } from '../../ui/Bouton'
 import { cx } from '../../ui/classes'
+import { Carte } from '../../ui/Carte'
 import { EnTeteEcran } from '../../ui/EnTeteEcran'
 import { Icone } from '../../ui/Icone'
 import { LigneInfo } from '../../ui/LigneInfo'
@@ -297,7 +298,7 @@ export function Capture() {
   }, [envoyeeEntreTemps, navigate])
 
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg">
+    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg lg:max-w-5xl">
       <EnTeteEcran
         titre={mode === 'VOCAL' ? 'Capture vocale' : 'Saisie de texte'}
         sousTitre={mode === 'VOCAL' ? 'Décrivez le chantier, Rudder rédige le devis' : 'Écrivez librement, Rudder structure le devis'}
@@ -306,19 +307,47 @@ export function Capture() {
       />
       <main className="flex flex-col gap-5 px-6 pt-5 pb-10">
         {capture ? (
-          <SuiviLocal capture={capture} envoiEnCours={envoiEnCours} onEnvoyer={() => void envoyer(capture.cle)} onNouvelle={() => setCle(null)} />
+          <div className="lg:mx-auto lg:w-full lg:max-w-2xl">
+            <SuiviLocal capture={capture} envoiEnCours={envoiEnCours} onEnvoyer={() => void envoyer(capture.cle)} onNouvelle={() => setCle(null)} />
+          </div>
         ) : (
-          <>
-            <Onglets mode={mode} onChange={setMode} />
-            {mode === 'VOCAL' ? (
-              <PanneauVocal onTerminer={(e) => void confier({ type_source: 'VOCAL', audio: e.audio, duree_secondes: e.duree_secondes })} onEcrit={() => setMode('ECRIT')} />
-            ) : (
-              <PanneauEcrit onEnregistrer={(texte) => confier({ type_source: 'ECRIT', texte })} />
-            )}
-            <Link to="/devis/catalogue" className="block rounded-cta focus-visible:outline-2 focus-visible:outline-border-focus">
-              <LigneInfo encadree icone="liste" titre="Créer depuis mon catalogue" sousTitre="Ligne par ligne, sans dictée" droite={<Icone nom="chevron" className="size-5 text-secondary" />} />
-            </Link>
-          </>
+          <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[1.25fr_0.75fr] lg:items-start lg:gap-6">
+            <div className="flex flex-col gap-5">
+              <Onglets mode={mode} onChange={setMode} />
+              {mode === 'VOCAL' ? (
+                <PanneauVocal onTerminer={(e) => void confier({ type_source: 'VOCAL', audio: e.audio, duree_secondes: e.duree_secondes })} onEcrit={() => setMode('ECRIT')} />
+              ) : (
+                <PanneauEcrit onEnregistrer={(texte) => confier({ type_source: 'ECRIT', texte })} />
+              )}
+              <Link to="/devis/catalogue" className="block rounded-cta focus-visible:outline-2 focus-visible:outline-border-focus">
+                <LigneInfo encadree icone="liste" titre="Créer depuis mon catalogue" sousTitre="Ligne par ligne, sans dictée" droite={<Icone nom="chevron" className="size-5 text-secondary" />} />
+              </Link>
+            </div>
+
+            <aside aria-label="Guide de dictée sur ordinateur" className="hidden flex-col gap-4 lg:flex">
+              <Carte titre="Espace de rédaction ordinateur">
+                <p className="text-corps leading-relaxed text-secondary">
+                  {mode === 'VOCAL'
+                    ? 'Utilisez le microphone de votre ordinateur ou passez à l’onglet Écrit pour coller directement un email ou un message client.'
+                    : 'Collez un email, un SMS ou vos notes de métré : l’IA extrait le client, les postes et les quantités de votre catalogue.'}
+                </p>
+                <ul className="flex flex-col gap-2 text-meta text-secondary">
+                  <li className="rounded-field bg-bg px-3 py-2">
+                    <strong className="text-text">Client & adresse :</strong> nom, commune ou chantier
+                  </li>
+                  <li className="rounded-field bg-bg px-3 py-2">
+                    <strong className="text-text">Postes & quantités :</strong> surfaces en m², unités, forfaits
+                  </li>
+                  <li className="rounded-field bg-bg px-3 py-2">
+                    <strong className="text-text">Précisions :</strong> accès, contraintes, remise souhaitée
+                  </li>
+                </ul>
+                <Link to="/devis/dictees" className="text-corps font-bold text-accent hover:underline">
+                  Voir l’historique des dictées →
+                </Link>
+              </Carte>
+            </aside>
+          </div>
         )}
       </main>
     </div>

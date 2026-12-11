@@ -4,6 +4,7 @@ import { conditionsAcceptees, useConsentements } from '../m1/requetes'
 import { BandeauNotifications } from '../m2/BandeauNotifications'
 import { SynchroDictees } from '../m2/SynchroDictees'
 import { SynchroHorsLigne } from '../horsLigne/SynchroHorsLigne'
+import { BoutonFeedbackBeta } from '../ui/BoutonFeedbackBeta'
 import { GabaritApplication } from '../ui/GabaritApplication'
 import { Icone } from '../ui/Icone'
 import { useSession } from './contexte'
@@ -101,6 +102,7 @@ export function RouteProtegee({
       <SynchroDictees />
       <SynchroHorsLigne />
       {sansPorte ? children : <PorteConditions>{children}</PorteConditions>}
+      <BoutonFeedbackBeta />
     </GabaritApplication>
   )
 }
