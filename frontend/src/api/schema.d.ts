@@ -1578,6 +1578,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister Feedbacks
+         * @description Liste les derniers retours bêta envoyés par l'entreprise courante.
+         */
+        get: operations["lister_feedbacks_feedback_get"];
+        put?: never;
+        /**
+         * Creer Feedback
+         * @description Enregistre un retour bêta rattaché à l'entreprise et à l'utilisateur courant.
+         */
+        post: operations["creer_feedback_feedback_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -2891,7 +2915,7 @@ export interface components {
          */
         DevisUpdate: {
             /** Acompte Pourcentage */
-            acompte_pourcentage?: (number | string) | null;
+            acompte_pourcentage?: string | null;
             /** Chantier Id */
             chantier_id?: string | null;
             /** Client Id */
@@ -3047,13 +3071,13 @@ export interface components {
          */
         EntrepriseUpdate: {
             /** Acompte Pourcentage Defaut */
-            acompte_pourcentage_defaut?: number | string | null;
+            acompte_pourcentage_defaut?: string | null;
             /** Adresse Siege */
             adresse_siege?: string | null;
             /** Autres Assurances */
             autres_assurances?: components["schemas"]["AutreAssurance"][] | null;
             /** Capital Social */
-            capital_social?: number | string | null;
+            capital_social?: string | null;
             /** Code Ape */
             code_ape?: string | null;
             /** Conditions Paiement Defaut */
@@ -3097,7 +3121,7 @@ export interface components {
             /** Soumis Decennale */
             soumis_decennale?: boolean | null;
             /** Taux Tva Defaut */
-            taux_tva_defaut?: number | string | null;
+            taux_tva_defaut?: string | null;
             /** Telephone Contact */
             telephone_contact?: string | null;
         };
@@ -3269,7 +3293,7 @@ export interface components {
             /** Objet */
             objet?: string | null;
             /** Pourcentage Acompte */
-            pourcentage_acompte?: number | string | null;
+            pourcentage_acompte?: string | null;
             /**
              * Type Facture
              * @default FINALE
@@ -3448,6 +3472,59 @@ export interface components {
             objet?: string | null;
             /** Penalites Retard */
             penalites_retard?: string | null;
+        };
+        /** FeedbackCreate */
+        FeedbackCreate: {
+            /**
+             * Categorie
+             * @enum {string}
+             */
+            categorie: "BUG" | "UX" | "IDEE" | "AUTRE";
+            /** Message */
+            message: string;
+            /** Note */
+            note?: number | null;
+            /** Page */
+            page: string;
+            /**
+             * Plateforme
+             * @default web
+             * @enum {string}
+             */
+            plateforme: "web" | "ios" | "android";
+            /** Viewport */
+            viewport?: string | null;
+        };
+        /** FeedbackOut */
+        FeedbackOut: {
+            /**
+             * Categorie
+             * @enum {string}
+             */
+            categorie: "BUG" | "UX" | "IDEE" | "AUTRE";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Message */
+            message: string;
+            /** Note */
+            note?: number | null;
+            /** Page */
+            page: string;
+            /**
+             * Plateforme
+             * @enum {string}
+             */
+            plateforme: "web" | "ios" | "android";
+            /** Viewport */
+            viewport?: string | null;
         };
         /** ForgotPasswordRequest */
         ForgotPasswordRequest: {
@@ -3655,16 +3732,17 @@ export interface components {
             /** Prestation Id */
             prestation_id?: string | null;
             /** Prix Unitaire Ht */
-            prix_unitaire_ht?: (number | string) | null;
+            prix_unitaire_ht?: string | null;
             /**
              * Quantite
              * @default 1
              * @example 1.5
+             * @example 1.5
              */
-            quantite: number | string;
+            quantite: string;
             remise?: components["schemas"]["RemiseIn"] | null;
             /** Taux Tva */
-            taux_tva?: (number | string) | null;
+            taux_tva?: string | null;
             /** Type Ligne */
             type_ligne?: ("MAIN_OEUVRE" | "FOURNITURE" | "FORFAIT") | null;
             /** Unite */
@@ -3677,17 +3755,19 @@ export interface components {
             /**
              * Prix Unitaire Ht
              * @example 45.50
+             * @example 45.50
              */
-            prix_unitaire_ht: number | string;
+            prix_unitaire_ht: string;
             /**
              * Quantite
              * @default 1
              * @example 1.5
+             * @example 1.5
              */
-            quantite: number | string;
+            quantite: string;
             remise?: components["schemas"]["RemiseIn"] | null;
             /** Taux Tva */
-            taux_tva?: (number | string) | null;
+            taux_tva?: string | null;
             /**
              * Type Ligne
              * @default FORFAIT
@@ -3731,12 +3811,12 @@ export interface components {
             /** Designation */
             designation?: string | null;
             /** Prix Unitaire Ht */
-            prix_unitaire_ht?: (number | string) | null;
+            prix_unitaire_ht?: string | null;
             /** Quantite */
-            quantite?: (number | string) | null;
+            quantite?: string | null;
             remise?: components["schemas"]["RemiseIn"] | null;
             /** Taux Tva */
-            taux_tva?: (number | string) | null;
+            taux_tva?: string | null;
             /** Type Ligne */
             type_ligne?: ("MAIN_OEUVRE" | "FOURNITURE" | "FORFAIT") | null;
             /** Unite */
@@ -3783,12 +3863,12 @@ export interface components {
             /** Designation */
             designation?: string | null;
             /** Prix Unitaire Ht */
-            prix_unitaire_ht?: (number | string) | null;
+            prix_unitaire_ht?: string | null;
             /** Quantite */
-            quantite?: (number | string) | null;
+            quantite?: string | null;
             remise?: components["schemas"]["RemiseIn"] | null;
             /** Taux Tva */
-            taux_tva?: (number | string) | null;
+            taux_tva?: string | null;
             /** Type Ligne */
             type_ligne?: ("MAIN_OEUVRE" | "FOURNITURE" | "FORFAIT") | null;
             /** Unite */
@@ -3925,7 +4005,7 @@ export interface components {
             /** Metier */
             metier?: ("PLOMBERIE" | "ELECTRICITE" | "PEINTURE" | "MACONNERIE" | "CARRELAGE" | "MENUISERIE" | "PLATRERIE" | "AUTRE") | null;
             /** Prix Unitaire Ht */
-            prix_unitaire_ht?: (number | string) | null;
+            prix_unitaire_ht?: string | null;
             /**
              * Type Ligne
              * @enum {string}
@@ -3981,7 +4061,7 @@ export interface components {
             /** Metier */
             metier?: ("PLOMBERIE" | "ELECTRICITE" | "PEINTURE" | "MACONNERIE" | "CARRELAGE" | "MENUISERIE" | "PLATRERIE" | "AUTRE") | null;
             /** Prix Unitaire Ht */
-            prix_unitaire_ht?: (number | string) | null;
+            prix_unitaire_ht?: string | null;
             /** Type Ligne */
             type_ligne?: ("MAIN_OEUVRE" | "FOURNITURE" | "FORFAIT") | null;
             /** Unite */
@@ -4046,8 +4126,9 @@ export interface components {
             /**
              * Montant Ttc
              * @example 45.50
+             * @example 45.50
              */
-            montant_ttc: number | string;
+            montant_ttc: string;
             /** Reference */
             reference?: string | null;
         };
@@ -4154,8 +4235,9 @@ export interface components {
             /**
              * Valeur
              * @example 45.50
+             * @example 45.50
              */
-            valeur: number | string;
+            valeur: string;
         };
         /** RemiseOut */
         RemiseOut: {
@@ -7602,6 +7684,59 @@ export interface operations {
                 };
                 content: {
                     "text/xml": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lister_feedbacks_feedback_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackOut"][];
+                };
+            };
+        };
+    };
+    creer_feedback_feedback_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackOut"];
                 };
             };
             /** @description Validation Error */

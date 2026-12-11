@@ -49,6 +49,7 @@ export function Gabarit() {
         </NavLink>
         <nav aria-label="Back-office" className="flex flex-col gap-1">
           <Lien vers="/pilotes" icone="repertoire">Pilotes</Lien>
+          <Lien vers="/feedbacks" icone="bulle">Retours bêta</Lien>
           <Lien vers="/journal" icone="liste">Journal d’administration</Lien>
         </nav>
         <div className="mt-auto flex flex-col gap-3">

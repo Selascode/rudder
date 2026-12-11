@@ -45,6 +45,7 @@ from app.modules.m7_backoffice.schemas import (
     ContacterPiloteOut,
     ContacterPiloteRequest,
     EntreeJournal,
+    FeedbackBetaBoOut,
     ImportCatalogueOut,
     InfoSireneBoOut,
     InvitationOut,
@@ -401,3 +402,17 @@ async def desactiver_membre(membre_id: UUID, session: SessionEquipe) -> Response
     membre, s = session
     await service.desactiver_membre(s, membre, membre_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/feedbacks", response_model=list[FeedbackBetaBoOut])
+async def lister_feedbacks_beta(
+    session: SessionEquipe,
+    categorie: Literal["BUG", "UX", "IDEE", "AUTRE"] | None = None,
+    limite: Annotated[int, Query(ge=1, le=200)] = 100,
+) -> list[FeedbackBetaBoOut]:
+    """Retours bêta soumis par les testeurs dans l'application (migration 0020)."""
+    _, s = session
+    retours = await comptes_bo.lister_feedbacks_backoffice(
+        s, categorie=categorie, limite=limite
+    )
+    return [FeedbackBetaBoOut.model_validate(r) for r in retours]

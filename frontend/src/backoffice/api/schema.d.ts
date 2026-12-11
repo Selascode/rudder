@@ -62,6 +62,26 @@ export interface paths {
         patch: operations["changer_abonnement_admin_entreprises__entreprise_id__abonnement_patch"];
         trace?: never;
     };
+    "/admin/feedbacks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister Feedbacks Beta
+         * @description Retours bêta soumis par les testeurs dans l'application (migration 0020).
+         */
+        get: operations["lister_feedbacks_beta_admin_feedbacks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/journal": {
         parameters: {
             query?: never;
@@ -627,13 +647,13 @@ export interface components {
          */
         EntrepriseUpdate: {
             /** Acompte Pourcentage Defaut */
-            acompte_pourcentage_defaut?: number | string | null;
+            acompte_pourcentage_defaut?: string | null;
             /** Adresse Siege */
             adresse_siege?: string | null;
             /** Autres Assurances */
             autres_assurances?: components["schemas"]["AutreAssurance"][] | null;
             /** Capital Social */
-            capital_social?: number | string | null;
+            capital_social?: string | null;
             /** Code Ape */
             code_ape?: string | null;
             /** Conditions Paiement Defaut */
@@ -677,7 +697,7 @@ export interface components {
             /** Soumis Decennale */
             soumis_decennale?: boolean | null;
             /** Taux Tva Defaut */
-            taux_tva_defaut?: number | string | null;
+            taux_tva_defaut?: string | null;
             /** Telephone Contact */
             telephone_contact?: string | null;
         };
@@ -687,6 +707,46 @@ export interface components {
             motif_rejet: string;
             /** Numero Ligne */
             numero_ligne: number;
+        };
+        /** FeedbackBetaBoOut */
+        FeedbackBetaBoOut: {
+            /**
+             * Categorie
+             * @enum {string}
+             */
+            categorie: "BUG" | "UX" | "IDEE" | "AUTRE";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Entreprise Id
+             * Format: uuid
+             */
+            entreprise_id: string;
+            /** Entreprise Nom */
+            entreprise_nom?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Message */
+            message: string;
+            /** Note */
+            note?: number | null;
+            /** Page */
+            page: string;
+            /**
+             * Plateforme
+             * @enum {string}
+             */
+            plateforme: "web" | "ios" | "android";
+            /** Utilisateur Email */
+            utilisateur_email?: string | null;
+            /** Viewport */
+            viewport?: string | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1148,6 +1208,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AbonnementOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lister_feedbacks_beta_admin_feedbacks_get: {
+        parameters: {
+            query?: {
+                categorie?: ("BUG" | "UX" | "IDEE" | "AUTRE") | null;
+                limite?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackBetaBoOut"][];
                 };
             };
             /** @description Validation Error */

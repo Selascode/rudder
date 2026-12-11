@@ -2653,21 +2653,9 @@
           "acompte_pourcentage": {
             "anyOf": [
               {
-                "anyOf": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "string"
-                  }
-                ],
-                "decimal_places": 2,
-                "examples": [
-                  "20"
-                ],
-                "ge": 0,
-                "le": 100,
-                "max_digits": 5
+                "example": "20",
+                "pattern": "^[0-9]{1,3}(\\.[0-9]{1,2})?$",
+                "type": "string"
               },
               {
                 "type": "null"
@@ -3257,11 +3245,8 @@
           "acompte_pourcentage_defaut": {
             "anyOf": [
               {
-                "maximum": 100.0,
-                "minimum": 0.0,
-                "type": "number"
-              },
-              {
+                "example": "20.00",
+                "pattern": "^[0-9]{1,3}(\\.[0-9]{1,2})?$",
                 "type": "string"
               },
               {
@@ -3300,10 +3285,8 @@
           "capital_social": {
             "anyOf": [
               {
-                "minimum": 0.0,
-                "type": "number"
-              },
-              {
+                "example": "10000.00",
+                "pattern": "^[0-9]{1,12}(\\.[0-9]{1,2})?$",
                 "type": "string"
               },
               {
@@ -3576,11 +3559,8 @@
           "taux_tva_defaut": {
             "anyOf": [
               {
-                "maximum": 100.0,
-                "minimum": 0.0,
-                "type": "number"
-              },
-              {
+                "example": "20.00",
+                "pattern": "^[0-9]{1,3}(\\.[0-9]{1,2})?$",
                 "type": "string"
               },
               {
@@ -4123,11 +4103,8 @@
           "pourcentage_acompte": {
             "anyOf": [
               {
-                "exclusiveMinimum": 0.0,
-                "maximum": 100.0,
-                "type": "number"
-              },
-              {
+                "example": "30.00",
+                "pattern": "^[0-9]{1,3}(\\.[0-9]{1,2})?$",
                 "type": "string"
               },
               {
@@ -4836,6 +4813,148 @@
         "title": "FactureUpdate",
         "type": "object"
       },
+      "FeedbackCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "categorie": {
+            "enum": [
+              "BUG",
+              "UX",
+              "IDEE",
+              "AUTRE"
+            ],
+            "title": "Categorie",
+            "type": "string"
+          },
+          "message": {
+            "maxLength": 2000,
+            "minLength": 3,
+            "title": "Message",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maximum": 5.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "page": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Page",
+            "type": "string"
+          },
+          "plateforme": {
+            "default": "web",
+            "enum": [
+              "web",
+              "ios",
+              "android"
+            ],
+            "title": "Plateforme",
+            "type": "string"
+          },
+          "viewport": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Viewport"
+          }
+        },
+        "required": [
+          "categorie",
+          "page",
+          "message"
+        ],
+        "title": "FeedbackCreate",
+        "type": "object"
+      },
+      "FeedbackOut": {
+        "properties": {
+          "categorie": {
+            "enum": [
+              "BUG",
+              "UX",
+              "IDEE",
+              "AUTRE"
+            ],
+            "title": "Categorie",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "page": {
+            "title": "Page",
+            "type": "string"
+          },
+          "plateforme": {
+            "enum": [
+              "web",
+              "ios",
+              "android"
+            ],
+            "title": "Plateforme",
+            "type": "string"
+          },
+          "viewport": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Viewport"
+          }
+        },
+        "required": [
+          "id",
+          "categorie",
+          "page",
+          "plateforme",
+          "message",
+          "created_at"
+        ],
+        "title": "FeedbackOut",
+        "type": "object"
+      },
       "ForgotPasswordRequest": {
         "additionalProperties": false,
         "properties": {
@@ -5454,20 +5573,9 @@
           "prix_unitaire_ht": {
             "anyOf": [
               {
-                "anyOf": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "string"
-                  }
-                ],
-                "decimal_places": 2,
-                "examples": [
-                  "45.50"
-                ],
-                "ge": 0,
-                "max_digits": 10
+                "example": "45.50",
+                "pattern": "^[0-9]{1,8}(\\.[0-9]{1,2})?$",
+                "type": "string"
               },
               {
                 "type": "null"
@@ -5476,22 +5584,14 @@
             "title": "Prix Unitaire Ht"
           },
           "quantite": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "string"
-              }
-            ],
-            "decimal_places": 2,
             "default": "1",
+            "example": "1.5",
             "examples": [
               "1.5"
             ],
-            "gt": 0,
-            "max_digits": 10,
-            "title": "Quantite"
+            "pattern": "^[0-9]{1,8}(\\.[0-9]{1,2})?$",
+            "title": "Quantite",
+            "type": "string"
           },
           "remise": {
             "anyOf": [
@@ -5506,21 +5606,9 @@
           "taux_tva": {
             "anyOf": [
               {
-                "anyOf": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "string"
-                  }
-                ],
-                "decimal_places": 2,
-                "examples": [
-                  "20"
-                ],
-                "ge": 0,
-                "le": 100,
-                "max_digits": 5
+                "example": "20",
+                "pattern": "^[0-9]{1,3}(\\.[0-9]{1,2})?$",
+                "type": "string"
               },
               {
                 "type": "null"
@@ -5581,39 +5669,23 @@
             "type": "string"
           },
           "prix_unitaire_ht": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "string"
-              }
-            ],
-            "decimal_places": 2,
+            "example": "45.50",
             "examples": [
               "45.50"
             ],
-            "ge": 0,
-            "max_digits": 10,
-            "title": "Prix Unitaire Ht"
+            "pattern": "^[0-9]{1,8}(\\.[0-9]{1,2})?$",
+            "title": "Prix Unitaire Ht",
+            "type": "string"
           },
           "quantite": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "string"
-              }
-            ],
-            "decimal_places": 2,
             "default": "1",
+            "example": "1.5",
             "examples": [
               "1.5"
             ],
-            "gt": 0,
-            "max_digits": 10,
-            "title": "Quantite"
+            "pattern": "^[0-9]{1,8}(\\.[0-9]{1,2})?$",
+            "title": "Quantite",
+            "type": "string"
           },
           "remise": {
             "anyOf": [
@@ -5628,21 +5700,9 @@
           "taux_tva": {
             "anyOf": [
               {
-                "anyOf": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "string"
-                  }
-                ],
-                "decimal_places": 2,
-                "examples": [
-                  "20"
-                ],
-                "ge": 0,
-                "le": 100,
-                "max_digits": 5
+                "example": "20",
+                "pattern": "^[0-9]{1,3}(\\.[0-9]{1,2})?$",
+                "type": "string"
               },
               {
                 "type": "null"
@@ -5768,20 +5828,9 @@
           "prix_unitaire_ht": {
             "anyOf": [
               {
-                "anyOf": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "string"
-                  }
-                ],
-                "decimal_places": 2,
-                "examples": [
-                  "45.50"
-                ],
-                "ge": 0,
-                "max_digits": 10
+                "example": "45.50",
+                "pattern": "^[0-9]{1,8}(\\.[0-9]{1,2})?$",
+                "type": "string"
               },
               {
                 "type": "null"
@@ -5792,20 +5841,9 @@
           "quantite": {
             "anyOf": [
               {
-                "anyOf": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "string"
-                  }
-                ],
-                "decimal_places": 2,
-                "examples": [
-                  "1.5"
-                ],
-                "gt": 0,
-                "max_digits": 10
+                "example": "1.5",
+                "pattern": "^[0-9]{1,8}(\\.[0-9]{1,2})?$",
+                "type": "string"
               },
               {
                 "type": "null"
@@ -5826,21 +5864,9 @@
           "taux_tva": {
             "anyOf": [
               {
-                "anyOf": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "string"
-                  }
-                ],
-                "decimal_places": 2,
-                "examples": [
-                  "20"
-                ],
-                "ge": 0,
-                "le": 100,
-                "max_digits": 5
+                "example": "20",
+                "pattern": "^[0-9]{1,3}(\\.[0-9]{1,2})?$",
+                "type": "string"
               },
               {
                 "type": "null"
@@ -6006,20 +6032,9 @@
           "prix_unitaire_ht": {
             "anyOf": [
               {
-                "anyOf": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "string"
-                  }
-                ],
-                "decimal_places": 2,
-                "examples": [
-                  "45.50"
-                ],
-                "ge": 0,
-                "max_digits": 10
+                "example": "45.50",
+                "pattern": "^[0-9]{1,8}(\\.[0-9]{1,2})?$",
+                "type": "string"
               },
               {
                 "type": "null"
@@ -6030,20 +6045,9 @@
           "quantite": {
             "anyOf": [
               {
-                "anyOf": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "string"
-                  }
-                ],
-                "decimal_places": 2,
-                "examples": [
-                  "1.5"
-                ],
-                "gt": 0,
-                "max_digits": 10
+                "example": "1.5",
+                "pattern": "^[0-9]{1,8}(\\.[0-9]{1,2})?$",
+                "type": "string"
               },
               {
                 "type": "null"
@@ -6064,21 +6068,9 @@
           "taux_tva": {
             "anyOf": [
               {
-                "anyOf": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "string"
-                  }
-                ],
-                "decimal_places": 2,
-                "examples": [
-                  "20"
-                ],
-                "ge": 0,
-                "le": 100,
-                "max_digits": 5
+                "example": "20",
+                "pattern": "^[0-9]{1,3}(\\.[0-9]{1,2})?$",
+                "type": "string"
               },
               {
                 "type": "null"
@@ -6478,20 +6470,9 @@
           "prix_unitaire_ht": {
             "anyOf": [
               {
-                "anyOf": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "string"
-                  }
-                ],
-                "decimal_places": 2,
-                "examples": [
-                  "45.50"
-                ],
-                "ge": 0,
-                "max_digits": 10
+                "example": "45.50",
+                "pattern": "^[0-9]{1,8}(\\.[0-9]{1,2})?$",
+                "type": "string"
               },
               {
                 "type": "null"
@@ -6688,20 +6669,9 @@
           "prix_unitaire_ht": {
             "anyOf": [
               {
-                "anyOf": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "string"
-                  }
-                ],
-                "decimal_places": 2,
-                "examples": [
-                  "45.50"
-                ],
-                "ge": 0,
-                "max_digits": 10
+                "example": "45.50",
+                "pattern": "^[0-9]{1,8}(\\.[0-9]{1,2})?$",
+                "type": "string"
               },
               {
                 "type": "null"
@@ -6911,21 +6881,13 @@
             "type": "string"
           },
           "montant_ttc": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "string"
-              }
-            ],
-            "decimal_places": 2,
+            "example": "45.50",
             "examples": [
               "45.50"
             ],
-            "ge": 0,
-            "max_digits": 10,
-            "title": "Montant Ttc"
+            "pattern": "^[0-9]{1,8}(\\.[0-9]{1,2})?$",
+            "title": "Montant Ttc",
+            "type": "string"
           },
           "reference": {
             "anyOf": [
@@ -7220,21 +7182,13 @@
             "type": "string"
           },
           "valeur": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "string"
-              }
-            ],
-            "decimal_places": 2,
+            "example": "45.50",
             "examples": [
               "45.50"
             ],
-            "ge": 0,
-            "max_digits": 10,
-            "title": "Valeur"
+            "pattern": "^[0-9]{1,8}(\\.[0-9]{1,2})?$",
+            "title": "Valeur",
+            "type": "string"
           }
         },
         "required": [
@@ -13059,6 +13013,82 @@
         "summary": "Xml Facture",
         "tags": [
           "factures"
+        ]
+      }
+    },
+    "/feedback": {
+      "get": {
+        "description": "Liste les derniers retours bêta envoyés par l'entreprise courante.",
+        "operationId": "lister_feedbacks_feedback_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FeedbackOut"
+                  },
+                  "title": "Response Lister Feedbacks Feedback Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lister Feedbacks",
+        "tags": [
+          "feedback"
+        ]
+      },
+      "post": {
+        "description": "Enregistre un retour bêta rattaché à l'entreprise et à l'utilisateur courant.",
+        "operationId": "creer_feedback_feedback_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Creer Feedback",
+        "tags": [
+          "feedback"
         ]
       }
     },
