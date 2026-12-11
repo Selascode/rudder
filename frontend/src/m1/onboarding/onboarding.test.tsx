@@ -137,6 +137,21 @@ describe('E03 — Identité', () => {
     // Aucun statut inventé : pas de badge « Vérifié » sur le SIRET.
     expect(screen.queryByText('Vérifié')).not.toBeInTheDocument()
   })
+
+  it('conserve une forme juridique hors liste sans l’effacer et traite « EI » sans capital', async () => {
+    avecMoi(entrepriseVide({ forme_juridique: 'SCOP' }))
+    rendreApplication('/onboarding/entreprise', connecte)
+    const select = await screen.findByLabelText('Forme juridique')
+    expect(select).toHaveValue('SCOP')
+    expect(screen.getByLabelText(/Capital social/)).toBeInTheDocument()
+  })
+
+  it('affiche « EI » sans demander de capital social', async () => {
+    avecMoi(entrepriseVide({ forme_juridique: 'EI' }))
+    rendreApplication('/onboarding/entreprise', connecte)
+    expect(await screen.findByLabelText('Forme juridique')).toHaveValue('EI')
+    expect(screen.queryByLabelText(/Capital social/)).not.toBeInTheDocument()
+  })
 })
 
 describe('E03 — Logo (US-04)', () => {
