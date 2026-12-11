@@ -32,6 +32,7 @@ from app.modules.m4_clients.schemas import (
     ClientOut,
     ClientUpdate,
     CompteurClients,
+    DossierClientCompletOut,
     NoteCreate,
     PieceDossierOut,
     TypeClient,
@@ -83,6 +84,12 @@ async def creer_client(data: ClientCreate, s: TenantDb) -> ClientDetail:
 @router.get("/clients/{client_id}", response_model=ClientDetail)
 async def lire_client(client_id: UUID, s: TenantDb) -> ClientDetail:
     return await service.lire_client(s, client_id)
+
+
+@router.get("/clients/{client_id}/dossier-complet", response_model=DossierClientCompletOut)
+async def dossier_complet_client(client_id: UUID, s: TenantDb) -> DossierClientCompletOut:
+    """US-36 : dossier client complet (KPI financiers, devis, factures, planning, chronologie)."""
+    return await service.dossier_complet(s, client_id)
 
 
 @router.patch("/clients/{client_id}", response_model=ClientDetail)

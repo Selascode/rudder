@@ -2,6 +2,8 @@
 
 import asyncio
 import logging
+from datetime import UTC, datetime
+from decimal import ROUND_HALF_UP, Decimal
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException, status
@@ -34,11 +36,18 @@ from app.modules.m4_clients.schemas import (
     ClientUpdate,
     CompteurClients,
     DevisClientOut,
+    DossierClientCompletOut,
+    EvenementChronologieClient,
+    FactureClientOut,
+    IndicateursDossierClient,
+    InterventionClientOut,
     NoteCreate,
     PieceDossierOut,
     TypeClient,
 )
 from app.modules.m5_devis import contrat as m5_contrat
+from app.modules.m9_planning import contrat as m9_contrat
+from app.modules.m10_facturation import contrat as m10_contrat
 
 logger = logging.getLogger(__name__)
 
@@ -305,3 +314,130 @@ async def supprimer_piece(s: AsyncSession, piece_id: UUID) -> str | None:
     if supprimee["type_element"] == "PHOTO" and supprimee["fichier_url"]:
         return str(supprimee["fichier_url"])
     return None
+
+
+async def dossier_complet(s: AsyncSession, client_id: UUID) -> DossierClientCompletOut:
+    """US-36 : agrège devis, factures, interventions, notes/photos et KPI Decimal."""
+    detail = await lire_client(s, client_id)
+    factures = await m10_contrat.factures_du_client(s, client_id)
+    interventions = await m9_contrat.interventions_du_client(s, client_id)
+
+    centime = Decimal("0.01")
+    total_devis_acceptes = sum(
+        (d.total_ttc or Decimal(0) for d in detail.devis if d.statut == "ACCEPTE"),
+        Decimal("0.00"),
+    ).quantize(centime, rounding=ROUND_HALF_UP)
+
+    factures_actives = [
+        f
+        for f in factures
+        if f.statut not in ("BROUILLON", "ANNULEE") and f.type_facture != "AVOIR"
+    ]
+    total_facture = sum((f.total_ttc for f in factures_actives), Decimal("0.00")).quantize(
+        centime, rounding=ROUND_HALF_UP
+    )
+    total_encaisse = sum((f.montant_regle_ttc for f in factures_actives), Decimal("0.00")).quantize(
+        centime, rounding=ROUND_HALF_UP
+    )
+    reste_facturer = max(Decimal("0.00"), total_devis_acceptes - total_facture).quantize(
+        centime, rounding=ROUND_HALF_UP
+    )
+    reste_encaisser = max(Decimal("0.00"), total_facture - total_encaisse).quantize(
+        centime, rounding=ROUND_HALF_UP
+    )
+
+    evenements: list[EvenementChronologieClient] = []
+    for d in detail.devis:
+        evenements.append(
+            EvenementChronologieClient(
+                type_evenement="DEVIS",
+                horodatage=d.created_at,
+                titre=f"Devis {d.numero or f'brouillon v{d.numero_version}'}",
+                sous_titre=d.objet,
+                statut=d.statut,
+                montant_ttc=d.total_ttc,
+                reference_id=d.id,
+            )
+        )
+    for f in factures:
+        evenements.append(
+            EvenementChronologieClient(
+                type_evenement="FACTURE",
+                horodatage=f.created_at,
+                titre=f"{f.type_facture.capitalize()} {f.numero or 'brouillon'}",
+                sous_titre=f.objet,
+                statut=f.statut,
+                montant_ttc=f.total_ttc,
+                reference_id=f.id,
+            )
+        )
+    for iv in interventions:
+        evenements.append(
+            EvenementChronologieClient(
+                type_evenement="INTERVENTION",
+                horodatage=iv.date_debut,
+                titre=iv.titre,
+                sous_titre=iv.notes,
+                statut=iv.statut,
+                reference_id=iv.id,
+            )
+        )
+    for p in detail.pieces:
+        evenements.append(
+            EvenementChronologieClient(
+                type_evenement="PIECE",
+                horodatage=p.created_at,
+                titre="Photo chantier" if p.type_element == "PHOTO" else "Note dossier",
+                sous_titre=p.texte_note or p.chantier_libelle,
+                reference_id=p.id,
+            )
+        )
+    evenements.sort(
+        key=lambda e: (
+            e.horodatage.astimezone(UTC)
+            if e.horodatage.tzinfo
+            else datetime.combine(e.horodatage.date(), e.horodatage.time(), tzinfo=UTC)
+        ),
+        reverse=True,
+    )
+
+    return DossierClientCompletOut(
+        client=detail,
+        indicateurs=IndicateursDossierClient(
+            total_devis_acceptes_ttc=total_devis_acceptes,
+            total_facture_ttc=total_facture,
+            total_encaisse_ttc=total_encaisse,
+            reste_a_facturer_ttc=reste_facturer,
+            reste_a_encaisser_ttc=reste_encaisser,
+        ),
+        factures=[
+            FactureClientOut(
+                id=f.id,
+                numero=f.numero,
+                type_facture=f.type_facture,
+                statut=f.statut,
+                objet=f.objet,
+                total_ttc=f.total_ttc,
+                montant_regle_ttc=f.montant_regle_ttc,
+                pdp_statut=f.pdp_statut,
+                date_emission=f.date_emission,
+                date_echeance=f.date_echeance,
+                created_at=f.created_at,
+            )
+            for f in factures
+        ],
+        interventions=[
+            InterventionClientOut(
+                id=iv.id,
+                titre=iv.titre,
+                date_debut=iv.date_debut,
+                date_fin=iv.date_fin,
+                statut=iv.statut,
+                chantier_id=iv.chantier_id,
+                devis_id=iv.devis_id,
+                notes=iv.notes,
+            )
+            for iv in interventions
+        ],
+        chronologie=evenements,
+    )
