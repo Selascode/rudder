@@ -91,6 +91,7 @@ IA locale de test (PR #29, DEC-048, DEC-049) fusionnée. Parcours téléphone (`
 - **Montants en texte dans `PATCH /entreprise`** (DEC-020, RG_03) : `capital_social` et `taux_tva_defaut` acceptent encore un nombre JSON ; à aligner sur le type `PrixHT` (refus des nombres) avec le frontend M1.
 
 ## Points bloquants / à trancher
+- **Assurance décennale absente des factures (RG_07)** : elle figure sur les devis, mais ni dans `gabarits/facture.html`, ni dans le `snapshot_legal` construit par `emettre_facture()` (migration `0018`). À corriger avant toute facture réelle ; les factures déjà émises restent immuables. À voir en même temps : l'indemnité de 40 € « (B2B) » s'affiche aussi pour les particuliers.
 - **Maquette Figma, points ouverts** :
   - aucune variable ni aucun style ;
   - avatar « CL » de D10 en blanc sur menthe (conservé tel quel, décision du 2026-12-01) ;

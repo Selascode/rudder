@@ -330,7 +330,8 @@
 ## 2026-12-11 — Graphe de connaissances graphify
 - Fait : `.graphifyignore`, `graphify-out/` dans `.gitignore`, graphe construit en local (403 fichiers, 5 574 nœuds, 18 673 liens avant cette mise à jour des docs), section `## graphify` et limites dans CLAUDE.md, hooks Claude Code dans `.claude/settings.json` (commande portable au lieu du chemin absolu écrit par l'installateur), mode d'emploi dans `backend/README.md`, arborescence du doc 03.
 - Documentation remise à niveau : `m9_planning`, `m10_facturation` et `m11_abonnement` ajoutés à CLAUDE.md §3 et au doc 03 (§2 et §6).
-- Skills du projet `new-slice` (modules jusqu'à `m11_abonnement`) et `devis-compliance` versionnées.
+- Skills du projet `new-slice` (modules jusqu'à `m11_abonnement`) et `devis-compliance` versionnées ; `devis-compliance` couvre désormais `m10_facturation`.
+- Écart constaté en rédigeant ce contrôle, non corrigé : assurance décennale absente des factures (voir AVANCEMENT, points bloquants).
 - Décision : DEC-066.
 - Vérifié : `.env` et `.mcp.json` absents du graphe ; hooks sans erreur avec et sans graphify ; `importers app.modules.m5_devis.contrat` identique à `grep` (10 fichiers).
 - Limites constatées : SQL des migrations `0002+` non indexé ; `importers` avec un chemin mélange les `contrat.py`.
