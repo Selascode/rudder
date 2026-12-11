@@ -234,6 +234,33 @@ class RefusIn(BaseModel):
     motif: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] | None = None
 
 
+class AvenantCreate(BaseModel):
+    """Création d'un avenant lié à un devis principal (US-22)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    objet: Texte255 | None = None
+
+
+class DevisRelancesUpdate(BaseModel):
+    """Configuration des relances propres à un devis (US-37, E14 bis)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    relances_actives: bool | None = None
+    relances_delais_jours: (
+        Annotated[list[Annotated[int, Field(ge=1, le=180)]], Field(min_length=1, max_length=10)]
+        | None
+    ) = None
+
+    @field_validator("relances_actives")
+    @classmethod
+    def _actives_non_nul(cls, v: bool | None) -> bool:
+        if v is None:
+            raise ValueError("relances_actives ne peut pas être null")
+        return v
+
+
 class DevisResume(BaseModel):
     """Ligne de la liste des devis (D06)."""
 
@@ -244,6 +271,8 @@ class DevisResume(BaseModel):
     # Numéro du dossier, attribué à la première validation (RG_04) ; None avant.
     numero_dossier: str | None
     numero_version: int
+    type_devis: Literal["STANDARD", "AVENANT"] = "STANDARD"
+    devis_principal_id: UUID | None = None
     statut: Statut
     mode_creation: str
     objet: str | None
@@ -345,4 +374,8 @@ class DevisDetail(DevisResume):
     # Raisons qui empêchent la validation (vide : validable). Toujours vide après validation.
     blocages_validation: list[str]
     notes: list[NoteOut]
+    numero_devis_principal: str | None = None
+    avenants: list[DevisResume] = []
+    relances_actives: bool = True
+    relances_delais_jours: list[int] | None = None
     snapshot_legal: dict[str, Any] | None  # figé à la validation (mentions RG_07)

@@ -75,6 +75,8 @@ class DevisFige:
     totaux_tva: tuple[TvaFigee, ...]
     snapshot: Mapping[str, Any]  # snapshot_legal figé par valider_devis() (RG_05)
     pdf_url: str | None
+    type_devis: str = "STANDARD"
+    numero_devis_principal: str | None = None
 
 
 async def devis_fige(s: AsyncSession, devis_id: UUID) -> DevisFige | None:
@@ -136,6 +138,8 @@ async def devis_fige(s: AsyncSession, devis_id: UUID) -> DevisFige | None:
         ),
         snapshot=snapshot,
         pdf_url=brut.pdf_url,
+        type_devis=d.type_devis,
+        numero_devis_principal=d.numero_devis_principal,
     )
 
 
@@ -483,6 +487,22 @@ async def devis_en_cours_par_client(s: AsyncSession) -> dict[UUID, int]:
         .all()
     )
     return {lg["client_id"]: int(lg["total"]) for lg in lignes}
+
+
+async def client_du_devis(s: AsyncSession, devis_id: UUID) -> UUID | None:
+    """Identifiant du client d'un devis (lecture seule pour m10_facturation)."""
+    val = (
+        await s.execute(text("SELECT client_id FROM devis WHERE id = :id"), {"id": devis_id})
+    ).scalar_one_or_none()
+    return UUID(str(val)) if val is not None else None
+
+
+async def chantier_du_devis(s: AsyncSession, devis_id: UUID) -> UUID | None:
+    """Identifiant du chantier d'un devis (lecture seule pour m10_facturation)."""
+    val = (
+        await s.execute(text("SELECT chantier_id FROM devis WHERE id = :id"), {"id": devis_id})
+    ).scalar_one_or_none()
+    return UUID(str(val)) if val is not None else None
 
 
 async def devis_du_client(s: AsyncSession, client_id: UUID) -> tuple[ResumeDevisClient, ...]:

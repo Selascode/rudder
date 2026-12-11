@@ -25,9 +25,11 @@ from app.modules.m4_clients import contrat as m4
 from app.modules.m5_devis import repository as repo
 from app.modules.m5_devis.calcul import CalculImpossible, LigneACalculer, Remise, calculer
 from app.modules.m5_devis.schemas import (
+    AvenantCreate,
     CompteursDevis,
     DevisCreate,
     DevisDetail,
+    DevisRelancesUpdate,
     DevisResume,
     DevisSansPrix,
     DevisUpdate,
@@ -175,6 +177,9 @@ async def _detail(s: AsyncSession, devis: RowMapping) -> DevisDetail:
             ],
             "versions": [
                 VersionOut.model_validate(v) for v in await repo.versions(s, devis["dossier_id"])
+            ],
+            "avenants": [
+                DevisResume.model_validate(av) for av in await repo.avenants(s, devis["id"])
             ],
             "blocages_validation": await _blocages(s, devis, lignes),
             "notes": [
@@ -668,6 +673,62 @@ async def archiver(s: AsyncSession, devis_id: UUID) -> DevisDetail:
         raise _http(status.HTTP_409_CONFLICT, "Ce devis est déjà archivé.")
     async with _regles_de_la_base():
         await repo.archiver(s, devis_id)
+    return await lire(s, devis_id)
+
+
+async def creer_avenant(
+    s: AsyncSession, devis_id: UUID, data: AvenantCreate
+) -> DevisDetail:
+    """US-22 : crée un avenant en brouillon rattaché à un devis principal validé/envoyé/accepté."""
+    principal = await _lire(s, devis_id)
+    if principal["archive_le"] is not None:
+        raise _http(status.HTTP_409_CONFLICT, _ARCHIVE)
+    if principal["type_devis"] != "STANDARD":
+        raise _http(
+            status.HTTP_409_CONFLICT,
+            "Un avenant ne peut être créé que depuis un devis principal.",
+        )
+    if principal["statut"] not in ("VALIDE", "ENVOYE", "ACCEPTE"):
+        raise _http(
+            status.HTTP_409_CONFLICT,
+            "Le devis principal doit être validé, envoyé ou accepté avant de créer un avenant.",
+        )
+    numero_principal = principal["numero"] or principal["numero_dossier"] or ""
+    objet_defaut = (
+        f"Avenant — {principal['objet']}"
+        if principal["objet"]
+        else f"Avenant au devis {numero_principal}".strip()
+    )
+    objet_final = (data.objet or objet_defaut)[:255]
+    nouveau = await repo.creer(
+        s,
+        {
+            "type_devis": "AVENANT",
+            "devis_principal_id": devis_id,
+            "mode_creation": "MANUEL",
+            "client_id": principal["client_id"],
+            "chantier_id": principal["chantier_id"],
+            "objet": objet_final,
+            "duree_validite_jours": principal["duree_validite_jours"],
+            "delai_intervention": principal["delai_intervention"],
+            "conditions_paiement": principal["conditions_paiement"],
+            "penalites_retard": principal["penalites_retard"],
+            "mention_dechets": principal["mention_dechets"],
+        },
+    )
+    return await lire(s, nouveau)
+
+
+async def configurer_relances(
+    s: AsyncSession, devis_id: UUID, data: DevisRelancesUpdate
+) -> DevisDetail:
+    """US-37 : active/désactive ou personnalise les délais de relance pour un devis (E14 bis)."""
+    devis = await _lire(s, devis_id, verrouiller=True)
+    if devis["archive_le"] is not None:
+        raise _http(status.HTTP_409_CONFLICT, _ARCHIVE)
+    champs = data.model_dump(exclude_unset=True)
+    if champs:
+        await repo.modifier_relances(s, devis_id, champs)
     return await lire(s, devis_id)
 
 
