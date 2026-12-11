@@ -83,12 +83,21 @@ class ChangementAbonnement(BaseModel):
     le: datetime
 
 
+class AbonnementStripeBoOut(BaseModel):
+    statut: str
+    moyen_paiement: str | None = None
+    essai_fin_le: datetime | None = None
+    periode_courante_fin_le: datetime | None = None
+    stripe_lie: bool = False
+
+
 class PiloteDetail(PiloteOut):
     """Fiche B02/B03 : profil, état du compte, taille du catalogue, dernier changement
-    d'abonnement (motif saisi par l'équipe)."""
+    d'abonnement (motif saisi par l'équipe) et état Stripe."""
 
     nb_prestations: int
     dernier_changement_abonnement: ChangementAbonnement | None
+    abonnement_stripe: AbonnementStripeBoOut | None = None
 
 
 class PiloteCree(BaseModel):

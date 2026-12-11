@@ -54,6 +54,12 @@ INSUFFICIENT_PRIVILEGE = "42501"
 MOT_DE_PASSE_EQUIPE = "Equipe-Rudder-Solide-2026!"
 
 
+@pytest.fixture(autouse=True)
+def _totp_requis_en_test(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Isole les tests back-office d'un `.env` local où BACKOFFICE_TOTP_REQUIS=false."""
+    monkeypatch.setattr(get_settings(), "BACKOFFICE_TOTP_REQUIS", True)
+
+
 # ---------------------------------------------------------------------------
 # Outils
 # ---------------------------------------------------------------------------
