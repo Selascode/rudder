@@ -191,13 +191,15 @@ class EntrepriseUpdate(_Requete):
     penalites_retard_defaut: _Texte | None = None
     mention_dechets_defaut: _Texte | None = None
     mediateur_consommation: _Texte | None = None
+    pdp_active: bool | None = None
+    pdp_identifiant_tiers: Annotated[_Texte, StringConstraints(max_length=120)] | None = None
 
-    @field_validator("soumis_decennale")
+    @field_validator("soumis_decennale", "pdp_active")
     @classmethod
-    def _soumis_decennale_non_nul(cls, v: bool | None) -> bool:
+    def _booleen_non_nul(cls, v: bool | None) -> bool:
         # Colonne NOT NULL : `null` n'a pas de sens (omettre le champ pour ne pas le modifier).
         if v is None:
-            raise ValueError("soumis_decennale ne peut pas être null")
+            raise ValueError("Ce champ booléen ne peut pas être null")
         return v
 
 
@@ -232,6 +234,12 @@ class EntrepriseOut(_Lecture):
     # Lecture seule : colonne GENERATED calculée par PostgreSQL / modifiable par le back-office.
     profil_complet: bool
     statut_abonnement: str
+    pdp_active: bool = False
+    pdp_identifiant_tiers: str | None = None
+    relances_auto_actives: bool = False
+    relances_delais_jours: list[int] = [3, 7, 14]
+    relances_max: int = 3
+    relances_message_defaut: str | None = None
     created_at: datetime
 
     @computed_field(
@@ -329,3 +337,69 @@ class ConsentementOut(_Lecture):
     version_document: str
     accepte_le: datetime
     revoque_le: datetime | None
+
+
+# ---------------------------------------------------------------------------
+# US-03 : Équipe multi-utilisateurs & US-37 : Relances automatiques
+# ---------------------------------------------------------------------------
+
+RoleEquipe = Literal["PROPRIETAIRE", "COLLABORATEUR"]
+
+
+class MembreEquipeOut(_Lecture):
+    id: UUID
+    email: str
+    nom: str | None
+    prenom: str | None
+    role: RoleEquipe
+    email_verifie: bool
+    created_at: datetime
+
+
+NomOptionnel = (
+    Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)] | None
+)
+
+
+class InviterCollaborateurRequest(_Requete):
+    email: Email
+    nom: NomOptionnel = None
+    prenom: NomOptionnel = None
+    role: RoleEquipe = "COLLABORATEUR"
+
+
+class ChangerRoleRequest(_Requete):
+    role: RoleEquipe
+
+
+class AcceptInviteRequest(_Requete):
+    token: Token
+    nouveau_mot_de_passe: NouveauMotDePasse
+    cgu_acceptees: Literal[True]
+    politique_acceptee: Literal[True]
+
+
+class RelancesConfigOut(_Lecture):
+    relances_auto_actives: bool
+    relances_delais_jours: list[int]
+    relances_max: int
+    relances_message_defaut: str | None = None
+
+
+class RelancesConfigUpdate(_Requete):
+    relances_auto_actives: bool | None = None
+    relances_delais_jours: (
+        Annotated[list[Annotated[int, Field(ge=1, le=180)]], Field(min_length=1, max_length=10)]
+        | None
+    ) = None
+    relances_max: Annotated[int, Field(ge=1, le=10)] | None = None
+    relances_message_defaut: (
+        Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)] | None
+    ) = None
+
+    @field_validator("relances_auto_actives", "relances_delais_jours", "relances_max")
+    @classmethod
+    def _non_null(cls, v: object) -> object:
+        if v is None:
+            raise ValueError("Ce champ ne peut pas être null")
+        return v

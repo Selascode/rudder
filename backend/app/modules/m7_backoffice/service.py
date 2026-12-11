@@ -35,6 +35,7 @@ from app.modules.m7_backoffice import repository as repo
 from app.modules.m7_backoffice import totp
 from app.modules.m7_backoffice.schemas import (
     AbonnementOut,
+    AbonnementStripeBoOut,
     AbonnementUpdate,
     CatalogueMetierBoOut,
     ChangementAbonnement,
@@ -61,6 +62,7 @@ from app.modules.m7_backoffice.schemas import (
     SignalementIAOut,
 )
 from app.modules.m7_backoffice.securite import Membre
+from app.modules.m11_abonnement import contrat as abonnement_stripe
 
 # Actions du journal (varchar(40) du MPD).
 ONBOARDING_PILOTE = "ONBOARDING_PILOTE"
@@ -347,10 +349,22 @@ async def detail_pilote(s: AsyncSession, entreprise_id: UUID) -> PiloteDetail:
     dernier = await repo.lire_journal(
         s, entreprise_id=entreprise_id, action=CHANGEMENT_ABONNEMENT, limite=1
     )
+    abo_stripe = await abonnement_stripe.abonnement_pilote(s, entreprise_id)
     return PiloteDetail(
         **_pilote_out(pilote).model_dump(),
         nb_prestations=await catalogue.nombre_prestations(s, entreprise_id),
         dernier_changement_abonnement=_changement(dernier[0] if dernier else None),
+        abonnement_stripe=(
+            AbonnementStripeBoOut(
+                statut=abo_stripe.statut,
+                moyen_paiement=abo_stripe.moyen_paiement,
+                essai_fin_le=abo_stripe.essai_fin_le,
+                periode_courante_fin_le=abo_stripe.periode_courante_fin_le,
+                stripe_lie=abo_stripe.stripe_lie,
+            )
+            if abo_stripe is not None
+            else None
+        ),
     )
 
 

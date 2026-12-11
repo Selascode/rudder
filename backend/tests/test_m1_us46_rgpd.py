@@ -97,7 +97,14 @@ async def test_export_rgpd_zip_complet_et_isole(
 
     with zipfile.ZipFile(io.BytesIO(r.content)) as zf:
         noms = set(zf.namelist())
-        assert noms == {"donnees.json", "catalogue.csv", "clients.csv", "devis.csv", "LISEZMOI.txt"}
+        assert noms == {
+            "donnees.json",
+            "catalogue.csv",
+            "clients.csv",
+            "devis.csv",
+            "factures.csv",
+            "LISEZMOI.txt",
+        }
         brut_json = zf.read("donnees.json").decode("utf-8")
         assert "SECRET-ENTREPRISE-B-999" not in brut_json
         assert "password_hash" not in brut_json

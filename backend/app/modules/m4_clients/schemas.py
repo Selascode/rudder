@@ -212,3 +212,59 @@ class CompteurClients(BaseModel):
     """Nombre de clients actifs (accueil E07) : sans plafond."""
 
     clients: int
+
+
+# ---------------------------------------------------------------------------
+# Dossier client complet (US-36)
+# ---------------------------------------------------------------------------
+
+
+class FactureClientOut(BaseModel):
+    id: UUID
+    numero: str | None
+    type_facture: str
+    statut: str
+    objet: str | None
+    total_ttc: Decimal
+    montant_regle_ttc: Decimal
+    pdp_statut: str
+    date_emission: date | None
+    date_echeance: date | None
+    created_at: datetime
+
+
+class InterventionClientOut(BaseModel):
+    id: UUID
+    titre: str
+    date_debut: datetime
+    date_fin: datetime
+    statut: str
+    chantier_id: UUID | None
+    devis_id: UUID | None
+    notes: str | None
+
+
+class IndicateursDossierClient(BaseModel):
+    total_devis_acceptes_ttc: Decimal
+    total_facture_ttc: Decimal
+    total_encaisse_ttc: Decimal
+    reste_a_facturer_ttc: Decimal
+    reste_a_encaisser_ttc: Decimal
+
+
+class EvenementChronologieClient(BaseModel):
+    type_evenement: str  # DEVIS | FACTURE | INTERVENTION | PIECE
+    horodatage: datetime
+    titre: str
+    sous_titre: str | None = None
+    statut: str | None = None
+    montant_ttc: Decimal | None = None
+    reference_id: UUID
+
+
+class DossierClientCompletOut(BaseModel):
+    client: ClientDetail
+    indicateurs: IndicateursDossierClient
+    factures: list[FactureClientOut]
+    interventions: list[InterventionClientOut]
+    chronologie: list[EvenementChronologieClient]

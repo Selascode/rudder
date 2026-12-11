@@ -97,6 +97,25 @@ class Settings(BaseSettings):
     SCW_TEM_API_KEY: SecretStr | None = None
     SCW_PROJECT_ID: str | None = None
 
+    # --- SMS OTP (US-38 Signature SES eIDAS) ---
+    SMS_PROVIDER: str = "simulateur"  # simulateur | http
+    SMS_API_URL: str | None = None
+    SMS_API_KEY: SecretStr | None = None
+    SMS_SENDER: str = "Rudder"
+
+    # --- Facturation électronique PDP partenaire (US-41 Factur-X) ---
+    PDP_PROVIDER: str = "simulateur"  # simulateur | http
+    PDP_BASE_URL: str | None = None
+    PDP_API_KEY: SecretStr | None = None
+    PDP_WEBHOOK_SECRET: SecretStr | None = None
+
+    # --- Abonnement Stripe Billing (US-49 V2) ---
+    STRIPE_MODE: str = "simulateur"  # simulateur | stripe
+    STRIPE_SECRET_KEY: SecretStr | None = None
+    STRIPE_WEBHOOK_SECRET: SecretStr | None = None
+    STRIPE_PRICE_ID: str | None = None
+    STRIPE_TRIAL_DAYS: int = 14
+
     # --- Pipeline IA (M2, DEC-039, DEC-044) ---
     # Transcription (STT) et extraction (LLM) configurées séparément, contrôlées au démarrage
     # du worker (`m2_ia/fournisseurs/registre.py`). Sans réglage : simulateur (refusé en

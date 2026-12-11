@@ -106,11 +106,14 @@ table.lignes { width: 100%; border-collapse: collapse; border: 1px solid #D8E0E6
   </div>
   <div class="document">
     <div class="document-titre">
-      <h1>DEVIS</h1>
+      <h1>{{ 'AVENANT' if devis.type_devis == 'AVENANT' else 'DEVIS' }}</h1>
       <p class="numero">N° {{ devis.numero }}</p>
     </div>
     <div class="document-meta">
       <table>
+        {% if devis.type_devis == 'AVENANT' and devis.numero_devis_principal %}
+        <tr><td>Devis principal</td><td>{{ devis.numero_devis_principal }}</td></tr>
+        {% endif %}
         <tr><td>Émis le</td><td>{{ devis.date_emission | date_fr }}</td></tr>
         <tr><td>Valable jusqu’au</td><td>{{ devis.date_validite | date_fr }}</td></tr>
         <tr><td>Validité</td><td>{{ devis.duree_validite_jours }} jours</td></tr>
@@ -177,6 +180,19 @@ table.lignes { width: 100%; border-collapse: collapse; border: 1px solid #D8E0E6
     </div>
     {% endif %}
     <div class="accord">
+      {% if signature_certificat %}
+      <div>
+        <h2>Signé électroniquement — Bon pour accord</h2>
+        <p class="meta">{{ signature_certificat.mention_accord }}</p>
+        <div style="margin-top:2mm;background:#fff;padding:1.5mm;border:1px solid #E2E8F0;border-radius:1.5mm;display:inline-block">
+          <img src="{{ signature_certificat.signature_png_data_url }}" alt="Signature client" style="max-height:18mm;max-width:65mm;object-fit:contain;display:block">
+        </div>
+      </div>
+      <div class="accord-champs" style="margin-top:2mm">
+        <span>Signé le {{ signature_certificat.signe_le_fr }}</span>
+        <span>Par : {{ signature_certificat.signataire_nom }}</span>
+      </div>
+      {% else %}
       <div>
         <h2>Bon pour accord</h2>
         <p class="meta">Date et signature du client, précédées de la mention « Bon pour accord ».</p>
@@ -185,6 +201,7 @@ table.lignes { width: 100%; border-collapse: collapse; border: 1px solid #D8E0E6
         <span>Le : ____ / ____ / ________</span>
         <span>Signature :</span>
       </div>
+      {% endif %}
     </div>
   </div>
   <table class="totaux">
@@ -220,6 +237,14 @@ table.lignes { width: 100%; border-collapse: collapse; border: 1px solid #D8E0E6
   {% endif %}
   {% if devis.mention_dechets %}<p><strong>Gestion des déchets :</strong> {{ devis.mention_dechets }}</p>{% endif %}
   <p><strong>Données personnelles :</strong> {{ entreprise.nom_commercial }} traite vos coordonnées et les informations du chantier pour établir et suivre ce devis. Données hébergées dans l’Union européenne, conservées selon les obligations légales. Droits d’accès, de rectification, d’effacement et d’opposition : {{ entreprise.email_contact }}. Réclamation possible auprès de la CNIL.</p>
+  {% if signature_certificat %}
+  <div class="bloc" style="margin-top:3mm;border-color:#43BFA2;background:#EBF8F5">
+    <h2>Certificat de signature électronique simple (eIDAS)</h2>
+    <p><strong>Signataire :</strong> {{ signature_certificat.signataire_nom }} · <strong>Horodatage :</strong> {{ signature_certificat.signe_le_fr }} (Europe/Paris)</p>
+    <p><strong>Vérification OTP :</strong> canal {{ signature_certificat.canal_otp }} vérifié · <strong>Empreinte SHA-256 document original :</strong> {{ signature_certificat.hash_pdf_original }}</p>
+    <p><strong>Preuve d'intégrité :</strong> empreinte IP hachée {{ signature_certificat.ip_hash[:16] }}… · Signature électronique simple conforme au règlement UE n° 910/2014 (eIDAS).</p>
+  </div>
+  {% endif %}
 </section>
 </body>
 </html>

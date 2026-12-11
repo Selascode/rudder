@@ -14,9 +14,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import TenantContext, get_tenant_context, get_tenant_db
 from app.modules.m5_devis import service
 from app.modules.m5_devis.schemas import (
+    AvenantCreate,
     CompteursDevis,
     DevisCreate,
     DevisDetail,
+    DevisRelancesUpdate,
     DevisResume,
     DevisUpdate,
     DupliquerIn,
@@ -171,3 +173,21 @@ async def refuser_devis(
 @router.post("/{devis_id}/archiver", response_model=DevisDetail)
 async def archiver_devis(devis_id: UUID, s: TenantDb) -> DevisDetail:
     return await service.archiver(s, devis_id)
+
+
+@router.post(
+    "/{devis_id}/avenant", response_model=DevisDetail, status_code=status.HTTP_201_CREATED
+)
+async def creer_avenant_devis(
+    devis_id: UUID, s: TenantDb, data: AvenantCreate | None = None
+) -> DevisDetail:
+    """US-22 : crée un avenant en brouillon lié au devis principal."""
+    return await service.creer_avenant(s, devis_id, data or AvenantCreate())
+
+
+@router.patch("/{devis_id}/relances", response_model=DevisDetail)
+async def configurer_relances_devis(
+    devis_id: UUID, data: DevisRelancesUpdate, s: TenantDb
+) -> DevisDetail:
+    """US-37 : configure les relances automatiques propres à ce devis."""
+    return await service.configurer_relances(s, devis_id, data)

@@ -25,6 +25,59 @@
         "title": "AbonnementOut",
         "type": "object"
       },
+      "AbonnementStripeBoOut": {
+        "properties": {
+          "essai_fin_le": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Essai Fin Le"
+          },
+          "moyen_paiement": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moyen Paiement"
+          },
+          "periode_courante_fin_le": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Periode Courante Fin Le"
+          },
+          "statut": {
+            "title": "Statut",
+            "type": "string"
+          },
+          "stripe_lie": {
+            "default": false,
+            "title": "Stripe Lie",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "statut"
+        ],
+        "title": "AbonnementStripeBoOut",
+        "type": "object"
+      },
       "AbonnementUpdate": {
         "additionalProperties": false,
         "properties": {
@@ -666,6 +719,30 @@
             ],
             "title": "Numero Tva Intracom"
           },
+          "pdp_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pdp Active"
+          },
+          "pdp_identifiant_tiers": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pdp Identifiant Tiers"
+          },
           "penalites_retard_defaut": {
             "anyOf": [
               {
@@ -1268,8 +1345,18 @@
         "type": "object"
       },
       "PiloteDetail": {
-        "description": "Fiche B02/B03 : profil, état du compte, taille du catalogue, dernier changement\nd'abonnement (motif saisi par l'équipe).",
+        "description": "Fiche B02/B03 : profil, état du compte, taille du catalogue, dernier changement\nd'abonnement (motif saisi par l'équipe) et état Stripe.",
         "properties": {
+          "abonnement_stripe": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AbonnementStripeBoOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "cloture_le": {
             "anyOf": [
               {

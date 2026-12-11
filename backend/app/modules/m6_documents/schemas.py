@@ -56,7 +56,7 @@ class CopieAccepteeOut(BaseModel):
 
 
 class DevisPublicInfoOut(BaseModel):
-    """Infos minimales affichées sur la page publique de réponse client (US-32)."""
+    """Infos minimales affichées sur la page publique de réponse client (US-32 / US-38)."""
 
     numero_devis: str
     objet: str | None
@@ -71,6 +71,72 @@ class DevisPublicInfoOut(BaseModel):
     entreprise_nom: str | None
     client_nom: str | None
     expire_le: datetime
+    signe_le: datetime | None = None
+    signataire_nom: str | None = None
+    pdf_signe_disponible: bool = False
+    client_email_masque: str | None = None
+    client_telephone_masque: str | None = None
+    type_devis: str = "STANDARD"
+    numero_devis_principal: str | None = None
+
+
+class DemandeOtpIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    canal: Literal["EMAIL", "SMS"]
+
+
+class DemandeOtpOut(BaseModel):
+    canal: Literal["EMAIL", "SMS"]
+    destinataire_masque: str
+    expire_le: datetime
+    # Renseigné uniquement en développement avec simulateur pour permettre les tests manuels.
+    code_dev: str | None = None
+
+
+class SignerDevisIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    code_otp: Annotated[str, StringConstraints(pattern=r"^[0-9]{6}$")]
+    signataire_nom: Annotated[TexteNonVide, StringConstraints(max_length=200)]
+    signature_png_data_url: Annotated[str, StringConstraints(min_length=30, max_length=450_000)]
+    bon_pour_accord: Literal[True]
+
+
+class SignaturePreuveOut(BaseModel):
+    id: UUID
+    devis_id: UUID
+    signataire_nom: str
+    signataire_email: str | None = None
+    signataire_telephone: str | None = None
+    canal_otp: Literal["EMAIL", "SMS"]
+    otp_verifie_le: datetime
+    hash_pdf_original: str
+    hash_pdf_signe: str | None = None
+    pdf_signe_disponible: bool
+    mention_accord: str
+    signe_le: datetime
+
+
+class RelancerIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    message: Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)] | None = None
+
+
+class RelanceOut(BaseModel):
+    id: UUID
+    devis_id: UUID
+    numero_relance: int
+    canal: str
+    destinataire_email: str
+    statut: str
+    declenchee_par: str
+    planifiee_le: datetime
+    envoyee_le: datetime | None = None
+    message_personnalise: str | None = None
+    erreur: str | None = None
+    created_at: datetime
 
 
 class ReponseClientPubliqueIn(BaseModel):

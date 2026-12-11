@@ -222,6 +222,16 @@ async def _purger_comptes(emails: list[str], entreprises: list[str]) -> None:
             if not ids:
                 return
             for table in (
+                # V2 : facturation, paiements, signatures, relances, abonnements Stripe
+                "reglement_facture",
+                "facture_total_tva",
+                "ligne_facture",
+                "facture",
+                "signature_devis",
+                "signature_otp",
+                "relance_devis",
+                "facture_abonnement",
+                "abonnement_stripe",
                 # m5 (devis validés et journal d'audit compris : triggers désactivés ici),
                 # puis m4 et m3 : chantier avant client (clé étrangère).
                 "journal_audit",

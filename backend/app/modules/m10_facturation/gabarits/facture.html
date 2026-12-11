@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+{# Facture / Avoir PDF (US-39, US-41). Ressources 100% locales en data: (anti-SSRF). #}
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>{{ titre_doc }} {{ facture.numero }}</title>
+<style>
+{{ polices | safe }}
+@page {
+  size: A4;
+  margin: 13mm 14mm 17mm;
+  @bottom-left { content: "{{ titre_doc }} {{ facture.numero }} — {{ entreprise.nom_commercial or '' }}"; font: 500 7.5pt 'Plus Jakarta Sans', sans-serif; color: #657588; }
+  @bottom-right { content: "Page " counter(page) " / " counter(pages); font: 500 7.5pt 'Plus Jakarta Sans', sans-serif; color: #657588; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 500; font-size: 8.8pt; line-height: 1.42; color: #17243A; background: #fff; }
+.entete { display: flex; justify-content: space-between; align-items: stretch; gap: 8mm; padding-bottom: 5mm; border-bottom: 2.5px solid #17243A; }
+.emetteur { display: flex; gap: 4mm; align-items: flex-start; min-width: 0; flex: 1; }
+.logo { max-width: 44mm; max-height: 24mm; object-fit: contain; }
+.pastille { width: 14mm; height: 14mm; border-radius: 2.5mm; background: #17243A; color: #fff; font-weight: 800; font-size: 12pt; display: flex; align-items: center; justify-content: center; flex: none; }
+.nom { font-size: 13.5pt; font-weight: 800; margin: 0 0 1.2mm; color: #17243A; }
+.meta { color: #566577; font-size: 7.8pt; margin: 0; line-height: 1.38; }
+.document { width: 68mm; flex: none; border: 1px solid #D8E0E6; border-radius: 2mm; overflow: hidden; display: flex; flex-direction: column; }
+.document-titre { background: #17243A; color: #fff; padding: 2.2mm 3.5mm; display: flex; justify-content: space-between; align-items: baseline; }
+.document-titre h1 { font-size: 11.5pt; font-weight: 800; margin: 0; letter-spacing: .04em; }
+.document-titre .numero { font-size: 9pt; font-weight: 700; color: #43BFA2; margin: 0; }
+.document-meta { padding: 2.5mm 3.5mm; background: #F8FAFC; flex: 1; }
+.document-meta table { width: 100%; border-collapse: collapse; font-size: 7.8pt; }
+.document-meta td { padding: 0.6mm 0; color: #566577; }
+.document-meta td:last-child { text-align: right; font-weight: 700; color: #17243A; }
+.parties { display: flex; gap: 5mm; margin: 4.5mm 0; }
+.partie { flex: 1; border: 1px solid #D8E0E6; border-radius: 2mm; padding: 3mm 4mm; background: #fff; }
+.partie h2, .bloc h2 { font-size: 7pt; font-weight: 800; color: #17243A; text-transform: uppercase; letter-spacing: .06em; margin: 0 0 1.5mm; padding-bottom: 1mm; border-bottom: 1px solid #E2E8F0; }
+.partie p { margin: 0; font-size: 8.5pt; }
+.partie .fort { font-weight: 700; font-size: 9.5pt; margin-bottom: 0.6mm; }
+.objet { margin: 0 0 3.5mm; padding: 2.2mm 3.5mm; background: #F1F5F9; border-left: 3.5px solid #43BFA2; font-size: 9.5pt; font-weight: 700; color: #17243A; }
+table.lignes { width: 100%; border-collapse: collapse; border: 1px solid #D8E0E6; }
+.lignes th { font-size: 7.2pt; font-weight: 700; color: #fff; text-transform: uppercase; text-align: right; padding: 2.4mm 2.2mm; background: #17243A; }
+.lignes th:first-child, .lignes td:first-child { text-align: left; }
+.lignes td { padding: 2.4mm 2.2mm; border-bottom: 1px solid #E2E8F0; text-align: right; vertical-align: top; }
+.lignes tbody tr:nth-child(even) { background: #F8FAFC; }
+.lignes .designation { font-weight: 600; }
+.lignes .total { font-weight: 700; white-space: nowrap; }
+.nowrap { white-space: nowrap; }
+.bas { display: flex; justify-content: space-between; align-items: flex-start; gap: 6mm; margin-top: 5mm; }
+.bloc { flex: 1; border: 1px solid #D8E0E6; border-radius: 2mm; padding: 2.8mm 3.5mm; background: #F8FAFC; }
+.bloc p { margin: 0 0 1mm; font-size: 8pt; }
+.totaux { width: 78mm; flex: none; border-collapse: collapse; border: 1px solid #D8E0E6; }
+.totaux td { padding: 1.8mm 2.8mm; border-bottom: 1px solid #E2E8F0; font-size: 8.5pt; }
+.totaux td:last-child { text-align: right; white-space: nowrap; font-weight: 700; }
+.totaux .net td { background: #17243A; color: #fff; font-weight: 800; font-size: 10.5pt; padding: 2.6mm 2.8mm; border-bottom: none; }
+.totaux .reste td { background: #EBF8F5; color: #17243A; font-weight: 700; font-size: 8.5pt; border-top: 1px solid #43BFA2; border-bottom: none; }
+.mentions { margin-top: 5.5mm; padding-top: 3.5mm; border-top: 1px solid #D8E0E6; color: #566577; font-size: 7.3pt; line-height: 1.4; }
+.mentions p { margin: 0 0 1.4mm; }
+.mentions strong { color: #17243A; font-weight: 700; }
+</style>
+</head>
+<body>
+<header class="entete">
+  <div class="emetteur">
+    {% if logo %}
+    <img class="logo" src="{{ logo }}" alt="">
+    {% elif initiales %}
+    <div class="pastille">{{ initiales }}</div>
+    {% endif %}
+    <div>
+      <p class="nom">{{ entreprise.nom_commercial }}</p>
+      <p class="meta">{{ entreprise.forme_juridique }}{% if avec_capital %} au capital de {{ entreprise.capital_social | euros }}{% endif %}</p>
+      <p class="meta">{{ entreprise.adresse_siege }}</p>
+      <p class="meta">SIRET {{ entreprise.siret }}{% if entreprise.code_ape %} · APE {{ entreprise.code_ape }}{% endif %}</p>
+      <p class="meta">{{ entreprise.immatriculation_registre }}</p>
+      {% if entreprise.numero_tva_intracom %}<p class="meta">TVA intracommunautaire {{ entreprise.numero_tva_intracom }}</p>{% endif %}
+      <p class="meta">{{ entreprise.email_contact }}{% if entreprise.telephone_contact %} · {{ entreprise.telephone_contact }}{% endif %}</p>
+    </div>
+  </div>
+  <div class="document">
+    <div class="document-titre">
+      <h1>{{ titre_doc }}</h1>
+      <p class="numero">N° {{ facture.numero }}</p>
+    </div>
+    <div class="document-meta">
+      <table>
+        <tr><td>Émise le</td><td>{{ facture.date_emission | date_fr }}</td></tr>
+        <tr><td>Échéance</td><td>{{ facture.date_echeance | date_fr }}</td></tr>
+        {% if facture.numero_devis %}<tr><td>Devis réf.</td><td>{{ facture.numero_devis }}</td></tr>{% endif %}
+        {% if facture.numero_facture_origine %}<tr><td>Facture ann.</td><td>{{ facture.numero_facture_origine }}</td></tr>{% endif %}
+        <tr><td>Format</td><td>Factur-X EN 16931</td></tr>
+      </table>
+    </div>
+  </div>
+</header>
+
+<section class="parties">
+  <div class="partie">
+    <h2>Client</h2>
+    <p class="fort">{{ client.nom_ou_raison_sociale }}</p>
+    <p>{{ client.adresse_facturation }}</p>
+    {% if not particulier and client.siret %}<p>SIRET {{ client.siret }}</p>{% endif %}
+  </div>
+  <div class="partie">
+    <h2>Chantier</h2>
+    {% if chantier %}
+    <p class="fort">{{ chantier.libelle }}</p>
+    <p>{{ chantier.adresse_chantier }}</p>
+    {% else %}
+    <p class="fort">Adresse du client</p>
+    <p>{{ client.adresse_facturation }}</p>
+    {% endif %}
+  </div>
+</section>
+
+{% if facture.objet %}<p class="objet">Objet : {{ facture.objet }}</p>{% endif %}
+
+<table class="lignes">
+  <thead>
+    <tr>
+      <th style="width: 47%;">Désignation</th>
+      <th style="width: 15%;">Qté</th>
+      <th style="width: 14%;">PU HT</th>
+      {% if not franchise %}<th style="width: 8%;">TVA</th>{% endif %}
+      <th style="width: 16%;">Total HT</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for lg in facture.lignes %}
+    <tr>
+      <td><span class="designation">{{ lg.designation }}</span></td>
+      <td class="nowrap">{{ lg.quantite | nombre }} {{ lg.unite | unite }}</td>
+      <td class="nowrap">{{ lg.prix_unitaire_ht | euros }}</td>
+      {% if not franchise %}<td class="nowrap">{{ lg.taux_tva | taux }}</td>{% endif %}
+      <td class="total">{{ lg.total_ligne_ht | euros }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<section class="bas">
+  <div class="bloc">
+    <h2>Règlement & coordonnées bancaires</h2>
+    {% if facture.conditions_paiement %}<p><strong>Conditions :</strong> {{ facture.conditions_paiement }}</p>{% endif %}
+    {% if entreprise.iban_rib %}<p><strong>Virement IBAN :</strong> {{ entreprise.iban_rib }}</p>{% endif %}
+    <p><strong>Date limite de règlement :</strong> {{ facture.date_echeance | date_fr }}</p>
+  </div>
+  <table class="totaux">
+    <tr><td>Total HT</td><td>{{ facture.total_ht | euros }}</td></tr>
+    {% if franchise %}
+    <tr><td colspan="2">TVA non applicable, art. 293 B du CGI</td></tr>
+    {% else %}
+    {% for tva in facture.totaux_tva | sort(attribute='taux_tva', reverse=True) %}
+    <tr><td>TVA {{ tva.taux_tva | taux }} (sur {{ tva.base_ht | euros }})</td><td>{{ tva.montant_tva | euros }}</td></tr>
+    {% endfor %}
+    {% endif %}
+    <tr class="net"><td>Net à payer TTC</td><td>{{ facture.total_ttc | euros }}</td></tr>
+    {% if facture.montant_regle_ttc > 0 %}
+    <tr class="reste"><td>Déjà réglé</td><td>{{ facture.montant_regle_ttc | euros }}</td></tr>
+    <tr class="reste"><td>Reste à payer</td><td>{{ reste_a_payer | euros }}</td></tr>
+    {% endif %}
+  </table>
+</section>
+
+<section class="mentions">
+  <p><strong>Escompte :</strong> {{ facture.mention_escompte or "Pas d'escompte pour paiement anticipé." }}</p>
+  {% if facture.penalites_retard %}<p><strong>Pénalités de retard :</strong> {{ facture.penalites_retard }}</p>{% endif %}
+  <p><strong>Indemnité forfaitaire pour frais de recouvrement (B2B) :</strong> 40 € en cas de retard de paiement (art. L441-10 et D441-5 C. com.).</p>
+  {% if particulier and entreprise.mediateur_consommation %}<p><strong>Médiation :</strong> {{ entreprise.mediateur_consommation }}</p>{% endif %}
+  <p><strong>Facturation électronique :</strong> document hybride Factur-X (profil EN 16931) contenant les données structurées XML CII.</p>
+</section>
+</body>
+</html>

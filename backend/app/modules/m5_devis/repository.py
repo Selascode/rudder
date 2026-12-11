@@ -19,7 +19,8 @@ from app.modules.m5_devis.calcul import Totaux
 
 _COLONNES_DEVIS = """
   d.id, d.dossier_id, d.snapshot_legal ->> 'numero_devis' AS numero,
-  dd.numero_base AS numero_dossier, d.numero_version, d.statut, d.mode_creation, d.objet,
+  dd.numero_base AS numero_dossier, d.numero_version, d.type_devis, d.devis_principal_id,
+  d.statut, d.mode_creation, d.objet,
   d.client_id, c.nom_ou_raison_sociale AS client_nom, d.total_ht, d.total_ttc, d.created_at,
   d.valide_le, d.envoye_le, d.reponse_client_le, d.archive_le
 """
@@ -28,6 +29,10 @@ _COLONNES_DETAIL = """,
   d.date_validite, d.delai_intervention, d.conditions_paiement, d.penalites_retard,
   d.mention_dechets, d.motif_refus, d.acompte_pourcentage, d.montant_acompte_ttc,
   d.remise_globale_type, d.remise_globale_valeur, d.total_tva,
+  d.relances_actives, d.relances_delais_jours,
+  (SELECT COALESCE(dp.snapshot_legal ->> 'numero_devis', ddp.numero_base)
+     FROM devis dp JOIN dossier_devis ddp ON ddp.id = dp.dossier_id
+    WHERE dp.id = d.devis_principal_id) AS numero_devis_principal,
   d.snapshot_legal, d.demande_source_id
 """
 _JOINTURES = """
@@ -218,6 +223,17 @@ async def versions(s: AsyncSession, dossier_id: UUID) -> list[RowMapping]:
     return list((await s.execute(sql, {"d": dossier_id})).mappings().all())
 
 
+async def avenants(s: AsyncSession, devis_principal_id: UUID) -> list[RowMapping]:
+    sql = text(
+        f"SELECT {_COLONNES_DEVIS} {_JOINTURES} "
+        "WHERE d.devis_principal_id = :dp "
+        "AND NOT EXISTS (SELECT 1 FROM devis v WHERE v.dossier_id = d.dossier_id "
+        "AND v.numero_version > d.numero_version) "
+        "ORDER BY d.created_at DESC, d.id DESC"
+    )
+    return list((await s.execute(sql, {"dp": devis_principal_id})).mappings().all())
+
+
 # ---------------------------------------------------------------------------
 # Écriture : devis
 # ---------------------------------------------------------------------------
@@ -228,16 +244,20 @@ async def creer(s: AsyncSession, champs: Mapping[str, Any]) -> UUID:
     sql = text(
         "WITH dossier AS (INSERT INTO dossier_devis (entreprise_id) "
         "VALUES (app_entreprise_id()) RETURNING id) "
-        "INSERT INTO devis (entreprise_id, dossier_id, mode_creation, demande_source_id, "
+        "INSERT INTO devis (entreprise_id, dossier_id, type_devis, devis_principal_id, "
+        "mode_creation, demande_source_id, "
         "client_id, chantier_id, objet, duree_validite_jours, delai_intervention, "
         "conditions_paiement, penalites_retard, mention_dechets, remise_globale_type, "
         "remise_globale_valeur) "
-        "SELECT app_entreprise_id(), dossier.id, :mode_creation, :demande_source_id, "
+        "SELECT app_entreprise_id(), dossier.id, :type_devis, :devis_principal_id, "
+        ":mode_creation, :demande_source_id, "
         ":client_id, :chantier_id, :objet, :duree_validite_jours, :delai_intervention, "
         ":conditions_paiement, :penalites_retard, :mention_dechets, :remise_globale_type, "
         ":remise_globale_valeur FROM dossier RETURNING id"
     )
     valeurs = {
+        "type_devis": "STANDARD",
+        "devis_principal_id": None,
         "demande_source_id": None,
         "client_id": None,
         "chantier_id": None,
@@ -253,6 +273,14 @@ async def creer(s: AsyncSession, champs: Mapping[str, Any]) -> UUID:
     }
     resultat: UUID = (await s.execute(sql, valeurs)).scalar_one()
     return resultat
+
+
+async def modifier_relances(
+    s: AsyncSession, devis_id: UUID, champs: Mapping[str, Any]
+) -> None:
+    autorises = frozenset({"relances_actives", "relances_delais_jours"})
+    sql = text(f"UPDATE devis SET {_affectations(champs, autorises)} WHERE id = :_id")
+    await s.execute(sql, {**champs, "_id": devis_id})
 
 
 async def modifier(s: AsyncSession, devis_id: UUID, champs: Mapping[str, Any]) -> None:

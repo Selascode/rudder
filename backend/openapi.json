@@ -1,6 +1,153 @@
 {
   "components": {
     "schemas": {
+      "AbonnementDetailOut": {
+        "properties": {
+          "annulation_fin_periode": {
+            "default": false,
+            "title": "Annulation Fin Periode",
+            "type": "boolean"
+          },
+          "essai_fin_le": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Essai Fin Le"
+          },
+          "factures": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/FactureAbonnementOut"
+            },
+            "title": "Factures",
+            "type": "array"
+          },
+          "jours_essai_restants": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jours Essai Restants"
+          },
+          "mode": {
+            "enum": [
+              "simulateur",
+              "stripe"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "moyen_paiement": {
+            "anyOf": [
+              {
+                "enum": [
+                  "CARD",
+                  "SEPA_DEBIT"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Moyen Paiement"
+          },
+          "periode_courante_fin_le": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Periode Courante Fin Le"
+          },
+          "plan_code": {
+            "title": "Plan Code",
+            "type": "string"
+          },
+          "prix_ht_mensuel": {
+            "title": "Prix Ht Mensuel",
+            "type": "string"
+          },
+          "prix_ttc_mensuel": {
+            "title": "Prix Ttc Mensuel",
+            "type": "string"
+          },
+          "statut": {
+            "enum": [
+              "ESSAI",
+              "ACTIF",
+              "IMPAYE",
+              "SUSPENDU",
+              "ANNULE"
+            ],
+            "title": "Statut",
+            "type": "string"
+          },
+          "stripe_configure": {
+            "title": "Stripe Configure",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "statut",
+          "mode",
+          "plan_code",
+          "prix_ht_mensuel",
+          "prix_ttc_mensuel",
+          "stripe_configure"
+        ],
+        "title": "AbonnementDetailOut",
+        "type": "object"
+      },
+      "AcceptInviteRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "cgu_acceptees": {
+            "const": true,
+            "title": "Cgu Acceptees",
+            "type": "boolean"
+          },
+          "nouveau_mot_de_passe": {
+            "maxLength": 128,
+            "minLength": 10,
+            "title": "Nouveau Mot De Passe",
+            "type": "string"
+          },
+          "politique_acceptee": {
+            "const": true,
+            "title": "Politique Acceptee",
+            "type": "boolean"
+          },
+          "token": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "nouveau_mot_de_passe",
+          "cgu_acceptees",
+          "politique_acceptee"
+        ],
+        "title": "AcceptInviteRequest",
+        "type": "object"
+      },
       "AutreAssurance": {
         "additionalProperties": false,
         "description": "Couverture professionnelle complémentaire à la décennale (E04 : RC Pro, multirisque…).",
@@ -45,6 +192,27 @@
           "type"
         ],
         "title": "AutreAssurance",
+        "type": "object"
+      },
+      "AvenantCreate": {
+        "additionalProperties": false,
+        "description": "Création d'un avenant lié à un devis principal (US-22).",
+        "properties": {
+          "objet": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objet"
+          }
+        },
+        "title": "AvenantCreate",
         "type": "object"
       },
       "Body_ajouter_photo_clients__client_id__photos_post": {
@@ -246,6 +414,24 @@
         "title": "CatalogueMetierResume",
         "type": "object"
       },
+      "ChangerRoleRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "role": {
+            "enum": [
+              "PROPRIETAIRE",
+              "COLLABORATEUR"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role"
+        ],
+        "title": "ChangerRoleRequest",
+        "type": "object"
+      },
       "ChantierCreate": {
         "additionalProperties": false,
         "properties": {
@@ -387,6 +573,29 @@
           }
         },
         "title": "ChantierUpdate",
+        "type": "object"
+      },
+      "CheckoutUrlOut": {
+        "properties": {
+          "mode": {
+            "title": "Mode",
+            "type": "string"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "session_id",
+          "mode"
+        ],
+        "title": "CheckoutUrlOut",
         "type": "object"
       },
       "ClientCreate": {
@@ -894,6 +1103,39 @@
         "title": "CompteursDevis",
         "type": "object"
       },
+      "CompteursFactures": {
+        "properties": {
+          "ca_encaisse_ttc": {
+            "title": "Ca Encaisse Ttc",
+            "type": "string"
+          },
+          "ca_facture_ttc": {
+            "title": "Ca Facture Ttc",
+            "type": "string"
+          },
+          "nb_emises": {
+            "title": "Nb Emises",
+            "type": "integer"
+          },
+          "nb_en_retard": {
+            "title": "Nb En Retard",
+            "type": "integer"
+          },
+          "reste_a_encaisser_ttc": {
+            "title": "Reste A Encaisser Ttc",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ca_facture_ttc",
+          "ca_encaisse_ttc",
+          "reste_a_encaisser_ttc",
+          "nb_emises",
+          "nb_en_retard"
+        ],
+        "title": "CompteursFactures",
+        "type": "object"
+      },
       "ConsentementCreate": {
         "additionalProperties": false,
         "properties": {
@@ -1177,6 +1419,63 @@
         "title": "DemandeDetail",
         "type": "object"
       },
+      "DemandeOtpIn": {
+        "additionalProperties": false,
+        "properties": {
+          "canal": {
+            "enum": [
+              "EMAIL",
+              "SMS"
+            ],
+            "title": "Canal",
+            "type": "string"
+          }
+        },
+        "required": [
+          "canal"
+        ],
+        "title": "DemandeOtpIn",
+        "type": "object"
+      },
+      "DemandeOtpOut": {
+        "properties": {
+          "canal": {
+            "enum": [
+              "EMAIL",
+              "SMS"
+            ],
+            "title": "Canal",
+            "type": "string"
+          },
+          "code_dev": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code Dev"
+          },
+          "destinataire_masque": {
+            "title": "Destinataire Masque",
+            "type": "string"
+          },
+          "expire_le": {
+            "format": "date-time",
+            "title": "Expire Le",
+            "type": "string"
+          }
+        },
+        "required": [
+          "canal",
+          "destinataire_masque",
+          "expire_le"
+        ],
+        "title": "DemandeOtpOut",
+        "type": "object"
+      },
       "DemandeOut": {
         "description": "Suivi d'une demande (US-09, US-11). `devis_id` : brouillon créé, une fois PRET.",
         "properties": {
@@ -1433,6 +1732,14 @@
             ],
             "title": "Archive Le"
           },
+          "avenants": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/DevisResume"
+            },
+            "title": "Avenants",
+            "type": "array"
+          },
           "blocages_validation": {
             "items": {
               "type": "string"
@@ -1549,6 +1856,18 @@
             ],
             "title": "Demande Source Id"
           },
+          "devis_principal_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Devis Principal Id"
+          },
           "dossier_id": {
             "format": "uuid",
             "title": "Dossier Id",
@@ -1637,6 +1956,17 @@
             ],
             "title": "Numero"
           },
+          "numero_devis_principal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numero Devis Principal"
+          },
           "numero_dossier": {
             "anyOf": [
               {
@@ -1673,6 +2003,25 @@
               }
             ],
             "title": "Penalites Retard"
+          },
+          "relances_actives": {
+            "default": true,
+            "title": "Relances Actives",
+            "type": "boolean"
+          },
+          "relances_delais_jours": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relances Delais Jours"
           },
           "remise_globale": {
             "anyOf": [
@@ -1747,6 +2096,15 @@
             "title": "Totaux Tva",
             "type": "array"
           },
+          "type_devis": {
+            "default": "STANDARD",
+            "enum": [
+              "STANDARD",
+              "AVENANT"
+            ],
+            "title": "Type Devis",
+            "type": "string"
+          },
           "valide_le": {
             "anyOf": [
               {
@@ -1810,7 +2168,7 @@
         "type": "object"
       },
       "DevisPublicInfoOut": {
-        "description": "Infos minimales affichées sur la page publique de réponse client (US-32).",
+        "description": "Infos minimales affichées sur la page publique de réponse client (US-32 / US-38).",
         "properties": {
           "acompte_pourcentage": {
             "anyOf": [
@@ -1823,6 +2181,17 @@
             ],
             "title": "Acompte Pourcentage"
           },
+          "client_email_masque": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Email Masque"
+          },
           "client_nom": {
             "anyOf": [
               {
@@ -1833,6 +2202,17 @@
               }
             ],
             "title": "Client Nom"
+          },
+          "client_telephone_masque": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Telephone Masque"
           },
           "date_emission": {
             "anyOf": [
@@ -1900,6 +2280,17 @@
             "title": "Numero Devis",
             "type": "string"
           },
+          "numero_devis_principal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numero Devis Principal"
+          },
           "objet": {
             "anyOf": [
               {
@@ -1910,6 +2301,11 @@
               }
             ],
             "title": "Objet"
+          },
+          "pdf_signe_disponible": {
+            "default": false,
+            "title": "Pdf Signe Disponible",
+            "type": "boolean"
           },
           "reponse_client_le": {
             "anyOf": [
@@ -1923,12 +2319,40 @@
             ],
             "title": "Reponse Client Le"
           },
+          "signataire_nom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signataire Nom"
+          },
+          "signe_le": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signe Le"
+          },
           "statut": {
             "title": "Statut",
             "type": "string"
           },
           "total_ttc": {
             "title": "Total Ttc",
+            "type": "string"
+          },
+          "type_devis": {
+            "default": "STANDARD",
+            "title": "Type Devis",
             "type": "string"
           }
         },
@@ -1945,6 +2369,43 @@
           "expire_le"
         ],
         "title": "DevisPublicInfoOut",
+        "type": "object"
+      },
+      "DevisRelancesUpdate": {
+        "additionalProperties": false,
+        "description": "Configuration des relances propres à un devis (US-37, E14 bis).",
+        "properties": {
+          "relances_actives": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relances Actives"
+          },
+          "relances_delais_jours": {
+            "anyOf": [
+              {
+                "items": {
+                  "maximum": 180.0,
+                  "minimum": 1.0,
+                  "type": "integer"
+                },
+                "maxItems": 10,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relances Delais Jours"
+          }
+        },
+        "title": "DevisRelancesUpdate",
         "type": "object"
       },
       "DevisResume": {
@@ -1989,6 +2450,18 @@
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "devis_principal_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Devis Principal Id"
           },
           "dossier_id": {
             "format": "uuid",
@@ -2083,6 +2556,15 @@
           },
           "total_ttc": {
             "title": "Total Ttc",
+            "type": "string"
+          },
+          "type_devis": {
+            "default": "STANDARD",
+            "enum": [
+              "STANDARD",
+              "AVENANT"
+            ],
+            "title": "Type Devis",
             "type": "string"
           },
           "valide_le": {
@@ -2307,6 +2789,46 @@
           }
         },
         "title": "DevisUpdate",
+        "type": "object"
+      },
+      "DossierClientCompletOut": {
+        "properties": {
+          "chronologie": {
+            "items": {
+              "$ref": "#/components/schemas/EvenementChronologieClient"
+            },
+            "title": "Chronologie",
+            "type": "array"
+          },
+          "client": {
+            "$ref": "#/components/schemas/ClientDetail"
+          },
+          "factures": {
+            "items": {
+              "$ref": "#/components/schemas/FactureClientOut"
+            },
+            "title": "Factures",
+            "type": "array"
+          },
+          "indicateurs": {
+            "$ref": "#/components/schemas/IndicateursDossierClient"
+          },
+          "interventions": {
+            "items": {
+              "$ref": "#/components/schemas/InterventionClientOut"
+            },
+            "title": "Interventions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "client",
+          "indicateurs",
+          "factures",
+          "interventions",
+          "chronologie"
+        ],
+        "title": "DossierClientCompletOut",
         "type": "object"
       },
       "DupliquerIn": {
@@ -2577,6 +3099,22 @@
             ],
             "title": "Numero Tva Intracom"
           },
+          "pdp_active": {
+            "default": false,
+            "title": "Pdp Active",
+            "type": "boolean"
+          },
+          "pdp_identifiant_tiers": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pdp Identifiant Tiers"
+          },
           "penalites_retard_defaut": {
             "anyOf": [
               {
@@ -2602,6 +3140,39 @@
               }
             ],
             "title": "Regime Tva"
+          },
+          "relances_auto_actives": {
+            "default": false,
+            "title": "Relances Auto Actives",
+            "type": "boolean"
+          },
+          "relances_delais_jours": {
+            "default": [
+              3,
+              7,
+              14
+            ],
+            "items": {
+              "type": "integer"
+            },
+            "title": "Relances Delais Jours",
+            "type": "array"
+          },
+          "relances_max": {
+            "default": 3,
+            "title": "Relances Max",
+            "type": "integer"
+          },
+          "relances_message_defaut": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relances Message Defaut"
           },
           "siret": {
             "anyOf": [
@@ -2928,6 +3499,30 @@
             ],
             "title": "Numero Tva Intracom"
           },
+          "pdp_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pdp Active"
+          },
+          "pdp_identifiant_tiers": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pdp Identifiant Tiers"
+          },
           "penalites_retard_defaut": {
             "anyOf": [
               {
@@ -3167,6 +3762,1080 @@
         "title": "ErreurImport",
         "type": "object"
       },
+      "EvenementChronologieClient": {
+        "properties": {
+          "horodatage": {
+            "format": "date-time",
+            "title": "Horodatage",
+            "type": "string"
+          },
+          "montant_ttc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Montant Ttc"
+          },
+          "reference_id": {
+            "format": "uuid",
+            "title": "Reference Id",
+            "type": "string"
+          },
+          "sous_titre": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sous Titre"
+          },
+          "statut": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statut"
+          },
+          "titre": {
+            "title": "Titre",
+            "type": "string"
+          },
+          "type_evenement": {
+            "title": "Type Evenement",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type_evenement",
+          "horodatage",
+          "titre",
+          "reference_id"
+        ],
+        "title": "EvenementChronologieClient",
+        "type": "object"
+      },
+      "FactureAbonnementOut": {
+        "properties": {
+          "emise_le": {
+            "format": "date-time",
+            "title": "Emise Le",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "montant_ht": {
+            "title": "Montant Ht",
+            "type": "string"
+          },
+          "montant_ttc": {
+            "title": "Montant Ttc",
+            "type": "string"
+          },
+          "numero": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numero"
+          },
+          "pdf_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pdf Url"
+          },
+          "statut": {
+            "title": "Statut",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "montant_ht",
+          "montant_ttc",
+          "statut",
+          "emise_le"
+        ],
+        "title": "FactureAbonnementOut",
+        "type": "object"
+      },
+      "FactureClientOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "date_echeance": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Echeance"
+          },
+          "date_emission": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Emission"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "montant_regle_ttc": {
+            "title": "Montant Regle Ttc",
+            "type": "string"
+          },
+          "numero": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numero"
+          },
+          "objet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objet"
+          },
+          "pdp_statut": {
+            "title": "Pdp Statut",
+            "type": "string"
+          },
+          "statut": {
+            "title": "Statut",
+            "type": "string"
+          },
+          "total_ttc": {
+            "title": "Total Ttc",
+            "type": "string"
+          },
+          "type_facture": {
+            "title": "Type Facture",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "numero",
+          "type_facture",
+          "statut",
+          "objet",
+          "total_ttc",
+          "montant_regle_ttc",
+          "pdp_statut",
+          "date_emission",
+          "date_echeance",
+          "created_at"
+        ],
+        "title": "FactureClientOut",
+        "type": "object"
+      },
+      "FactureCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "chantier_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chantier Id"
+          },
+          "client_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Id"
+          },
+          "conditions_paiement": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conditions Paiement"
+          },
+          "date_echeance": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Echeance"
+          },
+          "lignes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/LigneFactureCreate"
+            },
+            "maxItems": 200,
+            "title": "Lignes",
+            "type": "array"
+          },
+          "mention_escompte": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mention Escompte"
+          },
+          "objet": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objet"
+          },
+          "penalites_retard": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Penalites Retard"
+          },
+          "type_facture": {
+            "default": "FINALE",
+            "enum": [
+              "ACOMPTE",
+              "INTERMEDIAIRE",
+              "SOLDE",
+              "FINALE"
+            ],
+            "title": "Type Facture",
+            "type": "string"
+          }
+        },
+        "title": "FactureCreate",
+        "type": "object"
+      },
+      "FactureDepuisDevisCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "date_echeance": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Echeance"
+          },
+          "objet": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objet"
+          },
+          "pourcentage_acompte": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 100.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pourcentage Acompte"
+          },
+          "type_facture": {
+            "default": "FINALE",
+            "enum": [
+              "ACOMPTE",
+              "INTERMEDIAIRE",
+              "SOLDE",
+              "FINALE"
+            ],
+            "title": "Type Facture",
+            "type": "string"
+          }
+        },
+        "title": "FactureDepuisDevisCreate",
+        "type": "object"
+      },
+      "FactureDetail": {
+        "properties": {
+          "blocages_emission": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Blocages Emission",
+            "type": "array"
+          },
+          "chantier_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chantier Id"
+          },
+          "chantier_libelle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chantier Libelle"
+          },
+          "client_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Id"
+          },
+          "client_nom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Nom"
+          },
+          "conditions_paiement": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conditions Paiement"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "date_echeance": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Echeance"
+          },
+          "date_emission": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Emission"
+          },
+          "devis_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Devis Id"
+          },
+          "emise_le": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emise Le"
+          },
+          "envoyee_le": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Envoyee Le"
+          },
+          "facture_origine_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Facture Origine Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "lignes": {
+            "items": {
+              "$ref": "#/components/schemas/LigneFactureOut"
+            },
+            "title": "Lignes",
+            "type": "array"
+          },
+          "mention_escompte": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mention Escompte"
+          },
+          "montant_regle_ttc": {
+            "title": "Montant Regle Ttc",
+            "type": "string"
+          },
+          "numero": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numero"
+          },
+          "objet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objet"
+          },
+          "payee_le": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payee Le"
+          },
+          "pdp_erreur": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pdp Erreur"
+          },
+          "pdp_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pdp Reference"
+          },
+          "pdp_statut": {
+            "enum": [
+              "NON_TRANSMISE",
+              "DEPOSEE",
+              "ACCEPTEE_PDP",
+              "REJETEE_PDP",
+              "ENCAISSEE"
+            ],
+            "title": "Pdp Statut",
+            "type": "string"
+          },
+          "pdp_transmise_le": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pdp Transmise Le"
+          },
+          "penalites_retard": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Penalites Retard"
+          },
+          "pourcentage_acompte": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pourcentage Acompte"
+          },
+          "reglements": {
+            "items": {
+              "$ref": "#/components/schemas/ReglementOut"
+            },
+            "title": "Reglements",
+            "type": "array"
+          },
+          "reste_a_payer_ttc": {
+            "title": "Reste A Payer Ttc",
+            "type": "string"
+          },
+          "snapshot_legal": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot Legal"
+          },
+          "statut": {
+            "enum": [
+              "BROUILLON",
+              "EMISE",
+              "ENVOYEE",
+              "PAYEE_PARTIELLEMENT",
+              "PAYEE",
+              "EN_RETARD",
+              "ANNULEE"
+            ],
+            "title": "Statut",
+            "type": "string"
+          },
+          "total_ht": {
+            "title": "Total Ht",
+            "type": "string"
+          },
+          "total_ttc": {
+            "title": "Total Ttc",
+            "type": "string"
+          },
+          "total_tva": {
+            "title": "Total Tva",
+            "type": "string"
+          },
+          "totaux_tva": {
+            "items": {
+              "$ref": "#/components/schemas/TotalTvaOut"
+            },
+            "title": "Totaux Tva",
+            "type": "array"
+          },
+          "type_facture": {
+            "enum": [
+              "ACOMPTE",
+              "INTERMEDIAIRE",
+              "SOLDE",
+              "FINALE",
+              "AVOIR"
+            ],
+            "title": "Type Facture",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type_facture",
+          "statut",
+          "total_ht",
+          "total_tva",
+          "total_ttc",
+          "montant_regle_ttc",
+          "reste_a_payer_ttc",
+          "pdp_statut",
+          "created_at",
+          "lignes",
+          "totaux_tva",
+          "reglements",
+          "blocages_emission"
+        ],
+        "title": "FactureDetail",
+        "type": "object"
+      },
+      "FactureEnvoyerIn": {
+        "additionalProperties": false,
+        "properties": {
+          "destinataire": {
+            "anyOf": [
+              {
+                "format": "email",
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destinataire"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "maxLength": 5000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "objet": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objet"
+          }
+        },
+        "title": "FactureEnvoyerIn",
+        "type": "object"
+      },
+      "FactureResume": {
+        "properties": {
+          "client_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Id"
+          },
+          "client_nom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Nom"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "date_echeance": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Echeance"
+          },
+          "date_emission": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Emission"
+          },
+          "devis_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Devis Id"
+          },
+          "facture_origine_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Facture Origine Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "montant_regle_ttc": {
+            "title": "Montant Regle Ttc",
+            "type": "string"
+          },
+          "numero": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numero"
+          },
+          "objet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objet"
+          },
+          "pdp_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pdp Reference"
+          },
+          "pdp_statut": {
+            "enum": [
+              "NON_TRANSMISE",
+              "DEPOSEE",
+              "ACCEPTEE_PDP",
+              "REJETEE_PDP",
+              "ENCAISSEE"
+            ],
+            "title": "Pdp Statut",
+            "type": "string"
+          },
+          "reste_a_payer_ttc": {
+            "title": "Reste A Payer Ttc",
+            "type": "string"
+          },
+          "statut": {
+            "enum": [
+              "BROUILLON",
+              "EMISE",
+              "ENVOYEE",
+              "PAYEE_PARTIELLEMENT",
+              "PAYEE",
+              "EN_RETARD",
+              "ANNULEE"
+            ],
+            "title": "Statut",
+            "type": "string"
+          },
+          "total_ht": {
+            "title": "Total Ht",
+            "type": "string"
+          },
+          "total_ttc": {
+            "title": "Total Ttc",
+            "type": "string"
+          },
+          "total_tva": {
+            "title": "Total Tva",
+            "type": "string"
+          },
+          "type_facture": {
+            "enum": [
+              "ACOMPTE",
+              "INTERMEDIAIRE",
+              "SOLDE",
+              "FINALE",
+              "AVOIR"
+            ],
+            "title": "Type Facture",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type_facture",
+          "statut",
+          "total_ht",
+          "total_tva",
+          "total_ttc",
+          "montant_regle_ttc",
+          "reste_a_payer_ttc",
+          "pdp_statut",
+          "created_at"
+        ],
+        "title": "FactureResume",
+        "type": "object"
+      },
+      "FactureUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "chantier_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chantier Id"
+          },
+          "client_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Id"
+          },
+          "conditions_paiement": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conditions Paiement"
+          },
+          "date_echeance": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Echeance"
+          },
+          "mention_escompte": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mention Escompte"
+          },
+          "objet": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objet"
+          },
+          "penalites_retard": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Penalites Retard"
+          }
+        },
+        "title": "FactureUpdate",
+        "type": "object"
+      },
       "ForgotPasswordRequest": {
         "additionalProperties": false,
         "properties": {
@@ -3194,6 +4863,39 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "IndicateursDossierClient": {
+        "properties": {
+          "reste_a_encaisser_ttc": {
+            "title": "Reste A Encaisser Ttc",
+            "type": "string"
+          },
+          "reste_a_facturer_ttc": {
+            "title": "Reste A Facturer Ttc",
+            "type": "string"
+          },
+          "total_devis_acceptes_ttc": {
+            "title": "Total Devis Acceptes Ttc",
+            "type": "string"
+          },
+          "total_encaisse_ttc": {
+            "title": "Total Encaisse Ttc",
+            "type": "string"
+          },
+          "total_facture_ttc": {
+            "title": "Total Facture Ttc",
+            "type": "string"
+          }
+        },
+        "required": [
+          "total_devis_acceptes_ttc",
+          "total_facture_ttc",
+          "total_encaisse_ttc",
+          "reste_a_facturer_ttc",
+          "reste_a_encaisser_ttc"
+        ],
+        "title": "IndicateursDossierClient",
         "type": "object"
       },
       "InfoSireneOut": {
@@ -3256,6 +4958,80 @@
           "nom_commercial"
         ],
         "title": "InfoSireneOut",
+        "type": "object"
+      },
+      "InterventionClientOut": {
+        "properties": {
+          "chantier_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chantier Id"
+          },
+          "date_debut": {
+            "format": "date-time",
+            "title": "Date Debut",
+            "type": "string"
+          },
+          "date_fin": {
+            "format": "date-time",
+            "title": "Date Fin",
+            "type": "string"
+          },
+          "devis_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Devis Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "statut": {
+            "title": "Statut",
+            "type": "string"
+          },
+          "titre": {
+            "title": "Titre",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "titre",
+          "date_debut",
+          "date_fin",
+          "statut",
+          "chantier_id",
+          "devis_id",
+          "notes"
+        ],
+        "title": "InterventionClientOut",
         "type": "object"
       },
       "InterventionCreate": {
@@ -3595,6 +5371,57 @@
         "title": "InterventionUpdate",
         "type": "object"
       },
+      "InviterCollaborateurRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "format": "email",
+            "maxLength": 255,
+            "title": "Email",
+            "type": "string"
+          },
+          "nom": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nom"
+          },
+          "prenom": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prenom"
+          },
+          "role": {
+            "default": "COLLABORATEUR",
+            "enum": [
+              "PROPRIETAIRE",
+              "COLLABORATEUR"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "title": "InviterCollaborateurRequest",
+        "type": "object"
+      },
       "LigneCreate": {
         "additionalProperties": false,
         "description": "Ligne depuis le catalogue (`prestation_id` seul : désignation, type, unité et prix\nrecopiés, US-24) ou saisie libre (désignation, type et unité obligatoires).\n\nPrix absent => « À renseigner » (RG_02) : il n'est jamais inventé. Taux absent => taux\npar défaut de l'entreprise (0 en franchise en base).",
@@ -3742,6 +5569,326 @@
           }
         },
         "title": "LigneCreate",
+        "type": "object"
+      },
+      "LigneFactureCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "designation": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Designation",
+            "type": "string"
+          },
+          "prix_unitaire_ht": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "decimal_places": 2,
+            "examples": [
+              "45.50"
+            ],
+            "ge": 0,
+            "max_digits": 10,
+            "title": "Prix Unitaire Ht"
+          },
+          "quantite": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "decimal_places": 2,
+            "default": "1",
+            "examples": [
+              "1.5"
+            ],
+            "gt": 0,
+            "max_digits": 10,
+            "title": "Quantite"
+          },
+          "remise": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RemiseIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "taux_tva": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "decimal_places": 2,
+                "examples": [
+                  "20"
+                ],
+                "ge": 0,
+                "le": 100,
+                "max_digits": 5
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taux Tva"
+          },
+          "type_ligne": {
+            "default": "FORFAIT",
+            "enum": [
+              "MAIN_OEUVRE",
+              "FOURNITURE",
+              "FORFAIT"
+            ],
+            "title": "Type Ligne",
+            "type": "string"
+          },
+          "unite": {
+            "default": "UNITE",
+            "enum": [
+              "HEURE",
+              "JOUR",
+              "UNITE",
+              "FORFAIT",
+              "LOT",
+              "M",
+              "ML",
+              "M2",
+              "M3",
+              "KG"
+            ],
+            "title": "Unite",
+            "type": "string"
+          }
+        },
+        "required": [
+          "designation",
+          "prix_unitaire_ht"
+        ],
+        "title": "LigneFactureCreate",
+        "type": "object"
+      },
+      "LigneFactureOut": {
+        "properties": {
+          "designation": {
+            "title": "Designation",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "ordre": {
+            "title": "Ordre",
+            "type": "integer"
+          },
+          "prix_unitaire_ht": {
+            "title": "Prix Unitaire Ht",
+            "type": "string"
+          },
+          "quantite": {
+            "title": "Quantite",
+            "type": "string"
+          },
+          "remise": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RemiseOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "taux_tva": {
+            "title": "Taux Tva",
+            "type": "string"
+          },
+          "total_ligne_ht": {
+            "title": "Total Ligne Ht",
+            "type": "string"
+          },
+          "type_ligne": {
+            "title": "Type Ligne",
+            "type": "string"
+          },
+          "unite": {
+            "title": "Unite",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "ordre",
+          "designation",
+          "type_ligne",
+          "unite",
+          "quantite",
+          "prix_unitaire_ht",
+          "taux_tva",
+          "total_ligne_ht"
+        ],
+        "title": "LigneFactureOut",
+        "type": "object"
+      },
+      "LigneFactureUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "designation": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Designation"
+          },
+          "prix_unitaire_ht": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "decimal_places": 2,
+                "examples": [
+                  "45.50"
+                ],
+                "ge": 0,
+                "max_digits": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prix Unitaire Ht"
+          },
+          "quantite": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "decimal_places": 2,
+                "examples": [
+                  "1.5"
+                ],
+                "gt": 0,
+                "max_digits": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantite"
+          },
+          "remise": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RemiseIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "taux_tva": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "decimal_places": 2,
+                "examples": [
+                  "20"
+                ],
+                "ge": 0,
+                "le": 100,
+                "max_digits": 5
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taux Tva"
+          },
+          "type_ligne": {
+            "anyOf": [
+              {
+                "enum": [
+                  "MAIN_OEUVRE",
+                  "FOURNITURE",
+                  "FORFAIT"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Ligne"
+          },
+          "unite": {
+            "anyOf": [
+              {
+                "enum": [
+                  "HEURE",
+                  "JOUR",
+                  "UNITE",
+                  "FORFAIT",
+                  "LOT",
+                  "M",
+                  "ML",
+                  "M2",
+                  "M3",
+                  "KG"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unite"
+          }
+        },
+        "title": "LigneFactureUpdate",
         "type": "object"
       },
       "LigneOut": {
@@ -4033,6 +6180,69 @@
         "title": "MeOut",
         "type": "object"
       },
+      "MembreEquipeOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "email_verifie": {
+            "title": "Email Verifie",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "nom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nom"
+          },
+          "prenom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prenom"
+          },
+          "role": {
+            "enum": [
+              "PROPRIETAIRE",
+              "COLLABORATEUR"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "nom",
+          "prenom",
+          "role",
+          "email_verifie",
+          "created_at"
+        ],
+        "title": "MembreEquipeOut",
+        "type": "object"
+      },
       "MessageResponse": {
         "properties": {
           "message": {
@@ -4191,6 +6401,24 @@
           "created_at"
         ],
         "title": "PieceDossierOut",
+        "type": "object"
+      },
+      "PortailUrlOut": {
+        "properties": {
+          "mode": {
+            "title": "Mode",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "mode"
+        ],
+        "title": "PortailUrlOut",
         "type": "object"
       },
       "PreferencesUpdate": {
@@ -4655,6 +6883,331 @@
         "title": "RegisterRequest",
         "type": "object"
       },
+      "ReglementCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "date_reglement": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Reglement"
+          },
+          "mode_reglement": {
+            "default": "VIREMENT",
+            "enum": [
+              "VIREMENT",
+              "CHEQUE",
+              "CB",
+              "ESPECES",
+              "PRELEVEMENT"
+            ],
+            "title": "Mode Reglement",
+            "type": "string"
+          },
+          "montant_ttc": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "decimal_places": 2,
+            "examples": [
+              "45.50"
+            ],
+            "ge": 0,
+            "max_digits": 10,
+            "title": "Montant Ttc"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          }
+        },
+        "required": [
+          "montant_ttc"
+        ],
+        "title": "ReglementCreate",
+        "type": "object"
+      },
+      "ReglementOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "date_reglement": {
+            "format": "date",
+            "title": "Date Reglement",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "mode_reglement": {
+            "enum": [
+              "VIREMENT",
+              "CHEQUE",
+              "CB",
+              "ESPECES",
+              "PRELEVEMENT"
+            ],
+            "title": "Mode Reglement",
+            "type": "string"
+          },
+          "montant_ttc": {
+            "title": "Montant Ttc",
+            "type": "string"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          }
+        },
+        "required": [
+          "id",
+          "montant_ttc",
+          "date_reglement",
+          "mode_reglement",
+          "created_at"
+        ],
+        "title": "ReglementOut",
+        "type": "object"
+      },
+      "RelanceOut": {
+        "properties": {
+          "canal": {
+            "title": "Canal",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "declenchee_par": {
+            "title": "Declenchee Par",
+            "type": "string"
+          },
+          "destinataire_email": {
+            "title": "Destinataire Email",
+            "type": "string"
+          },
+          "devis_id": {
+            "format": "uuid",
+            "title": "Devis Id",
+            "type": "string"
+          },
+          "envoyee_le": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Envoyee Le"
+          },
+          "erreur": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Erreur"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "message_personnalise": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message Personnalise"
+          },
+          "numero_relance": {
+            "title": "Numero Relance",
+            "type": "integer"
+          },
+          "planifiee_le": {
+            "format": "date-time",
+            "title": "Planifiee Le",
+            "type": "string"
+          },
+          "statut": {
+            "title": "Statut",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "devis_id",
+          "numero_relance",
+          "canal",
+          "destinataire_email",
+          "statut",
+          "declenchee_par",
+          "planifiee_le",
+          "created_at"
+        ],
+        "title": "RelanceOut",
+        "type": "object"
+      },
+      "RelancerIn": {
+        "additionalProperties": false,
+        "properties": {
+          "message": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          }
+        },
+        "title": "RelancerIn",
+        "type": "object"
+      },
+      "RelancesConfigOut": {
+        "properties": {
+          "relances_auto_actives": {
+            "title": "Relances Auto Actives",
+            "type": "boolean"
+          },
+          "relances_delais_jours": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Relances Delais Jours",
+            "type": "array"
+          },
+          "relances_max": {
+            "title": "Relances Max",
+            "type": "integer"
+          },
+          "relances_message_defaut": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relances Message Defaut"
+          }
+        },
+        "required": [
+          "relances_auto_actives",
+          "relances_delais_jours",
+          "relances_max"
+        ],
+        "title": "RelancesConfigOut",
+        "type": "object"
+      },
+      "RelancesConfigUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "relances_auto_actives": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relances Auto Actives"
+          },
+          "relances_delais_jours": {
+            "anyOf": [
+              {
+                "items": {
+                  "maximum": 180.0,
+                  "minimum": 1.0,
+                  "type": "integer"
+                },
+                "maxItems": 10,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relances Delais Jours"
+          },
+          "relances_max": {
+            "anyOf": [
+              {
+                "maximum": 10.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relances Max"
+          },
+          "relances_message_defaut": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relances Message Defaut"
+          }
+        },
+        "title": "RelancesConfigUpdate",
+        "type": "object"
+      },
       "RemiseIn": {
         "additionalProperties": false,
         "properties": {
@@ -5069,6 +7622,156 @@
         "title": "SignalementOut",
         "type": "object"
       },
+      "SignaturePreuveOut": {
+        "properties": {
+          "canal_otp": {
+            "enum": [
+              "EMAIL",
+              "SMS"
+            ],
+            "title": "Canal Otp",
+            "type": "string"
+          },
+          "devis_id": {
+            "format": "uuid",
+            "title": "Devis Id",
+            "type": "string"
+          },
+          "hash_pdf_original": {
+            "title": "Hash Pdf Original",
+            "type": "string"
+          },
+          "hash_pdf_signe": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hash Pdf Signe"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "mention_accord": {
+            "title": "Mention Accord",
+            "type": "string"
+          },
+          "otp_verifie_le": {
+            "format": "date-time",
+            "title": "Otp Verifie Le",
+            "type": "string"
+          },
+          "pdf_signe_disponible": {
+            "title": "Pdf Signe Disponible",
+            "type": "boolean"
+          },
+          "signataire_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signataire Email"
+          },
+          "signataire_nom": {
+            "title": "Signataire Nom",
+            "type": "string"
+          },
+          "signataire_telephone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signataire Telephone"
+          },
+          "signe_le": {
+            "format": "date-time",
+            "title": "Signe Le",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "devis_id",
+          "signataire_nom",
+          "canal_otp",
+          "otp_verifie_le",
+          "hash_pdf_original",
+          "pdf_signe_disponible",
+          "mention_accord",
+          "signe_le"
+        ],
+        "title": "SignaturePreuveOut",
+        "type": "object"
+      },
+      "SignerDevisIn": {
+        "additionalProperties": false,
+        "properties": {
+          "bon_pour_accord": {
+            "const": true,
+            "title": "Bon Pour Accord",
+            "type": "boolean"
+          },
+          "code_otp": {
+            "pattern": "^[0-9]{6}$",
+            "title": "Code Otp",
+            "type": "string"
+          },
+          "signataire_nom": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Signataire Nom",
+            "type": "string"
+          },
+          "signature_png_data_url": {
+            "maxLength": 450000,
+            "minLength": 30,
+            "title": "Signature Png Data Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code_otp",
+          "signataire_nom",
+          "signature_png_data_url",
+          "bon_pour_accord"
+        ],
+        "title": "SignerDevisIn",
+        "type": "object"
+      },
+      "SimulerAbonnementIn": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "DEMARRER_ESSAI",
+              "ACTIVER_CB",
+              "ACTIVER_SEPA",
+              "SIMULER_IMPAYE",
+              "ANNULER"
+            ],
+            "title": "Action",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "SimulerAbonnementIn",
+        "type": "object"
+      },
       "SuggestionOubliOut": {
         "description": "Suggestion de ligne souvent oubliée (US-21, RG_02 : prix du catalogue ou null).",
         "properties": {
@@ -5361,6 +8064,171 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/abonnement": {
+      "get": {
+        "operationId": "get_abonnement_abonnement_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AbonnementDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Abonnement",
+        "tags": [
+          "abonnement"
+        ]
+      }
+    },
+    "/abonnement/checkout": {
+      "post": {
+        "operationId": "post_checkout_abonnement_checkout_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutUrlOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Post Checkout",
+        "tags": [
+          "abonnement"
+        ]
+      }
+    },
+    "/abonnement/portail": {
+      "post": {
+        "operationId": "post_portail_abonnement_portail_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortailUrlOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Post Portail",
+        "tags": [
+          "abonnement"
+        ]
+      }
+    },
+    "/abonnement/simuler": {
+      "post": {
+        "operationId": "post_simuler_abonnement_simuler_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulerAbonnementIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AbonnementDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Post Simuler",
+        "tags": [
+          "abonnement"
+        ]
+      }
+    },
+    "/auth/accepter-invitation": {
+      "post": {
+        "operationId": "accepter_invitation_auth_accepter_invitation_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptInviteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Accepter Invitation",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/auth/forgot-password": {
       "post": {
         "operationId": "forgot_password_auth_forgot_password_post",
@@ -6315,6 +9183,55 @@
           }
         ],
         "summary": "Ajouter Chantier",
+        "tags": [
+          "clients"
+        ]
+      }
+    },
+    "/clients/{client_id}/dossier-complet": {
+      "get": {
+        "description": "US-36 : dossier client complet (KPI financiers, devis, factures, planning, chronologie).",
+        "operationId": "dossier_complet_client_clients__client_id__dossier_complet_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DossierClientCompletOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Dossier Complet Client",
         "tags": [
           "clients"
         ]
@@ -7441,6 +10358,72 @@
         ]
       }
     },
+    "/devis/{devis_id}/avenant": {
+      "post": {
+        "description": "US-22 : crée un avenant en brouillon lié au devis principal.",
+        "operationId": "creer_avenant_devis_devis__devis_id__avenant_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devis_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devis Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/AvenantCreate"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Data"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevisDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Creer Avenant Devis",
+        "tags": [
+          "devis"
+        ]
+      }
+    },
     "/devis/{devis_id}/brouillon": {
       "post": {
         "operationId": "remettre_en_brouillon_devis__devis_id__brouillon_post",
@@ -8065,6 +11048,51 @@
         ]
       }
     },
+    "/devis/{devis_id}/pdf-signe": {
+      "get": {
+        "description": "US-38 : télécharge le PDF signé avec certificat eIDAS côté artisan.",
+        "operationId": "pdf_signe_devis__devis_id__pdf_signe_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devis_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devis Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {}
+            },
+            "description": "PDF du devis"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Pdf Signe",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
     "/devis/{devis_id}/refuser": {
       "post": {
         "operationId": "refuser_devis_devis__devis_id__refuser_post",
@@ -8127,6 +11155,231 @@
         "summary": "Refuser Devis",
         "tags": [
           "devis"
+        ]
+      }
+    },
+    "/devis/{devis_id}/relancer": {
+      "post": {
+        "description": "US-37 : déclenche une relance manuelle immédiate d'un devis envoyé.",
+        "operationId": "relancer_devis_devis__devis_id__relancer_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devis_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devis Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/RelancerIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Data"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelanceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Relancer Devis",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/devis/{devis_id}/relances": {
+      "get": {
+        "description": "US-37 : historique des relances d'un devis.",
+        "operationId": "lister_relances_devis__devis_id__relances_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devis_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devis Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RelanceOut"
+                  },
+                  "title": "Response Lister Relances Devis  Devis Id  Relances Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lister Relances",
+        "tags": [
+          "documents"
+        ]
+      },
+      "patch": {
+        "description": "US-37 : configure les relances automatiques propres à ce devis.",
+        "operationId": "configurer_relances_devis_devis__devis_id__relances_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devis_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devis Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DevisRelancesUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevisDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Configurer Relances Devis",
+        "tags": [
+          "devis"
+        ]
+      }
+    },
+    "/devis/{devis_id}/signature": {
+      "get": {
+        "description": "US-38 : dossier de preuve eIDAS de la signature électronique du devis.",
+        "operationId": "lire_signature_devis__devis_id__signature_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devis_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devis Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignaturePreuveOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lire Signature",
+        "tags": [
+          "documents"
         ]
       }
     },
@@ -8423,6 +11676,76 @@
         ]
       }
     },
+    "/entreprise/relances": {
+      "get": {
+        "operationId": "get_relances_entreprise_entreprise_relances_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelancesConfigOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Relances Entreprise",
+        "tags": [
+          "profil"
+        ]
+      },
+      "patch": {
+        "operationId": "patch_relances_entreprise_entreprise_relances_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RelancesConfigUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelancesConfigOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Patch Relances Entreprise",
+        "tags": [
+          "profil"
+        ]
+      }
+    },
     "/entreprise/scan-attestation": {
       "post": {
         "description": "Extrait les champs d'une attestation décennale (E04). Ne modifie pas l'entreprise (RG_01)\net ne stocke pas le fichier (RGPD).",
@@ -8562,6 +11885,1180 @@
         "summary": "Rechercher Entreprise Sirene",
         "tags": [
           "profil"
+        ]
+      }
+    },
+    "/equipe": {
+      "get": {
+        "operationId": "lister_equipe_equipe_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MembreEquipeOut"
+                  },
+                  "title": "Response Lister Equipe Equipe Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lister Equipe",
+        "tags": [
+          "equipe"
+        ]
+      }
+    },
+    "/equipe/inviter": {
+      "post": {
+        "operationId": "inviter_collaborateur_equipe_inviter_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviterCollaborateurRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembreEquipeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Inviter Collaborateur",
+        "tags": [
+          "equipe"
+        ]
+      }
+    },
+    "/equipe/{utilisateur_id}": {
+      "delete": {
+        "operationId": "revoquer_collaborateur_equipe__utilisateur_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "utilisateur_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Utilisateur Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Revoquer Collaborateur",
+        "tags": [
+          "equipe"
+        ]
+      }
+    },
+    "/equipe/{utilisateur_id}/role": {
+      "patch": {
+        "operationId": "changer_role_equipe__utilisateur_id__role_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "utilisateur_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Utilisateur Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangerRoleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembreEquipeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Changer Role",
+        "tags": [
+          "equipe"
+        ]
+      }
+    },
+    "/factures": {
+      "get": {
+        "operationId": "lister_factures_factures_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "statut",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "BROUILLON",
+                    "EMISE",
+                    "ENVOYEE",
+                    "PAYEE_PARTIELLEMENT",
+                    "PAYEE",
+                    "EN_RETARD",
+                    "ANNULEE"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Statut"
+            }
+          },
+          {
+            "in": "query",
+            "name": "type_facture",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "ACOMPTE",
+                    "INTERMEDIAIRE",
+                    "SOLDE",
+                    "FINALE",
+                    "AVOIR"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Type Facture"
+            }
+          },
+          {
+            "in": "query",
+            "name": "client_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Client Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "decalage",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 100000,
+              "minimum": 0,
+              "title": "Decalage",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FactureResume"
+                  },
+                  "title": "Response Lister Factures Factures Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lister Factures",
+        "tags": [
+          "factures"
+        ]
+      },
+      "post": {
+        "operationId": "creer_facture_factures_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FactureCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactureDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Creer Facture",
+        "tags": [
+          "factures"
+        ]
+      }
+    },
+    "/factures/compteurs": {
+      "get": {
+        "operationId": "compteurs_factures_factures_compteurs_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompteursFactures"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Compteurs Factures",
+        "tags": [
+          "factures"
+        ]
+      }
+    },
+    "/factures/depuis-devis/{devis_id}": {
+      "post": {
+        "operationId": "creer_depuis_devis_factures_depuis_devis__devis_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "devis_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Devis Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/FactureDepuisDevisCreate"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Data"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactureDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Creer Depuis Devis",
+        "tags": [
+          "factures"
+        ]
+      }
+    },
+    "/factures/{facture_id}": {
+      "delete": {
+        "operationId": "supprimer_facture_factures__facture_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "facture_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Facture Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Supprimer Facture",
+        "tags": [
+          "factures"
+        ]
+      },
+      "get": {
+        "operationId": "lire_facture_factures__facture_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "facture_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Facture Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactureDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lire Facture",
+        "tags": [
+          "factures"
+        ]
+      },
+      "patch": {
+        "operationId": "modifier_facture_factures__facture_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "facture_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Facture Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FactureUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactureDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Modifier Facture",
+        "tags": [
+          "factures"
+        ]
+      }
+    },
+    "/factures/{facture_id}/avoir": {
+      "post": {
+        "operationId": "creer_avoir_factures__facture_id__avoir_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "facture_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Facture Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactureDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Creer Avoir",
+        "tags": [
+          "factures"
+        ]
+      }
+    },
+    "/factures/{facture_id}/emettre": {
+      "post": {
+        "operationId": "emettre_facture_factures__facture_id__emettre_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "facture_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Facture Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactureDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Emettre Facture",
+        "tags": [
+          "factures"
+        ]
+      }
+    },
+    "/factures/{facture_id}/envoyer": {
+      "post": {
+        "operationId": "envoyer_facture_factures__facture_id__envoyer_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "facture_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Facture Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/FactureEnvoyerIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Data"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactureDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Envoyer Facture",
+        "tags": [
+          "factures"
+        ]
+      }
+    },
+    "/factures/{facture_id}/lignes": {
+      "post": {
+        "operationId": "ajouter_ligne_factures__facture_id__lignes_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "facture_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Facture Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LigneFactureCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactureDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Ajouter Ligne",
+        "tags": [
+          "factures"
+        ]
+      }
+    },
+    "/factures/{facture_id}/lignes/{ligne_id}": {
+      "delete": {
+        "operationId": "supprimer_ligne_factures__facture_id__lignes__ligne_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "facture_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Facture Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "ligne_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ligne Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactureDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Supprimer Ligne",
+        "tags": [
+          "factures"
+        ]
+      },
+      "patch": {
+        "operationId": "modifier_ligne_factures__facture_id__lignes__ligne_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "facture_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Facture Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "ligne_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Ligne Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LigneFactureUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactureDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Modifier Ligne",
+        "tags": [
+          "factures"
+        ]
+      }
+    },
+    "/factures/{facture_id}/pdf": {
+      "get": {
+        "operationId": "pdf_facture_factures__facture_id__pdf_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "facture_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Facture Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {}
+            },
+            "description": "PDF Factur-X"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Pdf Facture",
+        "tags": [
+          "factures"
+        ]
+      }
+    },
+    "/factures/{facture_id}/reglements": {
+      "post": {
+        "operationId": "enregistrer_reglement_factures__facture_id__reglements_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "facture_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Facture Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReglementCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactureDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Enregistrer Reglement",
+        "tags": [
+          "factures"
+        ]
+      }
+    },
+    "/factures/{facture_id}/synchroniser-pdp": {
+      "post": {
+        "operationId": "synchroniser_pdp_factures__facture_id__synchroniser_pdp_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "facture_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Facture Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactureDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Synchroniser Pdp",
+        "tags": [
+          "factures"
+        ]
+      }
+    },
+    "/factures/{facture_id}/transmettre-pdp": {
+      "post": {
+        "operationId": "transmettre_pdp_factures__facture_id__transmettre_pdp_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "facture_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Facture Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FactureDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Transmettre Pdp",
+        "tags": [
+          "factures"
+        ]
+      }
+    },
+    "/factures/{facture_id}/xml": {
+      "get": {
+        "operationId": "xml_facture_factures__facture_id__xml_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "facture_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Facture Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/xml": {}
+            },
+            "description": "XML Factur-X CII EN 16931"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Xml Facture",
+        "tags": [
+          "factures"
         ]
       }
     },
@@ -9514,6 +14011,45 @@
         ]
       }
     },
+    "/public/devis/{jeton}/pdf-signe": {
+      "get": {
+        "description": "US-38 : télécharge le PDF signé avec certificat eIDAS depuis le lien public.",
+        "operationId": "pdf_signe_public_public_devis__jeton__pdf_signe_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "jeton",
+            "required": true,
+            "schema": {
+              "title": "Jeton",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {}
+            },
+            "description": "PDF du devis"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pdf Signe Public",
+        "tags": [
+          "public"
+        ]
+      }
+    },
     "/public/devis/{jeton}/reponse": {
       "post": {
         "description": "Décision du client final (ACCEPTE / REFUSE + motif) depuis son lien public (US-32).",
@@ -9564,6 +14100,163 @@
         "summary": "Repondre Devis Public",
         "tags": [
           "public"
+        ]
+      }
+    },
+    "/public/devis/{jeton}/signature/otp": {
+      "post": {
+        "description": "US-38 : envoie le code OTP (email ou SMS) avant signature électronique simple.",
+        "operationId": "demander_otp_public_public_devis__jeton__signature_otp_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "jeton",
+            "required": true,
+            "schema": {
+              "title": "Jeton",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemandeOtpIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemandeOtpOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Demander Otp Public",
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/public/devis/{jeton}/signature/signer": {
+      "post": {
+        "description": "US-38 : vérifie l'OTP, enregistre la signature SES eIDAS et génère le PDF signé.",
+        "operationId": "signer_devis_public_public_devis__jeton__signature_signer_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "jeton",
+            "required": true,
+            "schema": {
+              "title": "Jeton",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignerDevisIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignaturePreuveOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Signer Devis Public",
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/webhooks/stripe": {
+      "post": {
+        "operationId": "webhook_stripe_webhooks_stripe_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Stripe-Signature",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Stripe-Signature"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Webhook Stripe Webhooks Stripe Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Webhook Stripe",
+        "tags": [
+          "webhooks"
         ]
       }
     }

@@ -194,7 +194,12 @@ def _complet(valeur: Any, cles: tuple[str, ...]) -> dict[str, Any]:
     return {cle: source.get(cle) for cle in cles}
 
 
-def rendre_html(devis: DevisFige, logo: LogoIntegre | None) -> str:
+def rendre_html(
+    devis: DevisFige,
+    logo: LogoIntegre | None,
+    *,
+    signature_certificat: Mapping[str, Any] | None = None,
+) -> str:
     """HTML complet et autonome du devis (même source pour le PDF et l'aperçu E12)."""
     snapshot = devis.snapshot
     entreprise = _complet(snapshot.get("entreprise"), _CLES_ENTREPRISE)
@@ -217,6 +222,7 @@ def rendre_html(devis: DevisFige, logo: LogoIntegre | None) -> str:
             logo=logo.data_uri if logo else None,
             indemnite_recouvrement=INDEMNITE_RECOUVREMENT,
             polices=_polices_css(),
+            signature_certificat=signature_certificat,
         )
     )
 
