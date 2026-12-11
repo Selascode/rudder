@@ -4,12 +4,17 @@ import io
 import xml.etree.ElementTree as ET
 from datetime import datetime
 from decimal import Decimal
+from typing import Any
 from zoneinfo import ZoneInfo
 
+import asyncpg
+import pytest
 from httpx import AsyncClient
 from pypdf import PdfReader
 
 from tests.conftest import OutboxEmailSender, RegistreComptes
+from tests.outils_migrations import alembic, dsn_asyncpg
+from tests.test_m1_auth import Compte
 from tests.test_m5_devis import LIBRE, _client, _compte_pret, _devis, _liste, _ok
 
 
@@ -205,3 +210,118 @@ async def test_facturx_pdfa3_xml_cii_et_pdp_partenaire(
         await client.post(f"/factures/{fac['id']}/synchroniser-pdp", headers=compte.auth)
     )
     assert synchro["pdp_statut"] in ("DEPOSEE", "ACCEPTEE_PDP", "ENCAISSEE")
+
+
+# ---------------------------------------------------------------------------
+# Mentions légales de la facture (RG_07, DEC-067)
+# ---------------------------------------------------------------------------
+
+DECENNALE: dict[str, object] = {
+    "soumis_decennale": True,
+    "decennale_assureur": "Assureur Test",
+    "decennale_assureur_adresse": "10 avenue de l'Assurance, 79000 Niort",
+    "decennale_numero": "DEC-123",
+    "decennale_zone": "France métropolitaine",
+    "decennale_date_validite": "2099-12-31",
+}
+
+
+async def _etat_emettre_facture(url_owner: str) -> asyncpg.Record:
+    conn = await asyncpg.connect(dsn_asyncpg(url_owner))
+    try:
+        etat = await conn.fetchrow(
+            "SELECT pg_get_functiondef(oid) AS fonction, proacl::text AS droits, prosecdef "
+            "FROM pg_proc WHERE oid = 'emettre_facture(uuid)'::regprocedure"
+        )
+    finally:
+        await conn.close()
+    assert etat is not None
+    return etat
+
+
+async def test_migration_0019_aller_retour(base_jetable: str) -> None:
+    await alembic(base_jetable, "upgrade", "0018")
+    avant = await _etat_emettre_facture(base_jetable)
+    assert "decennale" not in avant["fonction"]
+
+    await alembic(base_jetable, "upgrade", "0019")
+    apres = await _etat_emettre_facture(base_jetable)
+    for cle in DECENNALE:
+        assert f"'{cle}', v_ent.{cle}" in apres["fonction"]
+    assert apres["droits"] == avant["droits"]
+    assert apres["prosecdef"] is avant["prosecdef"] is True
+
+    await alembic(base_jetable, "downgrade", "0018")
+    assert (await _etat_emettre_facture(base_jetable))["fonction"] == avant["fonction"]
+
+
+async def _facture_emise(client: AsyncClient, compte: Compte, client_id: str) -> dict[str, Any]:
+    ligne = {
+        "designation": "Pose",
+        "type_ligne": "MAIN_OEUVRE",
+        "unite": "HEURE",
+        "quantite": "1",
+        "prix_unitaire_ht": "100.00",
+        "taux_tva": "20.00",
+    }
+    fac = await _ok(
+        await client.post(
+            "/factures",
+            json={"client_id": client_id, "type_facture": "FINALE", "lignes": [ligne]},
+            headers=compte.auth,
+        ),
+        201,
+    )
+    return await _ok(await client.post(f"/factures/{fac['id']}/emettre", headers=compte.auth))
+
+
+async def _texte_pdf(client: AsyncClient, compte: Compte, facture_id: str) -> str:
+    reponse = await client.get(f"/factures/{facture_id}/pdf", headers=compte.auth)
+    assert reponse.status_code == 200
+    pages = PdfReader(io.BytesIO(reponse.content)).pages
+    return " ".join(" ".join(page.extract_text() for page in pages).split())
+
+
+@pytest.mark.parametrize("type_client", ["PARTICULIER", "PRO"])
+async def test_mentions_decennale_et_indemnite_selon_le_client(
+    client: AsyncClient, outbox: OutboxEmailSender, registre: RegistreComptes, type_client: str
+) -> None:
+    """Décennale sur toute facture ; indemnité de 40 € pour les seuls professionnels."""
+    compte = await _compte_pret(client, outbox, registre, **DECENNALE)
+    cl = await _client(client, compte, type_client=type_client)
+    texte = await _texte_pdf(client, compte, (await _facture_emise(client, compte, cl["id"]))["id"])
+
+    assert "Assurance décennale" in texte
+    assert "Assureur Test, 10 avenue de l'Assurance, 79000 Niort" in texte
+    assert "contrat n° DEC-123" in texte
+    assert "France métropolitaine" in texte
+    assert "31/12/2099" in texte
+    assert ("Indemnité forfaitaire" in texte) is (type_client == "PRO")
+    assert ("Médiation" in texte) is (type_client == "PARTICULIER")
+
+
+async def test_decennale_figee_a_l_emission(
+    client: AsyncClient, outbox: OutboxEmailSender, registre: RegistreComptes
+) -> None:
+    """RG_05 : changer d'assureur après l'émission ne modifie que les factures suivantes."""
+    compte = await _compte_pret(client, outbox, registre, **DECENNALE)
+    cl = await _client(client, compte)
+    ancienne = await _facture_emise(client, compte, cl["id"])
+    await _ok(
+        await client.patch(
+            "/entreprise", json={"decennale_assureur": "Nouvel Assureur"}, headers=compte.auth
+        )
+    )
+    nouvelle = await _facture_emise(client, compte, cl["id"])
+
+    assert "Assureur Test" in await _texte_pdf(client, compte, ancienne["id"])
+    assert "Nouvel Assureur" in await _texte_pdf(client, compte, nouvelle["id"])
+
+
+async def test_pas_de_mention_decennale_si_non_soumis(
+    client: AsyncClient, outbox: OutboxEmailSender, registre: RegistreComptes
+) -> None:
+    compte = await _compte_pret(client, outbox, registre, soumis_decennale=False)
+    cl = await _client(client, compte)
+    texte = await _texte_pdf(client, compte, (await _facture_emise(client, compte, cl["id"]))["id"])
+    assert "décennale" not in texte

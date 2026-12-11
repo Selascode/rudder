@@ -312,3 +312,34 @@
   - `frontend/src/bientot.ts` vidé (0 entrée restante) ; OpenAPI public + back-office et types TS régénérés ; conteneurs Docker `api` et `backoffice` reconstruits et vérifiés.
 - Décision : DEC-059.
 - Tests : `ruff` (0 erreur), `mypy` strict (140 fichiers, 0 erreur), `pytest` complet (**703 passed**, 28 skipped IA live, 0 failed — dont `test_fin_bientot.py`, `test_socle_migrations.py`, `test_socle_rls.py`, `test_socle_roles.py`, `test_openapi_a_jour.py`), `tsc -b`, Vitest (**366 passed** sur 37 fichiers) et builds PWA + back-office verts.
+
+## 2026-12-11 — Déploiement complet V1.5 (ergonomie PC, Paramètres, hors-ligne) & Roadmap V2
+- Fait :
+  - **Migrations `0017_v2_equipe_avenants_relances_signature.py` et `0018_v2_facturation_abonnement.py`** appliquées et vérifiées en cycle migration/RLS/rôles.
+  - **V1.5** : barre latérale desktop `D00` (`GabaritApplication.tsx` >= 1024 px), hub `Paramètres` (`E20`/`D11`), cache local Dexie hors ligne (lecture seule devis/clients/prestations, purgé à la déconnexion).
+  - **US-03 Équipe (`E06`)** : `/equipe*` + `/auth/accepter-invitation`, `Equipe.tsx` et `AccepterInvitation.tsx`.
+  - **US-22 Avenants & US-37 Relances** : `POST /devis/{id}/avenant`, PDF `AVENANT`, `relance_devis` + job `m8_jobs.relances`, `PanneauRelancesDevis.tsx`, configuration relances entreprise & devis.
+  - **US-36 Dossier client complet** : `GET /clients/{id}/dossier-complet` + onglets et KPI dans `FicheClient.tsx`.
+  - **US-38 Signature électronique simple (SES eIDAS)** : `SignatureCanvas.tsx` tactile/souris + OTP 6 chiffres par e-mail ou SMS (`app/core/sms.py`) + PDF signé avec certificat SHA-256 sur `/public/devis/:jeton` et `RetourClient.tsx`.
+  - **US-39 & US-41 Facturation Factur-X & PDP** : `m10_facturation` (`ACOMPTE`, `INTERMEDIAIRE`, `SOLDE`, `FINALE`, `AVOIR`), `F-AAAA-NNN` / `AV-AAAA-NNN`, règlements, XML CII EN 16931 embarqué en PDF/A-3 (`pypdf`), connecteur PDP partenaire (`simulateur`/`http`), export RGPD (`factures.csv`), écrans `ListeFactures.tsx` & `EditionFacture.tsx`.
+  - **US-49 V2 Stripe Billing** : `m11_abonnement` (19,99 € HT/mois / 23,99 € TTC, CB + SEPA, 14 j essai gratuit, Checkout, Portail Client, webhooks HMAC idempotents), intégration back-office et `MonCompte.tsx`.
+  - Correctifs identifiés par les tests d'intégration : suppression d'un deadlock PostgreSQL dans `signer_devis_public` (séparation des transactions `auth_user` / `tenant_transaction`), suppression de deux `AmbiguousParameterError` `asyncpg` dans `maj_relance` et `maj_paiement_facture`, isolation `BACKOFFICE_TOTP_REQUIS` dans `test_m7_backoffice.py`.
+- Décisions : DEC-060 à DEC-065.
+- Tests : `ruff` (0 erreur), `mypy` strict (167 fichiers, 0 erreur), `pytest` complet (**712 passed**, 28 skipped IA live, 0 failed), `tsc -b` (0 erreur), Vitest (**373 passed** sur 38 fichiers, dont `v2.test.tsx`), `npm run build` et `npm run build:backoffice` verts.
+
+## 2026-12-11 — Graphe de connaissances graphify
+- Fait : `.graphifyignore`, `graphify-out/` dans `.gitignore`, graphe construit en local (403 fichiers, 5 574 nœuds, 18 673 liens avant cette mise à jour des docs), section `## graphify` et limites dans CLAUDE.md, hooks Claude Code dans `.claude/settings.json` (commande portable au lieu du chemin absolu écrit par l'installateur), mode d'emploi dans `backend/README.md`, arborescence du doc 03.
+- Documentation remise à niveau : `m9_planning`, `m10_facturation` et `m11_abonnement` ajoutés à CLAUDE.md §3 et au doc 03 (§2 et §6).
+- Skills du projet `new-slice` (modules jusqu'à `m11_abonnement`) et `devis-compliance` versionnées ; `devis-compliance` couvre désormais `m10_facturation`.
+- Écart constaté en rédigeant ce contrôle, non corrigé : assurance décennale absente des factures (voir AVANCEMENT, points bloquants).
+- Décision : DEC-066.
+- Vérifié : `.env` et `.mcp.json` absents du graphe ; hooks sans erreur avec et sans graphify ; `importers app.modules.m5_devis.contrat` identique à `grep` (10 fichiers).
+- Limites constatées : SQL des migrations `0002+` non indexé ; `importers` avec un chemin mélange les `contrat.py`.
+- Signalé par `graphify cycles`, non traité : cycle d'import `m1_auth/contrat` → `m1_auth/service` → `m5_devis/contrat` → `m5_devis/service` → `m1_auth/contrat`, sans effet au démarrage car l'import de m5 par m1 est fait dans une fonction.
+- Aucun code applicatif modifié. Tests : `pytest` (**712 passed**, 28 skipped), `ruff` et `tsc -b` verts ; Vitest non relancé.
+
+## 2026-12-11 — Mentions légales des factures (décennale, indemnité de 40 €)
+- Fait : migration `0019` appliquée à la base Docker locale (aucune facture émise avant elle), gabarit et rendu de `m10_facturation`, 5 tests ajoutés (migration aller-retour, mentions selon le type de client, décennale figée à l'émission, entreprise non soumise). Rendu du PDF contrôlé visuellement.
+- Décision : DEC-067.
+- Tests : `pytest` complet (**717 passed**, 28 skipped), `ruff` et `mypy` strict (168 fichiers) verts. Aucun changement d'API ni de frontend.
+- Reste : reconstruire l'image `api` ; validation des libellés par le juriste.

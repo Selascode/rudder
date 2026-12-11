@@ -18,3 +18,8 @@ export function useSession(): Session {
   if (!session) throw new Error('useSession doit être utilisé dans <FournisseurSession>')
   return session
 }
+
+/** Retourne la session si un fournisseur est monté, sinon `null` (utile pour les hooks partagés). */
+export function useSessionOptionnelle(): Session | null {
+  return useContext(ContexteSession)
+}

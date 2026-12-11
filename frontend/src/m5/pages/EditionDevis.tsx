@@ -13,10 +13,11 @@ import { Carte } from '../../ui/Carte'
 import { cx } from '../../ui/classes'
 import { Icone } from '../../ui/Icone'
 import { type Devis, dateCourte, estModifiable, type Ligne, libelleRemise, libelleTaux, quantiteAffichee } from '../devis'
-import { type ActionDevis, useActionDevis, useSupprimerDevis } from '../requetes'
+import { type ActionDevis, useActionDevis, useCreerAvenant, useSupprimerDevis } from '../requetes'
 import { revisionAReprendre, urlRevision } from '../revision'
-import { ActionSuite, BadgeStatut, Confirmation, EnTeteDevis, type EntreeMenu, GabaritDevis, MenuActions, Totaux } from './commun'
+import { ActionSuite, BadgeAvenant, BadgeStatut, Confirmation, EnTeteDevis, type EntreeMenu, GabaritDevis, MenuActions, Totaux } from './commun'
 import { CarteConditions } from './ConditionsDevis'
+import { PanneauRelancesDevis } from './PanneauRelancesDevis'
 import { SuggestionsOublis } from './SuggestionsOublis'
 
 function Valeur({ libelle, children, droite = false }: { libelle: string; children: ReactNode; droite?: boolean }) {
@@ -159,12 +160,18 @@ function Contenu({ devis }: { devis: Devis }) {
   const etat = etatEdition(useLocation().state)
   const franchise = useMoi().data?.entreprise.regime_tva === 'FRANCHISE_BASE'
   const action = useActionDevis(devis.id)
+  const creerAvenant = useCreerAvenant(devis.id)
   const supprimer = useSupprimerDevis(devis.id)
   const [confirmation, setConfirmation] = useState<'supprimer' | 'archiver' | null>(null)
   const modifiable = estModifiable(devis)
   const derniere = devis.versions.at(-1)?.id === devis.id
   const archive = devis.archive_le !== null
-  const erreur = action.error ?? supprimer.error
+  const erreur = action.error ?? supprimer.error ?? creerAvenant.error
+  const peutCreerAvenant =
+    devis.type_devis === 'STANDARD' &&
+    !archive &&
+    derniere &&
+    (devis.statut === 'VALIDE' || devis.statut === 'ENVOYE' || devis.statut === 'ACCEPTE')
 
   const lancer = (a: ActionDevis, vers: (d: Devis) => string) => action.mutate(a, { onSuccess: (d) => navigate(vers(d)) })
 
@@ -179,6 +186,21 @@ function Contenu({ devis }: { devis: Devis }) {
       <EnTeteDevis devis={devis} retour="/devis" action={<MenuActions entrees={menu} />} />
       <main className="flex flex-col gap-4 px-6 pt-5 pb-36">
         {etat.avertissement && <Alerte ton="alerte">{etat.avertissement}</Alerte>}
+        {devis.type_devis === 'AVENANT' && (
+          <Carte>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <BadgeAvenant />
+                <span className="text-corps font-bold text-text">Avenant au devis principal</span>
+              </div>
+              {devis.devis_principal_id && (
+                <Link to={`/devis/${devis.devis_principal_id}`} className="text-libelle font-bold text-accent underline">
+                  {devis.numero_devis_principal ?? 'Voir le devis principal'}
+                </Link>
+              )}
+            </div>
+          </Carte>
+        )}
         {revisionAReprendre(devis) && (
           <Link to={urlRevision(devis.id)} className="flex min-h-16 items-center gap-3 rounded-cta border-[1.5px] border-primary bg-primary-soft px-4 py-3">
             <Icone nom="liste" className="size-5 shrink-0 text-accent" />
@@ -257,7 +279,7 @@ function Contenu({ devis }: { devis: Devis }) {
           <>
             <Totaux devis={devis} franchise={franchise} />
             <CarteConditions devis={devis} modifiable={false} />
-            {!archive && derniere && devis.statut !== 'ACCEPTE' && (
+              {!archive && derniere && devis.statut !== 'ACCEPTE' && (
               <ActionSuite
                 icone="crayon"
                 titre="Nouvelle version"
@@ -266,18 +288,60 @@ function Contenu({ devis }: { devis: Devis }) {
                 onClick={() => lancer('nouvelle-version', (d) => `/devis/${d.id}`)}
               />
             )}
-            {devis.statut === 'ENVOYE' && !archive && (
-              <Carte titre="Réponse du client">
-                <p className="text-libelle text-secondary">Le client vous a répondu ? Enregistrez sa décision.</p>
-                <div className="flex gap-3">
-                  <Bouton variante="secondaire" className="flex-1" disabled={action.isPending} onClick={() => lancer('refuser', (d) => `/devis/${d.id}/retour`)}>
-                    Refusé
+            {(peutCreerAvenant || devis.avenants.length > 0) && (
+              <Carte titre={`Avenants (${devis.avenants.length})`}>
+                {devis.avenants.length > 0 ? (
+                  <ul className="divide-y divide-border">
+                    {devis.avenants.map((av) => (
+                      <li key={av.id}>
+                        <Link to={`/devis/${av.id}`} className="flex items-center justify-between gap-3 py-2.5">
+                          <div className="min-w-0">
+                            <p className="truncate text-corps font-bold text-text">{av.objet ?? 'Avenant sans objet'}</p>
+                            <p className="text-meta text-secondary">{av.numero ?? 'Brouillon'}</p>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-2">
+                            <BadgeStatut devis={av} />
+                            <span className="text-libelle font-extrabold text-text">{formaterEuros(av.total_ttc)}</span>
+                          </div>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-meta text-secondary">Aucun avenant rattaché à ce devis.</p>
+                )}
+                {peutCreerAvenant && (
+                  <Bouton
+                    variante="secondaire"
+                    enCours={creerAvenant.isPending}
+                    pleineLargeur
+                    onClick={() =>
+                      creerAvenant.mutate(
+                        { objet: devis.objet ? `Avenant — ${devis.objet}` : null },
+                        { onSuccess: (av) => navigate(`/devis/${av.id}`) },
+                      )
+                    }
+                  >
+                    Créer un avenant
                   </Bouton>
-                  <Bouton className="flex-1" disabled={action.isPending} onClick={() => lancer('accepter', (d) => `/devis/${d.id}/retour`)}>
-                    Accepté
-                  </Bouton>
-                </div>
+                )}
               </Carte>
+            )}
+            {devis.statut === 'ENVOYE' && !archive && (
+              <>
+                <Carte titre="Réponse du client">
+                  <p className="text-libelle text-secondary">Le client vous a répondu ? Enregistrez sa décision.</p>
+                  <div className="flex gap-3">
+                    <Bouton variante="secondaire" className="flex-1" disabled={action.isPending} onClick={() => lancer('refuser', (d) => `/devis/${d.id}/retour`)}>
+                      Refusé
+                    </Bouton>
+                    <Bouton className="flex-1" disabled={action.isPending} onClick={() => lancer('accepter', (d) => `/devis/${d.id}/retour`)}>
+                      Accepté
+                    </Bouton>
+                  </div>
+                </Carte>
+                <PanneauRelancesDevis devis={devis} />
+              </>
             )}
           </>
         )}

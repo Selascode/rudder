@@ -49,7 +49,7 @@ describe('E21 — Mon compte', () => {
     expect(await screen.findByRole('heading', { name: 'Mon compte' })).toBeInTheDocument()
     expect(await screen.findByText('Studio Lemoine')).toBeInTheDocument()
     expect(screen.getByText('Actif')).toBeInTheDocument()
-    expect(screen.getByText(/4\s*500,00\s*€/)).toBeInTheDocument()
+    expect(await screen.findByText(/4\s*500,00\s*€/)).toBeInTheDocument()
     expect(screen.getByText('75,0 %')).toBeInTheDocument()
     expect(screen.getByText('Assujetti (20 %)')).toBeInTheDocument()
     expect(screen.getByText('Paiement à 30 jours')).toBeInTheDocument()

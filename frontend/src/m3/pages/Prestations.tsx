@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import { BandeauLectureHorsLigne } from '../../horsLigne/SynchroHorsLigne'
 import { nombreEnTexte } from '../../listes'
 import { formaterEuros } from '../../montants'
 import { Badge } from '../../ui/Badge'
@@ -69,7 +70,7 @@ export function Prestations() {
   }
 
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg">
+    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg lg:max-w-5xl">
       <EnTeteEcran
         titre="Mes prestations"
         retour="/catalogue"
@@ -77,6 +78,7 @@ export function Prestations() {
         sousTitre={affichees === undefined ? '…' : nombreEnTexte(affichees.length, filtre === 'actives' ? 'prestation active' : 'prestation désactivée', filtre === 'actives' ? 'prestations actives' : 'prestations désactivées', liste.hasNextPage)}
       />
       <main className="flex flex-col gap-4 px-6 py-5">
+        <BandeauLectureHorsLigne />
         <ChampRecherche libelle="Rechercher une prestation" placeholder="Rechercher une prestation ou un alias…" value={recherche} onChange={(e) => setRecherche(e.target.value)} />
         <div role="group" aria-label="Statut" className="-mx-6 flex gap-2 overflow-x-auto px-6 pb-1">
           <Pastille choisie={filtre === 'actives'} onClick={() => setFiltre('actives')}>Actives</Pastille>

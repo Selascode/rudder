@@ -450,7 +450,7 @@ export function Planning() {
   }
 
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg">
+    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg lg:max-w-5xl">
       <header className="bg-ink px-6 pt-12 pb-6 text-on-ink">
         <div className="flex items-center gap-3">
           <Link

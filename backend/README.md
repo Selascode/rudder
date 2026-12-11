@@ -68,6 +68,28 @@ L'API conteneurisée répond sur <http://localhost:8000/health>. Pour développe
 Les tests ne touchent jamais au schéma de la base de développement ; les données de test sont
 créées puis supprimées par les fixtures.
 
+## Graphe de connaissances (facultatif)
+
+[graphify](https://pypi.org/project/graphifyy/) indexe le code, le schéma SQL initial et `docs/` pour retrouver
+vite une définition, ses appelants ou une décision (DEC-066). L'analyse est locale, sans clé d'API.
+À lancer depuis la racine du dépôt :
+
+```bash
+uv tool install "graphifyy[sql]"      # l'extra sql est nécessaire pour lire le MPD
+graphify install                      # skill /graphify pour Claude Code
+graphify update .                     # crée ou met à jour graphify-out/ (quelques secondes)
+
+graphify def valider_devis            # où est-ce défini ?
+graphify callers tenant_transaction   # qui l'appelle ?
+graphify importers app.modules.m5_devis.contrat   # module pointé, pas le chemin
+graphify section DEC-044              # texte d'une décision ou d'une section de docs/
+```
+
+- `graphify-out/` n'est pas versionné ; les exclusions sont dans `.graphifyignore`.
+- Le SQL des migrations `0002+` n'est pas indexé : le chercher dans `alembic/versions/`.
+- Les hooks Claude Code sont déjà dans `.claude/settings.json` et ne font rien si graphify n'est pas installé.
+  Relancer `graphify claude install` y réécrit des chemins propres à la machine : ne pas commiter ce changement.
+
 ## Schéma OpenAPI (types du frontend)
 
 `backend/openapi.json` est la source des types TypeScript du frontend. Après toute modification

@@ -2,8 +2,15 @@ import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClie
 import { api } from '../api/client'
 import { type EchecApi, messageErreur } from '../api/erreurs'
 import type { components } from '../api/schema'
+import {
+  lireClientsCache,
+  lireDetailClientCache,
+  sauvegarderClientsCache,
+  sauvegarderDetailClientCache,
+} from '../horsLigne/cacheLocal'
+import { useStatutSession } from '../horsLigne/useStatutSession'
 import { LIMITE_LISTE } from '../listes'
-import type { Chantier, FicheClient, PieceDossier, TypeClient } from './clients'
+import type { Chantier, Client, FicheClient, PieceDossier, TypeClient } from './clients'
 
 type CreationClient = components['schemas']['ClientCreate']
 type MiseAJourClient = components['schemas']['ClientUpdate']
@@ -15,16 +22,41 @@ const CLE = ['clients'] as const
 const cleFiche = (id: string) => [...CLE, 'fiche', id] as const
 const echec = (statut: number, erreur: unknown): EchecApi => ({ statut, erreur })
 
+function filtrerClientsLocaux(
+  liste: Client[],
+  { q, type, avecDevisEnCours }: { q: string; type?: TypeClient; avecDevisEnCours?: boolean },
+) {
+  const terme = q.trim().toLowerCase()
+  return liste.filter((c) => {
+    if (type && c.type_client !== type) return false
+    if (avecDevisEnCours && c.nb_devis_en_cours <= 0) return false
+    if (!terme) return true
+    return (
+      c.nom_ou_raison_sociale.toLowerCase().includes(terme) ||
+      (c.email ?? '').toLowerCase().includes(terme) ||
+      (c.telephone ?? '').toLowerCase().includes(terme) ||
+      (c.adresse_facturation ?? '').toLowerCase().includes(terme)
+    )
+  })
+}
+
 /** GET /clients : recherche sur le nom, filtre par type, actifs seulement (première page). */
 export function useClients({ q = '', type, avecDevisEnCours = false }: { q?: string; type?: TypeClient; avecDevisEnCours?: boolean } = {}) {
+  const statutSession = useStatutSession()
+  const horsLigne = statutSession === 'hors-ligne'
   return useQuery({
-    queryKey: [...CLE, 'liste', { q, type, avecDevisEnCours }],
+    queryKey: [...CLE, 'liste', { q, type, avecDevisEnCours, horsLigne }],
     placeholderData: keepPreviousData, // pas d'écran vide entre deux frappes
     queryFn: async () => {
+      if (horsLigne) {
+        const cache = await lireClientsCache()
+        return filtrerClientsLocaux(cache, { q, type, avecDevisEnCours })
+      }
       const { data, error } = await api.GET('/clients', {
         params: { query: { q: q || undefined, type_client: type, avec_devis_en_cours: avecDevisEnCours || undefined } },
       })
       if (!data) throw new Error(messageErreur(error, 'Impossible de charger vos clients.'))
+      if (q === '' && !type && !avecDevisEnCours) void sauvegarderClientsCache(data)
       return data
     },
   })
@@ -32,11 +64,18 @@ export function useClients({ q = '', type, avecDevisEnCours = false }: { q?: str
 
 /** GET /clients page par page (E18, sélecteur) : 200 par page, `decalage` pour la suivante. */
 export function usePagesClients({ q = '', type, avecDevisEnCours = false }: { q?: string; type?: TypeClient; avecDevisEnCours?: boolean } = {}) {
+  const statutSession = useStatutSession()
+  const horsLigne = statutSession === 'hors-ligne'
   return useInfiniteQuery({
-    queryKey: [...CLE, 'liste', 'pages', { q, type, avecDevisEnCours }],
+    queryKey: [...CLE, 'liste', 'pages', { q, type, avecDevisEnCours, horsLigne }],
     placeholderData: keepPreviousData,
     initialPageParam: 0,
     queryFn: async ({ pageParam }) => {
+      if (horsLigne) {
+        if (pageParam > 0) return []
+        const cache = await lireClientsCache()
+        return filtrerClientsLocaux(cache, { q, type, avecDevisEnCours })
+      }
       const { data, error } = await api.GET('/clients', {
         params: {
           query: {
@@ -48,6 +87,7 @@ export function usePagesClients({ q = '', type, avecDevisEnCours = false }: { q?
         },
       })
       if (!data) throw new Error(messageErreur(error, 'Impossible de charger vos clients.'))
+      if (pageParam === 0 && q === '' && !type && !avecDevisEnCours) void sauvegarderClientsCache(data)
       return data
     },
     getNextPageParam: (page, pages) => (page.length === LIMITE_LISTE ? pages.length * LIMITE_LISTE : undefined),
@@ -70,11 +110,37 @@ export function useNombreClients(actif: boolean) {
 
 /** GET /clients/{id} : coordonnées, chantiers actifs, devis (US-34) et pièces (US-35). */
 export function useClient(id: string) {
+  const statutSession = useStatutSession()
+  const horsLigne = statutSession === 'hors-ligne'
   return useQuery({
-    queryKey: cleFiche(id),
+    queryKey: horsLigne ? [...cleFiche(id), 'hors-ligne'] : cleFiche(id),
     queryFn: async () => {
+      if (horsLigne) {
+        const cache = await lireDetailClientCache(id)
+        if (!cache) throw new Error('Client non disponible hors ligne.')
+        return cache
+      }
       const { data, error } = await api.GET('/clients/{client_id}', { params: { path: { client_id: id } } })
       if (!data) throw new Error(messageErreur(error, 'Impossible de charger la fiche client.'))
+      void sauvegarderDetailClientCache(data)
+      return data
+    },
+  })
+}
+
+export type DossierClientComplet = components['schemas']['DossierClientCompletOut']
+
+/** GET /clients/{id}/dossier-complet (US-36) : indicateurs financiers, factures, interventions, chronologie. */
+export function useDossierClientComplet(id: string) {
+  const statutSession = useStatutSession()
+  return useQuery<DossierClientComplet>({
+    enabled: Boolean(id) && statutSession !== 'hors-ligne',
+    queryKey: [...cleFiche(id), 'dossier-complet'],
+    queryFn: async () => {
+      const { data, error } = await api.GET('/clients/{client_id}/dossier-complet', {
+        params: { path: { client_id: id } },
+      })
+      if (!data) throw new Error(messageErreur(error, 'Impossible de charger le dossier complet du client.'))
       return data
     },
   })

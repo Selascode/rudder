@@ -121,7 +121,7 @@ describe('ouverture sans réseau', () => {
     sansReseau()
     GET.mockReturnValue(new Promise(() => {}) as never) // requête en suspens, comme sans réseau
     sessionDejaOuverte()
-    const { routeur } = ouvrir('/devis')
+    const { routeur } = ouvrir('/planning')
     expect(await screen.findByRole('heading', { name: 'Indisponible hors ligne' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('link', { name: 'Mes dictées' }))
     expect(routeur.state.location.pathname).toBe('/devis/dictees')

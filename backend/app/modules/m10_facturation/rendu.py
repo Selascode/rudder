@@ -40,6 +40,8 @@ _CLES_ENTREPRISE: Final = (
     "nom_commercial", "forme_juridique", "capital_social", "siret", "immatriculation_registre",
     "code_ape", "numero_tva_intracom", "adresse_siege", "email_contact", "telephone_contact",
     "iban_rib", "logo_url", "regime_tva", "mediateur_consommation",
+    "soumis_decennale", "decennale_assureur", "decennale_assureur_adresse", "decennale_numero",
+    "decennale_zone", "decennale_date_validite",
 )  # fmt: skip
 _CLES_CLIENT: Final = ("nom_ou_raison_sociale", "type_client", "siret", "adresse_facturation")
 _CLES_CHANTIER: Final = ("libelle", "adresse_chantier")
