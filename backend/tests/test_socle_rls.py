@@ -50,10 +50,19 @@ TABLES_RLS_LISIBLES = (
     "envoi_devis",
     "piece_jointe_note",
     "intervention",
+    "relance_devis",
+    "signature_otp",
+    "signature_devis",
+    "facture",
+    "ligne_facture",
+    "facture_total_tva",
+    "reglement_facture",
+    "abonnement_stripe",
+    "facture_abonnement",
     "journal_audit",
 )
 # Tables totalement révoquées pour app_user (REVOKE ALL).
-TABLES_INTERDITES = ("jeton_authentification", "journal_administration")
+TABLES_INTERDITES = ("jeton_authentification", "journal_administration", "stripe_webhook_event")
 
 
 def _dml(resultat: Result[Any]) -> CursorResult[Any]:

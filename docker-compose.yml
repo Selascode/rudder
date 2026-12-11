@@ -109,6 +109,20 @@ services:
       # --- M6 : lien public des devis envoyé au client (adresse de l'API vue du navigateur) ---
       API_BASE_URL: ${API_BASE_URL:-http://localhost:8000}
       PUBLIC_LINK_TOKEN_PEPPER: ${PUBLIC_LINK_TOKEN_PEPPER:?définir PUBLIC_LINK_TOKEN_PEPPER dans .env}
+      # --- V2 : SMS OTP (US-38), PDP Factur-X (US-41), Stripe Billing (US-49) ---
+      SMS_PROVIDER: ${SMS_PROVIDER:-simulateur}
+      SMS_API_URL: ${SMS_API_URL:-}
+      SMS_API_KEY: ${SMS_API_KEY:-}
+      SMS_SENDER: ${SMS_SENDER:-Rudder}
+      PDP_PROVIDER: ${PDP_PROVIDER:-simulateur}
+      PDP_BASE_URL: ${PDP_BASE_URL:-}
+      PDP_API_KEY: ${PDP_API_KEY:-}
+      PDP_WEBHOOK_SECRET: ${PDP_WEBHOOK_SECRET:-}
+      STRIPE_MODE: ${STRIPE_MODE:-simulateur}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      STRIPE_PRICE_ID: ${STRIPE_PRICE_ID:-}
+      STRIPE_TRIAL_DAYS: ${STRIPE_TRIAL_DAYS:-14}
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
     depends_on:

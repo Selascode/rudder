@@ -157,6 +157,27 @@ def reinitialisation_mdp_email(to: str, token: str) -> OutgoingEmail:
     )
 
 
+def invitation_collaborateur_email(to: str, token: str, nom_entreprise: str) -> OutgoingEmail:
+    lien = _frontend_link("/invitation-collaborateur", token)
+    intro = (
+        f"Vous êtes invité(e) à rejoindre l'espace Rudder de {nom_entreprise} "
+        "pour collaborer sur les devis et factures."
+    )
+    validite = "Ce lien d'invitation est valable 72 heures et ne peut être utilisé qu'une fois."
+    return OutgoingEmail(
+        to=to,
+        subject=f"Invitation à rejoindre {nom_entreprise} sur Rudder",
+        text=f"{intro}\n\n{lien}\n\n{validite}\n",
+        html=_html(
+            f"Invitation — {nom_entreprise}",
+            intro,
+            "Accepter l'invitation et créer mon mot de passe",
+            lien,
+            validite,
+        ),
+    )
+
+
 def invitation_pilote_email(to: str, token: str, nom_entreprise: str | None) -> OutgoingEmail:
     """Compte pilote créé par l'équipe (US-47) : l'artisan choisit son mot de passe, puis
     accepte les CGU et la politique de confidentialité à sa première connexion (US-42)."""
