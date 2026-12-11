@@ -4,6 +4,91 @@
  */
 
 export interface paths {
+    "/abonnement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Abonnement */
+        get: operations["get_abonnement_abonnement_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/abonnement/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Checkout */
+        post: operations["post_checkout_abonnement_checkout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/abonnement/portail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Portail */
+        post: operations["post_portail_abonnement_portail_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/abonnement/simuler": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Simuler */
+        post: operations["post_simuler_abonnement_simuler_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/accepter-invitation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accepter Invitation */
+        post: operations["accepter_invitation_auth_accepter_invitation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/forgot-password": {
         parameters: {
             query?: never;
@@ -332,6 +417,26 @@ export interface paths {
         put?: never;
         /** Ajouter Chantier */
         post: operations["ajouter_chantier_clients__client_id__chantiers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/clients/{client_id}/dossier-complet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dossier Complet Client
+         * @description US-36 : dossier client complet (KPI financiers, devis, factures, planning, chronologie).
+         */
+        get: operations["dossier_complet_client_clients__client_id__dossier_complet_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -672,6 +777,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/devis/{devis_id}/avenant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Creer Avenant Devis
+         * @description US-22 : crée un avenant en brouillon lié au devis principal.
+         */
+        post: operations["creer_avenant_devis_devis__devis_id__avenant_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/devis/{devis_id}/brouillon": {
         parameters: {
             query?: never;
@@ -858,6 +983,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/devis/{devis_id}/pdf-signe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pdf Signe
+         * @description US-38 : télécharge le PDF signé avec certificat eIDAS côté artisan.
+         */
+        get: operations["pdf_signe_devis__devis_id__pdf_signe_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/devis/{devis_id}/refuser": {
         parameters: {
             query?: never;
@@ -869,6 +1014,70 @@ export interface paths {
         put?: never;
         /** Refuser Devis */
         post: operations["refuser_devis_devis__devis_id__refuser_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/devis/{devis_id}/relancer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Relancer Devis
+         * @description US-37 : déclenche une relance manuelle immédiate d'un devis envoyé.
+         */
+        post: operations["relancer_devis_devis__devis_id__relancer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/devis/{devis_id}/relances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister Relances
+         * @description US-37 : historique des relances d'un devis.
+         */
+        get: operations["lister_relances_devis__devis_id__relances_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Configurer Relances Devis
+         * @description US-37 : configure les relances automatiques propres à ce devis.
+         */
+        patch: operations["configurer_relances_devis_devis__devis_id__relances_patch"];
+        trace?: never;
+    };
+    "/devis/{devis_id}/signature": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lire Signature
+         * @description US-38 : dossier de preuve eIDAS de la signature électronique du devis.
+         */
+        get: operations["lire_signature_devis__devis_id__signature_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -979,6 +1188,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/entreprise/relances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Relances Entreprise */
+        get: operations["get_relances_entreprise_entreprise_relances_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Patch Relances Entreprise */
+        patch: operations["patch_relances_entreprise_entreprise_relances_patch"];
+        trace?: never;
+    };
     "/entreprise/scan-attestation": {
         parameters: {
             query?: never;
@@ -1033,6 +1260,316 @@ export interface paths {
          * @description E03 : consulte l'Annuaire officiel des Entreprises (INSEE Sirene) pour préremplir.
          */
         get: operations["rechercher_entreprise_sirene_entreprise_sirene__siret__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/equipe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister Equipe */
+        get: operations["lister_equipe_equipe_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/equipe/inviter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Inviter Collaborateur */
+        post: operations["inviter_collaborateur_equipe_inviter_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/equipe/{utilisateur_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoquer Collaborateur */
+        delete: operations["revoquer_collaborateur_equipe__utilisateur_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/equipe/{utilisateur_id}/role": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Changer Role */
+        patch: operations["changer_role_equipe__utilisateur_id__role_patch"];
+        trace?: never;
+    };
+    "/factures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister Factures */
+        get: operations["lister_factures_factures_get"];
+        put?: never;
+        /** Creer Facture */
+        post: operations["creer_facture_factures_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/factures/compteurs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Compteurs Factures */
+        get: operations["compteurs_factures_factures_compteurs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/factures/depuis-devis/{devis_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Creer Depuis Devis */
+        post: operations["creer_depuis_devis_factures_depuis_devis__devis_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/factures/{facture_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lire Facture */
+        get: operations["lire_facture_factures__facture_id__get"];
+        put?: never;
+        post?: never;
+        /** Supprimer Facture */
+        delete: operations["supprimer_facture_factures__facture_id__delete"];
+        options?: never;
+        head?: never;
+        /** Modifier Facture */
+        patch: operations["modifier_facture_factures__facture_id__patch"];
+        trace?: never;
+    };
+    "/factures/{facture_id}/avoir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Creer Avoir */
+        post: operations["creer_avoir_factures__facture_id__avoir_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/factures/{facture_id}/emettre": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Emettre Facture */
+        post: operations["emettre_facture_factures__facture_id__emettre_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/factures/{facture_id}/envoyer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Envoyer Facture */
+        post: operations["envoyer_facture_factures__facture_id__envoyer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/factures/{facture_id}/lignes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ajouter Ligne */
+        post: operations["ajouter_ligne_factures__facture_id__lignes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/factures/{facture_id}/lignes/{ligne_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Supprimer Ligne */
+        delete: operations["supprimer_ligne_factures__facture_id__lignes__ligne_id__delete"];
+        options?: never;
+        head?: never;
+        /** Modifier Ligne */
+        patch: operations["modifier_ligne_factures__facture_id__lignes__ligne_id__patch"];
+        trace?: never;
+    };
+    "/factures/{facture_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pdf Facture */
+        get: operations["pdf_facture_factures__facture_id__pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/factures/{facture_id}/reglements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enregistrer Reglement */
+        post: operations["enregistrer_reglement_factures__facture_id__reglements_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/factures/{facture_id}/synchroniser-pdp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Synchroniser Pdp */
+        post: operations["synchroniser_pdp_factures__facture_id__synchroniser_pdp_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/factures/{facture_id}/transmettre-pdp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Transmettre Pdp */
+        post: operations["transmettre_pdp_factures__facture_id__transmettre_pdp_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/factures/{facture_id}/xml": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Xml Facture */
+        get: operations["xml_facture_factures__facture_id__xml_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1330,6 +1867,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/devis/{jeton}/pdf-signe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pdf Signe Public
+         * @description US-38 : télécharge le PDF signé avec certificat eIDAS depuis le lien public.
+         */
+        get: operations["pdf_signe_public_public_devis__jeton__pdf_signe_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/devis/{jeton}/reponse": {
         parameters: {
             query?: never;
@@ -1350,10 +1907,123 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/devis/{jeton}/signature/otp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Demander Otp Public
+         * @description US-38 : envoie le code OTP (email ou SMS) avant signature électronique simple.
+         */
+        post: operations["demander_otp_public_public_devis__jeton__signature_otp_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/devis/{jeton}/signature/signer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Signer Devis Public
+         * @description US-38 : vérifie l'OTP, enregistre la signature SES eIDAS et génère le PDF signé.
+         */
+        post: operations["signer_devis_public_public_devis__jeton__signature_signer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/webhooks/stripe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Webhook Stripe */
+        post: operations["webhook_stripe_webhooks_stripe_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AbonnementDetailOut */
+        AbonnementDetailOut: {
+            /**
+             * Annulation Fin Periode
+             * @default false
+             */
+            annulation_fin_periode: boolean;
+            /** Essai Fin Le */
+            essai_fin_le?: string | null;
+            /**
+             * Factures
+             * @default []
+             */
+            factures: components["schemas"]["FactureAbonnementOut"][];
+            /** Jours Essai Restants */
+            jours_essai_restants?: number | null;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "simulateur" | "stripe";
+            /** Moyen Paiement */
+            moyen_paiement?: ("CARD" | "SEPA_DEBIT") | null;
+            /** Periode Courante Fin Le */
+            periode_courante_fin_le?: string | null;
+            /** Plan Code */
+            plan_code: string;
+            /** Prix Ht Mensuel */
+            prix_ht_mensuel: string;
+            /** Prix Ttc Mensuel */
+            prix_ttc_mensuel: string;
+            /**
+             * Statut
+             * @enum {string}
+             */
+            statut: "ESSAI" | "ACTIF" | "IMPAYE" | "SUSPENDU" | "ANNULE";
+            /** Stripe Configure */
+            stripe_configure: boolean;
+        };
+        /** AcceptInviteRequest */
+        AcceptInviteRequest: {
+            /**
+             * Cgu Acceptees
+             * @constant
+             */
+            cgu_acceptees: true;
+            /** Nouveau Mot De Passe */
+            nouveau_mot_de_passe: string;
+            /**
+             * Politique Acceptee
+             * @constant
+             */
+            politique_acceptee: true;
+            /** Token */
+            token: string;
+        };
         /**
          * AutreAssurance
          * @description Couverture professionnelle complémentaire à la décennale (E04 : RC Pro, multirisque…).
@@ -1368,6 +2038,14 @@ export interface components {
              * @enum {string}
              */
             type: "RC_PRO" | "MULTIRISQUE" | "AUTRE";
+        };
+        /**
+         * AvenantCreate
+         * @description Création d'un avenant lié à un devis principal (US-22).
+         */
+        AvenantCreate: {
+            /** Objet */
+            objet?: string | null;
         };
         /** Body_ajouter_photo_clients__client_id__photos_post */
         Body_ajouter_photo_clients__client_id__photos_post: {
@@ -1465,6 +2143,14 @@ export interface components {
             /** Nb Prestations */
             nb_prestations: number;
         };
+        /** ChangerRoleRequest */
+        ChangerRoleRequest: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "PROPRIETAIRE" | "COLLABORATEUR";
+        };
         /** ChantierCreate */
         ChantierCreate: {
             /** Adresse Chantier */
@@ -1513,6 +2199,15 @@ export interface components {
             libelle?: string | null;
             /** Notes Acces */
             notes_acces?: string | null;
+        };
+        /** CheckoutUrlOut */
+        CheckoutUrlOut: {
+            /** Mode */
+            mode: string;
+            /** Session Id */
+            session_id: string;
+            /** Url */
+            url: string;
         };
         /**
          * ClientCreate
@@ -1693,6 +2388,19 @@ export interface components {
             /** Taux Acceptation */
             taux_acceptation: string | null;
         };
+        /** CompteursFactures */
+        CompteursFactures: {
+            /** Ca Encaisse Ttc */
+            ca_encaisse_ttc: string;
+            /** Ca Facture Ttc */
+            ca_facture_ttc: string;
+            /** Nb Emises */
+            nb_emises: number;
+            /** Nb En Retard */
+            nb_en_retard: number;
+            /** Reste A Encaisser Ttc */
+            reste_a_encaisser_ttc: string;
+        };
         /** ConsentementCreate */
         ConsentementCreate: {
             /**
@@ -1802,6 +2510,31 @@ export interface components {
              */
             updated_at: string;
         };
+        /** DemandeOtpIn */
+        DemandeOtpIn: {
+            /**
+             * Canal
+             * @enum {string}
+             */
+            canal: "EMAIL" | "SMS";
+        };
+        /** DemandeOtpOut */
+        DemandeOtpOut: {
+            /**
+             * Canal
+             * @enum {string}
+             */
+            canal: "EMAIL" | "SMS";
+            /** Code Dev */
+            code_dev?: string | null;
+            /** Destinataire Masque */
+            destinataire_masque: string;
+            /**
+             * Expire Le
+             * Format: date-time
+             */
+            expire_le: string;
+        };
         /**
          * DemandeOut
          * @description Suivi d'une demande (US-09, US-11). `devis_id` : brouillon créé, une fois PRET.
@@ -1897,6 +2630,11 @@ export interface components {
             acompte_pourcentage?: string | null;
             /** Archive Le */
             archive_le: string | null;
+            /**
+             * Avenants
+             * @default []
+             */
+            avenants: components["schemas"]["DevisResume"][];
             /** Blocages Validation */
             blocages_validation: string[];
             /** Chantier Id */
@@ -1922,6 +2660,8 @@ export interface components {
             delai_intervention: string | null;
             /** Demande Source Id */
             demande_source_id: string | null;
+            /** Devis Principal Id */
+            devis_principal_id?: string | null;
             /**
              * Dossier Id
              * Format: uuid
@@ -1950,6 +2690,8 @@ export interface components {
             notes: components["schemas"]["NoteOut"][];
             /** Numero */
             numero: string | null;
+            /** Numero Devis Principal */
+            numero_devis_principal?: string | null;
             /** Numero Dossier */
             numero_dossier: string | null;
             /** Numero Version */
@@ -1958,6 +2700,13 @@ export interface components {
             objet: string | null;
             /** Penalites Retard */
             penalites_retard: string | null;
+            /**
+             * Relances Actives
+             * @default true
+             */
+            relances_actives: boolean;
+            /** Relances Delais Jours */
+            relances_delais_jours?: number[] | null;
             remise_globale: components["schemas"]["RemiseOut"] | null;
             /** Remise Globale Ht */
             remise_globale_ht: string;
@@ -1982,6 +2731,12 @@ export interface components {
             total_tva: string;
             /** Totaux Tva */
             totaux_tva: components["schemas"]["TotalTvaOut"][];
+            /**
+             * Type Devis
+             * @default STANDARD
+             * @enum {string}
+             */
+            type_devis: "STANDARD" | "AVENANT";
             /** Valide Le */
             valide_le: string | null;
             /** Versions */
@@ -1989,13 +2744,17 @@ export interface components {
         };
         /**
          * DevisPublicInfoOut
-         * @description Infos minimales affichées sur la page publique de réponse client (US-32).
+         * @description Infos minimales affichées sur la page publique de réponse client (US-32 / US-38).
          */
         DevisPublicInfoOut: {
             /** Acompte Pourcentage */
             acompte_pourcentage?: string | null;
+            /** Client Email Masque */
+            client_email_masque?: string | null;
             /** Client Nom */
             client_nom: string | null;
+            /** Client Telephone Masque */
+            client_telephone_masque?: string | null;
             /** Date Emission */
             date_emission: string | null;
             /** Date Validite */
@@ -2013,14 +2772,40 @@ export interface components {
             motif_refus?: string | null;
             /** Numero Devis */
             numero_devis: string;
+            /** Numero Devis Principal */
+            numero_devis_principal?: string | null;
             /** Objet */
             objet: string | null;
+            /**
+             * Pdf Signe Disponible
+             * @default false
+             */
+            pdf_signe_disponible: boolean;
             /** Reponse Client Le */
             reponse_client_le: string | null;
+            /** Signataire Nom */
+            signataire_nom?: string | null;
+            /** Signe Le */
+            signe_le?: string | null;
             /** Statut */
             statut: string;
             /** Total Ttc */
             total_ttc: string;
+            /**
+             * Type Devis
+             * @default STANDARD
+             */
+            type_devis: string;
+        };
+        /**
+         * DevisRelancesUpdate
+         * @description Configuration des relances propres à un devis (US-37, E14 bis).
+         */
+        DevisRelancesUpdate: {
+            /** Relances Actives */
+            relances_actives?: boolean | null;
+            /** Relances Delais Jours */
+            relances_delais_jours?: number[] | null;
         };
         /**
          * DevisResume
@@ -2038,6 +2823,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Devis Principal Id */
+            devis_principal_id?: string | null;
             /**
              * Dossier Id
              * Format: uuid
@@ -2071,6 +2858,12 @@ export interface components {
             total_ht: string;
             /** Total Ttc */
             total_ttc: string;
+            /**
+             * Type Devis
+             * @default STANDARD
+             * @enum {string}
+             */
+            type_devis: "STANDARD" | "AVENANT";
             /** Valide Le */
             valide_le: string | null;
         };
@@ -2116,6 +2909,17 @@ export interface components {
             /** Penalites Retard */
             penalites_retard?: string | null;
             remise_globale?: components["schemas"]["RemiseIn"] | null;
+        };
+        /** DossierClientCompletOut */
+        DossierClientCompletOut: {
+            /** Chronologie */
+            chronologie: components["schemas"]["EvenementChronologieClient"][];
+            client: components["schemas"]["ClientDetail"];
+            /** Factures */
+            factures: components["schemas"]["FactureClientOut"][];
+            indicateurs: components["schemas"]["IndicateursDossierClient"];
+            /** Interventions */
+            interventions: components["schemas"]["InterventionClientOut"][];
         };
         /**
          * DupliquerIn
@@ -2187,12 +2991,40 @@ export interface components {
             nom_commercial: string | null;
             /** Numero Tva Intracom */
             numero_tva_intracom: string | null;
+            /**
+             * Pdp Active
+             * @default false
+             */
+            pdp_active: boolean;
+            /** Pdp Identifiant Tiers */
+            pdp_identifiant_tiers?: string | null;
             /** Penalites Retard Defaut */
             penalites_retard_defaut: string | null;
             /** Profil Complet */
             profil_complet: boolean;
             /** Regime Tva */
             regime_tva: string | null;
+            /**
+             * Relances Auto Actives
+             * @default false
+             */
+            relances_auto_actives: boolean;
+            /**
+             * Relances Delais Jours
+             * @default [
+             *       3,
+             *       7,
+             *       14
+             *     ]
+             */
+            relances_delais_jours: number[];
+            /**
+             * Relances Max
+             * @default 3
+             */
+            relances_max: number;
+            /** Relances Message Defaut */
+            relances_message_defaut?: string | null;
             /** Siret */
             siret: string | null;
             /** Soumis Decennale */
@@ -2252,6 +3084,10 @@ export interface components {
             nom_commercial?: string | null;
             /** Numero Tva Intracom */
             numero_tva_intracom?: string | null;
+            /** Pdp Active */
+            pdp_active?: boolean | null;
+            /** Pdp Identifiant Tiers */
+            pdp_identifiant_tiers?: string | null;
             /** Penalites Retard Defaut */
             penalites_retard_defaut?: string | null;
             /** Regime Tva */
@@ -2321,6 +3157,298 @@ export interface components {
             /** Numero Ligne */
             numero_ligne: number;
         };
+        /** EvenementChronologieClient */
+        EvenementChronologieClient: {
+            /**
+             * Horodatage
+             * Format: date-time
+             */
+            horodatage: string;
+            /** Montant Ttc */
+            montant_ttc?: string | null;
+            /**
+             * Reference Id
+             * Format: uuid
+             */
+            reference_id: string;
+            /** Sous Titre */
+            sous_titre?: string | null;
+            /** Statut */
+            statut?: string | null;
+            /** Titre */
+            titre: string;
+            /** Type Evenement */
+            type_evenement: string;
+        };
+        /** FactureAbonnementOut */
+        FactureAbonnementOut: {
+            /**
+             * Emise Le
+             * Format: date-time
+             */
+            emise_le: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Montant Ht */
+            montant_ht: string;
+            /** Montant Ttc */
+            montant_ttc: string;
+            /** Numero */
+            numero?: string | null;
+            /** Pdf Url */
+            pdf_url?: string | null;
+            /** Statut */
+            statut: string;
+        };
+        /** FactureClientOut */
+        FactureClientOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Date Echeance */
+            date_echeance: string | null;
+            /** Date Emission */
+            date_emission: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Montant Regle Ttc */
+            montant_regle_ttc: string;
+            /** Numero */
+            numero: string | null;
+            /** Objet */
+            objet: string | null;
+            /** Pdp Statut */
+            pdp_statut: string;
+            /** Statut */
+            statut: string;
+            /** Total Ttc */
+            total_ttc: string;
+            /** Type Facture */
+            type_facture: string;
+        };
+        /** FactureCreate */
+        FactureCreate: {
+            /** Chantier Id */
+            chantier_id?: string | null;
+            /** Client Id */
+            client_id?: string | null;
+            /** Conditions Paiement */
+            conditions_paiement?: string | null;
+            /** Date Echeance */
+            date_echeance?: string | null;
+            /**
+             * Lignes
+             * @default []
+             */
+            lignes: components["schemas"]["LigneFactureCreate"][];
+            /** Mention Escompte */
+            mention_escompte?: string | null;
+            /** Objet */
+            objet?: string | null;
+            /** Penalites Retard */
+            penalites_retard?: string | null;
+            /**
+             * Type Facture
+             * @default FINALE
+             * @enum {string}
+             */
+            type_facture: "ACOMPTE" | "INTERMEDIAIRE" | "SOLDE" | "FINALE";
+        };
+        /** FactureDepuisDevisCreate */
+        FactureDepuisDevisCreate: {
+            /** Date Echeance */
+            date_echeance?: string | null;
+            /** Objet */
+            objet?: string | null;
+            /** Pourcentage Acompte */
+            pourcentage_acompte?: number | string | null;
+            /**
+             * Type Facture
+             * @default FINALE
+             * @enum {string}
+             */
+            type_facture: "ACOMPTE" | "INTERMEDIAIRE" | "SOLDE" | "FINALE";
+        };
+        /** FactureDetail */
+        FactureDetail: {
+            /** Blocages Emission */
+            blocages_emission: string[];
+            /** Chantier Id */
+            chantier_id?: string | null;
+            /** Chantier Libelle */
+            chantier_libelle?: string | null;
+            /** Client Id */
+            client_id?: string | null;
+            /** Client Nom */
+            client_nom?: string | null;
+            /** Conditions Paiement */
+            conditions_paiement?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Date Echeance */
+            date_echeance?: string | null;
+            /** Date Emission */
+            date_emission?: string | null;
+            /** Devis Id */
+            devis_id?: string | null;
+            /** Emise Le */
+            emise_le?: string | null;
+            /** Envoyee Le */
+            envoyee_le?: string | null;
+            /** Facture Origine Id */
+            facture_origine_id?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Lignes */
+            lignes: components["schemas"]["LigneFactureOut"][];
+            /** Mention Escompte */
+            mention_escompte?: string | null;
+            /** Montant Regle Ttc */
+            montant_regle_ttc: string;
+            /** Numero */
+            numero?: string | null;
+            /** Objet */
+            objet?: string | null;
+            /** Payee Le */
+            payee_le?: string | null;
+            /** Pdp Erreur */
+            pdp_erreur?: string | null;
+            /** Pdp Reference */
+            pdp_reference?: string | null;
+            /**
+             * Pdp Statut
+             * @enum {string}
+             */
+            pdp_statut: "NON_TRANSMISE" | "DEPOSEE" | "ACCEPTEE_PDP" | "REJETEE_PDP" | "ENCAISSEE";
+            /** Pdp Transmise Le */
+            pdp_transmise_le?: string | null;
+            /** Penalites Retard */
+            penalites_retard?: string | null;
+            /** Pourcentage Acompte */
+            pourcentage_acompte?: string | null;
+            /** Reglements */
+            reglements: components["schemas"]["ReglementOut"][];
+            /** Reste A Payer Ttc */
+            reste_a_payer_ttc: string;
+            /** Snapshot Legal */
+            snapshot_legal?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Statut
+             * @enum {string}
+             */
+            statut: "BROUILLON" | "EMISE" | "ENVOYEE" | "PAYEE_PARTIELLEMENT" | "PAYEE" | "EN_RETARD" | "ANNULEE";
+            /** Total Ht */
+            total_ht: string;
+            /** Total Ttc */
+            total_ttc: string;
+            /** Total Tva */
+            total_tva: string;
+            /** Totaux Tva */
+            totaux_tva: components["schemas"]["TotalTvaOut"][];
+            /**
+             * Type Facture
+             * @enum {string}
+             */
+            type_facture: "ACOMPTE" | "INTERMEDIAIRE" | "SOLDE" | "FINALE" | "AVOIR";
+        };
+        /** FactureEnvoyerIn */
+        FactureEnvoyerIn: {
+            /** Destinataire */
+            destinataire?: string | null;
+            /** Message */
+            message?: string | null;
+            /** Objet */
+            objet?: string | null;
+        };
+        /** FactureResume */
+        FactureResume: {
+            /** Client Id */
+            client_id?: string | null;
+            /** Client Nom */
+            client_nom?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Date Echeance */
+            date_echeance?: string | null;
+            /** Date Emission */
+            date_emission?: string | null;
+            /** Devis Id */
+            devis_id?: string | null;
+            /** Facture Origine Id */
+            facture_origine_id?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Montant Regle Ttc */
+            montant_regle_ttc: string;
+            /** Numero */
+            numero?: string | null;
+            /** Objet */
+            objet?: string | null;
+            /** Pdp Reference */
+            pdp_reference?: string | null;
+            /**
+             * Pdp Statut
+             * @enum {string}
+             */
+            pdp_statut: "NON_TRANSMISE" | "DEPOSEE" | "ACCEPTEE_PDP" | "REJETEE_PDP" | "ENCAISSEE";
+            /** Reste A Payer Ttc */
+            reste_a_payer_ttc: string;
+            /**
+             * Statut
+             * @enum {string}
+             */
+            statut: "BROUILLON" | "EMISE" | "ENVOYEE" | "PAYEE_PARTIELLEMENT" | "PAYEE" | "EN_RETARD" | "ANNULEE";
+            /** Total Ht */
+            total_ht: string;
+            /** Total Ttc */
+            total_ttc: string;
+            /** Total Tva */
+            total_tva: string;
+            /**
+             * Type Facture
+             * @enum {string}
+             */
+            type_facture: "ACOMPTE" | "INTERMEDIAIRE" | "SOLDE" | "FINALE" | "AVOIR";
+        };
+        /** FactureUpdate */
+        FactureUpdate: {
+            /** Chantier Id */
+            chantier_id?: string | null;
+            /** Client Id */
+            client_id?: string | null;
+            /** Conditions Paiement */
+            conditions_paiement?: string | null;
+            /** Date Echeance */
+            date_echeance?: string | null;
+            /** Mention Escompte */
+            mention_escompte?: string | null;
+            /** Objet */
+            objet?: string | null;
+            /** Penalites Retard */
+            penalites_retard?: string | null;
+        };
         /** ForgotPasswordRequest */
         ForgotPasswordRequest: {
             /**
@@ -2333,6 +3461,19 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** IndicateursDossierClient */
+        IndicateursDossierClient: {
+            /** Reste A Encaisser Ttc */
+            reste_a_encaisser_ttc: string;
+            /** Reste A Facturer Ttc */
+            reste_a_facturer_ttc: string;
+            /** Total Devis Acceptes Ttc */
+            total_devis_acceptes_ttc: string;
+            /** Total Encaisse Ttc */
+            total_encaisse_ttc: string;
+            /** Total Facture Ttc */
+            total_facture_ttc: string;
         };
         /**
          * InfoSireneOut
@@ -2356,6 +3497,34 @@ export interface components {
             siren: string;
             /** Siret */
             siret: string;
+        };
+        /** InterventionClientOut */
+        InterventionClientOut: {
+            /** Chantier Id */
+            chantier_id: string | null;
+            /**
+             * Date Debut
+             * Format: date-time
+             */
+            date_debut: string;
+            /**
+             * Date Fin
+             * Format: date-time
+             */
+            date_fin: string;
+            /** Devis Id */
+            devis_id: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Notes */
+            notes: string | null;
+            /** Statut */
+            statut: string;
+            /** Titre */
+            titre: string;
         };
         /** InterventionCreate */
         InterventionCreate: {
@@ -2454,6 +3623,24 @@ export interface components {
             /** Titre */
             titre?: string | null;
         };
+        /** InviterCollaborateurRequest */
+        InviterCollaborateurRequest: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Nom */
+            nom?: string | null;
+            /** Prenom */
+            prenom?: string | null;
+            /**
+             * Role
+             * @default COLLABORATEUR
+             * @enum {string}
+             */
+            role: "PROPRIETAIRE" | "COLLABORATEUR";
+        };
         /**
          * LigneCreate
          * @description Ligne depuis le catalogue (`prestation_id` seul : désignation, type, unité et prix
@@ -2475,6 +3662,78 @@ export interface components {
              * @example 1.5
              */
             quantite: number | string;
+            remise?: components["schemas"]["RemiseIn"] | null;
+            /** Taux Tva */
+            taux_tva?: (number | string) | null;
+            /** Type Ligne */
+            type_ligne?: ("MAIN_OEUVRE" | "FOURNITURE" | "FORFAIT") | null;
+            /** Unite */
+            unite?: ("HEURE" | "JOUR" | "UNITE" | "FORFAIT" | "LOT" | "M" | "ML" | "M2" | "M3" | "KG") | null;
+        };
+        /** LigneFactureCreate */
+        LigneFactureCreate: {
+            /** Designation */
+            designation: string;
+            /**
+             * Prix Unitaire Ht
+             * @example 45.50
+             */
+            prix_unitaire_ht: number | string;
+            /**
+             * Quantite
+             * @default 1
+             * @example 1.5
+             */
+            quantite: number | string;
+            remise?: components["schemas"]["RemiseIn"] | null;
+            /** Taux Tva */
+            taux_tva?: (number | string) | null;
+            /**
+             * Type Ligne
+             * @default FORFAIT
+             * @enum {string}
+             */
+            type_ligne: "MAIN_OEUVRE" | "FOURNITURE" | "FORFAIT";
+            /**
+             * Unite
+             * @default UNITE
+             * @enum {string}
+             */
+            unite: "HEURE" | "JOUR" | "UNITE" | "FORFAIT" | "LOT" | "M" | "ML" | "M2" | "M3" | "KG";
+        };
+        /** LigneFactureOut */
+        LigneFactureOut: {
+            /** Designation */
+            designation: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Ordre */
+            ordre: number;
+            /** Prix Unitaire Ht */
+            prix_unitaire_ht: string;
+            /** Quantite */
+            quantite: string;
+            remise?: components["schemas"]["RemiseOut"] | null;
+            /** Taux Tva */
+            taux_tva: string;
+            /** Total Ligne Ht */
+            total_ligne_ht: string;
+            /** Type Ligne */
+            type_ligne: string;
+            /** Unite */
+            unite: string;
+        };
+        /** LigneFactureUpdate */
+        LigneFactureUpdate: {
+            /** Designation */
+            designation?: string | null;
+            /** Prix Unitaire Ht */
+            prix_unitaire_ht?: (number | string) | null;
+            /** Quantite */
+            quantite?: (number | string) | null;
             remise?: components["schemas"]["RemiseIn"] | null;
             /** Taux Tva */
             taux_tva?: (number | string) | null;
@@ -2552,6 +3811,32 @@ export interface components {
             entreprise: components["schemas"]["EntrepriseOut"];
             utilisateur: components["schemas"]["UtilisateurOut"];
         };
+        /** MembreEquipeOut */
+        MembreEquipeOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Email */
+            email: string;
+            /** Email Verifie */
+            email_verifie: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nom */
+            nom: string | null;
+            /** Prenom */
+            prenom: string | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "PROPRIETAIRE" | "COLLABORATEUR";
+        };
         /** MessageResponse */
         MessageResponse: {
             /** Message */
@@ -2615,6 +3900,13 @@ export interface components {
              * @enum {string}
              */
             type_element: "PHOTO" | "NOTE";
+        };
+        /** PortailUrlOut */
+        PortailUrlOut: {
+            /** Mode */
+            mode: string;
+            /** Url */
+            url: string;
         };
         /**
          * PreferencesUpdate
@@ -2740,6 +4032,117 @@ export interface components {
             password: string;
             /** Prenom */
             prenom?: string | null;
+        };
+        /** ReglementCreate */
+        ReglementCreate: {
+            /** Date Reglement */
+            date_reglement?: string | null;
+            /**
+             * Mode Reglement
+             * @default VIREMENT
+             * @enum {string}
+             */
+            mode_reglement: "VIREMENT" | "CHEQUE" | "CB" | "ESPECES" | "PRELEVEMENT";
+            /**
+             * Montant Ttc
+             * @example 45.50
+             */
+            montant_ttc: number | string;
+            /** Reference */
+            reference?: string | null;
+        };
+        /** ReglementOut */
+        ReglementOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Date Reglement
+             * Format: date
+             */
+            date_reglement: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Mode Reglement
+             * @enum {string}
+             */
+            mode_reglement: "VIREMENT" | "CHEQUE" | "CB" | "ESPECES" | "PRELEVEMENT";
+            /** Montant Ttc */
+            montant_ttc: string;
+            /** Reference */
+            reference?: string | null;
+        };
+        /** RelanceOut */
+        RelanceOut: {
+            /** Canal */
+            canal: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Declenchee Par */
+            declenchee_par: string;
+            /** Destinataire Email */
+            destinataire_email: string;
+            /**
+             * Devis Id
+             * Format: uuid
+             */
+            devis_id: string;
+            /** Envoyee Le */
+            envoyee_le?: string | null;
+            /** Erreur */
+            erreur?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Message Personnalise */
+            message_personnalise?: string | null;
+            /** Numero Relance */
+            numero_relance: number;
+            /**
+             * Planifiee Le
+             * Format: date-time
+             */
+            planifiee_le: string;
+            /** Statut */
+            statut: string;
+        };
+        /** RelancerIn */
+        RelancerIn: {
+            /** Message */
+            message?: string | null;
+        };
+        /** RelancesConfigOut */
+        RelancesConfigOut: {
+            /** Relances Auto Actives */
+            relances_auto_actives: boolean;
+            /** Relances Delais Jours */
+            relances_delais_jours: number[];
+            /** Relances Max */
+            relances_max: number;
+            /** Relances Message Defaut */
+            relances_message_defaut?: string | null;
+        };
+        /** RelancesConfigUpdate */
+        RelancesConfigUpdate: {
+            /** Relances Auto Actives */
+            relances_auto_actives?: boolean | null;
+            /** Relances Delais Jours */
+            relances_delais_jours?: number[] | null;
+            /** Relances Max */
+            relances_max?: number | null;
+            /** Relances Message Defaut */
+            relances_message_defaut?: string | null;
         };
         /** RemiseIn */
         RemiseIn: {
@@ -2906,6 +4309,70 @@ export interface components {
              */
             objet: "TRANSCRIPTION" | "LIGNES" | "QUANTITE" | "CATALOGUE" | "CLIENT_ADRESSE" | "AUTRE";
         };
+        /** SignaturePreuveOut */
+        SignaturePreuveOut: {
+            /**
+             * Canal Otp
+             * @enum {string}
+             */
+            canal_otp: "EMAIL" | "SMS";
+            /**
+             * Devis Id
+             * Format: uuid
+             */
+            devis_id: string;
+            /** Hash Pdf Original */
+            hash_pdf_original: string;
+            /** Hash Pdf Signe */
+            hash_pdf_signe?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Mention Accord */
+            mention_accord: string;
+            /**
+             * Otp Verifie Le
+             * Format: date-time
+             */
+            otp_verifie_le: string;
+            /** Pdf Signe Disponible */
+            pdf_signe_disponible: boolean;
+            /** Signataire Email */
+            signataire_email?: string | null;
+            /** Signataire Nom */
+            signataire_nom: string;
+            /** Signataire Telephone */
+            signataire_telephone?: string | null;
+            /**
+             * Signe Le
+             * Format: date-time
+             */
+            signe_le: string;
+        };
+        /** SignerDevisIn */
+        SignerDevisIn: {
+            /**
+             * Bon Pour Accord
+             * @constant
+             */
+            bon_pour_accord: true;
+            /** Code Otp */
+            code_otp: string;
+            /** Signataire Nom */
+            signataire_nom: string;
+            /** Signature Png Data Url */
+            signature_png_data_url: string;
+        };
+        /** SimulerAbonnementIn */
+        SimulerAbonnementIn: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "DEMARRER_ESSAI" | "ACTIVER_CB" | "ACTIVER_SEPA" | "SIMULER_IMPAYE" | "ANNULER";
+        };
         /**
          * SuggestionOubliOut
          * @description Suggestion de ligne souvent oubliée (US-21, RG_02 : prix du catalogue ou null).
@@ -3022,6 +4489,132 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get_abonnement_abonnement_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AbonnementDetailOut"];
+                };
+            };
+        };
+    };
+    post_checkout_abonnement_checkout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutUrlOut"];
+                };
+            };
+        };
+    };
+    post_portail_abonnement_portail_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortailUrlOut"];
+                };
+            };
+        };
+    };
+    post_simuler_abonnement_simuler_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimulerAbonnementIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AbonnementDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accepter_invitation_auth_accepter_invitation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptInviteRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     forgot_password_auth_forgot_password_post: {
         parameters: {
             query?: never;
@@ -3631,6 +5224,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChantierOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dossier_complet_client_clients__client_id__dossier_complet_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DossierClientCompletOut"];
                 };
             };
             /** @description Validation Error */
@@ -4336,6 +5960,41 @@ export interface operations {
             };
         };
     };
+    creer_avenant_devis_devis__devis_id__avenant_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                devis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AvenantCreate"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevisDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     remettre_en_brouillon_devis__devis_id__brouillon_post: {
         parameters: {
             query?: never;
@@ -4707,6 +6366,37 @@ export interface operations {
             };
         };
     };
+    pdf_signe_devis__devis_id__pdf_signe_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                devis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PDF du devis */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     refuser_devis_devis__devis_id__refuser_post: {
         parameters: {
             query?: never;
@@ -4729,6 +6419,138 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DevisDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    relancer_devis_devis__devis_id__relancer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                devis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RelancerIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelanceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lister_relances_devis__devis_id__relances_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                devis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelanceOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    configurer_relances_devis_devis__devis_id__relances_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                devis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DevisRelancesUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevisDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lire_signature_devis__devis_id__signature_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                devis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignaturePreuveOut"];
                 };
             };
             /** @description Validation Error */
@@ -4949,6 +6771,59 @@ export interface operations {
             };
         };
     };
+    get_relances_entreprise_entreprise_relances_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelancesConfigOut"];
+                };
+            };
+        };
+    };
+    patch_relances_entreprise_entreprise_relances_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RelancesConfigUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelancesConfigOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     scan_attestation_entreprise_scan_attestation_post: {
         parameters: {
             query?: never;
@@ -5033,6 +6908,700 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InfoSireneOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lister_equipe_equipe_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembreEquipeOut"][];
+                };
+            };
+        };
+    };
+    inviter_collaborateur_equipe_inviter_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviterCollaborateurRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembreEquipeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoquer_collaborateur_equipe__utilisateur_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                utilisateur_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    changer_role_equipe__utilisateur_id__role_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                utilisateur_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangerRoleRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembreEquipeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lister_factures_factures_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                statut?: ("BROUILLON" | "EMISE" | "ENVOYEE" | "PAYEE_PARTIELLEMENT" | "PAYEE" | "EN_RETARD" | "ANNULEE") | null;
+                type_facture?: ("ACOMPTE" | "INTERMEDIAIRE" | "SOLDE" | "FINALE" | "AVOIR") | null;
+                client_id?: string | null;
+                decalage?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactureResume"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    creer_facture_factures_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FactureCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactureDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compteurs_factures_factures_compteurs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompteursFactures"];
+                };
+            };
+        };
+    };
+    creer_depuis_devis_factures_depuis_devis__devis_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                devis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["FactureDepuisDevisCreate"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactureDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lire_facture_factures__facture_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                facture_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactureDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    supprimer_facture_factures__facture_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                facture_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    modifier_facture_factures__facture_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                facture_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FactureUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactureDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    creer_avoir_factures__facture_id__avoir_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                facture_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactureDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    emettre_facture_factures__facture_id__emettre_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                facture_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactureDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    envoyer_facture_factures__facture_id__envoyer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                facture_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["FactureEnvoyerIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactureDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ajouter_ligne_factures__facture_id__lignes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                facture_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LigneFactureCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactureDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    supprimer_ligne_factures__facture_id__lignes__ligne_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                facture_id: string;
+                ligne_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactureDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    modifier_ligne_factures__facture_id__lignes__ligne_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                facture_id: string;
+                ligne_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LigneFactureUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactureDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pdf_facture_factures__facture_id__pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                facture_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PDF Factur-X */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    enregistrer_reglement_factures__facture_id__reglements_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                facture_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReglementCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactureDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    synchroniser_pdp_factures__facture_id__synchroniser_pdp_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                facture_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactureDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    transmettre_pdp_factures__facture_id__transmettre_pdp_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                facture_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FactureDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    xml_facture_factures__facture_id__xml_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                facture_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description XML Factur-X CII EN 16931 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/xml": unknown;
                 };
             };
             /** @description Validation Error */
@@ -5619,6 +8188,37 @@ export interface operations {
             };
         };
     };
+    pdf_signe_public_public_devis__jeton__pdf_signe_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jeton: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PDF du devis */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     repondre_devis_public_public_devis__jeton__reponse_post: {
         parameters: {
             query?: never;
@@ -5641,6 +8241,109 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReponseClientPubliqueOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    demander_otp_public_public_devis__jeton__signature_otp_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jeton: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DemandeOtpIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemandeOtpOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    signer_devis_public_public_devis__jeton__signature_signer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jeton: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignerDevisIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignaturePreuveOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    webhook_stripe_webhooks_stripe_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Stripe-Signature"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */

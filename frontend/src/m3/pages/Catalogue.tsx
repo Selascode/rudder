@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { messageErreur } from '../../api/erreurs'
+import { BandeauLectureHorsLigne } from '../../horsLigne/SynchroHorsLigne'
 import { LIMITE_LISTE, nombreEnTexte } from '../../listes'
 import { Alerte } from '../../ui/Alerte'
 import { Bouton } from '../../ui/Bouton'
@@ -130,13 +131,14 @@ export function Catalogue() {
   }
 
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg">
+    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg lg:max-w-5xl">
       <EnTeteEcran
         titre="Catalogue de prix"
         retour="/accueil"
         sousTitre={nombre === undefined ? '…' : nombreEnTexte(nombre, 'prestation active', 'prestations actives')}
       />
       <main className="flex flex-col gap-5 px-6 py-5">
+        <BandeauLectureHorsLigne />
         <form
           role="search"
           onSubmit={(e) => {
