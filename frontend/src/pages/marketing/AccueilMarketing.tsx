@@ -118,11 +118,11 @@ export function AccueilMarketing() {
                       <Mic className="size-5" aria-hidden="true" />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <div className="flex h-7 items-center gap-[3px]" aria-hidden="true">
+                      <div className="flex h-7 items-center gap-[3px] overflow-hidden" aria-hidden="true">
                         {ONDES_ETAPE_1.map((hauteur, idx) => (
                           <span
                             key={idx}
-                            className="w-[2px] rounded-pill bg-primary"
+                            className="w-[2px] shrink-0 rounded-pill bg-primary"
                             style={{ height: `${hauteur}px` }}
                           />
                         ))}

@@ -128,23 +128,66 @@ function PanneauVocal({ onTerminer, onEcrit }: { onTerminer: (e: Enregistrement)
   }
 
   const terminer = () => (enr.etat === 'termine' && enr.resultat ? onTerminer(enr.resultat) : enr.arreter(onTerminer))
+  const enCours = enr.etat === 'enregistrement'
 
   return (
     <div className="flex flex-col items-center gap-5">
       <div className="relative flex size-56 items-center justify-center">
-        <span aria-hidden="true" className={cx('absolute inset-0 rounded-full', actif || enr.etat === 'termine' ? 'border-[10px] border-primary/25' : 'bg-primary/15')} />
+        {enCours && (
+          <>
+            <span
+              aria-hidden="true"
+              data-testid="onde-enregistrement-1"
+              className="pointer-events-none absolute inset-0 rounded-full border-4 border-primary/50 bg-primary/10 motion-safe:animate-onde-micro"
+            />
+            <span
+              aria-hidden="true"
+              data-testid="onde-enregistrement-2"
+              style={{ animationDelay: '600ms' }}
+              className="pointer-events-none absolute inset-0 rounded-full border-2 border-primary/40 motion-safe:animate-onde-micro"
+            />
+          </>
+        )}
+        <span
+          aria-hidden="true"
+          className={cx(
+            'absolute inset-2 rounded-full transition-all duration-300',
+            enCours
+              ? 'border-[8px] border-primary/35 shadow-[0_0_28px_rgb(67_191_162/0.35)]'
+              : actif || enr.etat === 'termine'
+                ? 'border-[10px] border-primary/25'
+                : 'bg-primary/15',
+          )}
+        />
         <button
           type="button"
+          data-animation={enCours ? 'active' : 'arret'}
           onClick={() => (actif ? enr.arreter() : enr.etat === 'repos' ? void enr.demarrer() : undefined)}
           disabled={enr.etat === 'demarrage' || enr.etat === 'termine'}
           aria-label={actif ? 'Arrêter l’enregistrement' : 'Démarrer l’enregistrement'}
           className={cx(
-            'relative flex size-40 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-border-focus disabled:cursor-default',
-            actif || enr.etat === 'termine' ? 'border-4 border-primary bg-ink' : 'bg-primary shadow-[0_8px_20px_rgb(67_191_162/0.4)]',
+            'relative flex size-40 items-center justify-center rounded-full transition-transform duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-border-focus disabled:cursor-default',
+            enCours
+              ? 'border-4 border-primary bg-ink shadow-[0_0_0_8px_rgb(67_191_162/0.2)]'
+              : actif || enr.etat === 'termine'
+                ? 'border-4 border-primary bg-ink'
+                : 'bg-primary shadow-[0_8px_20px_rgb(67_191_162/0.4)] hover:scale-[1.03] active:scale-[0.98]',
           )}
         >
-          <Icone nom="micro" className={cx('size-14', actif || enr.etat === 'termine' ? 'text-primary' : 'text-surface')} />
-          {enr.etat === 'enregistrement' && <span aria-hidden="true" className="absolute top-3 right-5 size-3.5 rounded-full border-2 border-surface bg-error" />}
+          <Icone
+            nom="micro"
+            className={cx(
+              'size-14 transition-transform',
+              actif || enr.etat === 'termine' ? 'text-primary' : 'text-surface',
+              enCours && 'motion-safe:animate-micro-actif',
+            )}
+          />
+          {enCours && (
+            <span
+              aria-hidden="true"
+              className="absolute top-3 right-5 size-3.5 rounded-full border-2 border-surface bg-error motion-safe:animate-point-rec"
+            />
+          )}
         </button>
       </div>
 
@@ -156,19 +199,19 @@ function PanneauVocal({ onTerminer, onEcrit }: { onTerminer: (e: Enregistrement)
       ) : (
         <>
           <p className="flex items-center gap-2" role="status">
-            {enr.etat === 'enregistrement' && <span aria-hidden="true" className="size-2.5 rounded-full bg-error" />}
+            {enCours && <span aria-hidden="true" className="size-2.5 rounded-full bg-error motion-safe:animate-point-rec" />}
             <span className="text-carte font-extrabold tabular-nums" aria-hidden="true">
               {minutage(enr.secondes)}
             </span>
             <span className="text-corps font-medium text-secondary">
-              {enr.etat === 'enregistrement' ? 'Enregistrement en cours' : enr.etat === 'pause' ? 'En pause' : 'Enregistrement terminé'}
+              {enCours ? 'Enregistrement en cours' : enr.etat === 'pause' ? 'En pause' : 'Enregistrement terminé'}
               <span className="sr-only"> ({minutage(enr.secondes)})</span>
             </span>
           </p>
           {enr.niveaux.length > 0 && (
             <div aria-hidden="true" className="flex h-8 items-center gap-[3px]">
               {enr.niveaux.map((n, i) => (
-                <span key={i} className="w-[3px] rounded-full bg-primary" style={{ height: `${Math.max(4, n * 32)}px` }} />
+                <span key={i} className="w-[3px] rounded-full bg-primary transition-[height] duration-100" style={{ height: `${Math.max(4, n * 32)}px` }} />
               ))}
             </div>
           )}
@@ -298,7 +341,7 @@ export function Capture() {
   }, [envoyeeEntreTemps, navigate])
 
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg lg:max-w-5xl">
+    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg md:max-w-3xl lg:max-w-5xl">
       <EnTeteEcran
         titre={mode === 'VOCAL' ? 'Capture vocale' : 'Saisie de texte'}
         sousTitre={mode === 'VOCAL' ? 'Décrivez le chantier, Rudder rédige le devis' : 'Écrivez librement, Rudder structure le devis'}

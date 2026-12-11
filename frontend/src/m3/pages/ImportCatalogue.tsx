@@ -119,7 +119,7 @@ export function ImportCatalogue() {
   }
 
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg">
+    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg md:max-w-3xl lg:max-w-5xl">
       <EnTeteEcran titre="Importer des tarifs" retour="/catalogue" sousTitre="Fichier Excel (.xlsx) ou CSV" />
       <main className="flex flex-col gap-4 px-6 pt-5 pb-36">
         {importer.isError && <Alerte ton="erreur">{messageErreur(importer.error.erreur, 'L’import a échoué. Réessayez.')}</Alerte>}

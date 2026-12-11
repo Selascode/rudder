@@ -31,7 +31,7 @@ function GlobeFilaire({ carteActive }: { carteActive: CarteId | null }) {
   const reduireAnimations = useReducedMotion()
 
   return (
-    <div className="relative mx-auto flex aspect-square w-full max-w-[340px] items-center justify-center sm:max-w-[400px] lg:max-w-[440px]">
+    <div className="relative mx-auto flex aspect-square w-full max-w-[230px] items-center justify-center sm:max-w-[320px] lg:max-w-[440px]">
       {/* Halo doux derrière le globe */}
       <div
         aria-hidden="true"
@@ -254,55 +254,68 @@ export function GlobeSection() {
           </p>
         </RevealOnScroll>
 
-        {/* Grille responsive : sur desktop 3 colonnes (2 cartes gauche · Globe · 2 cartes droite) */}
-        <div className="mt-12 grid grid-cols-1 items-center gap-6 lg:mt-16 lg:grid-cols-[minmax(0,350px)_1fr_minmax(0,350px)] lg:gap-4">
+        {/* Grille responsive : sur mobile pile verticale compacte (1→2→3→4), tablette 2×2, desktop 3 colonnes (2 gauche · Globe · 2 droite) */}
+        <div className="mt-10 grid grid-cols-1 items-center gap-4 sm:mt-12 sm:gap-6 lg:mt-16 lg:grid-cols-[minmax(0,350px)_1fr_minmax(0,350px)] lg:gap-4">
           {/* Colonne gauche : cartes 01 et 02 */}
-          <div className="order-2 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:order-1 lg:grid-cols-1 lg:gap-10">
+          <div className="order-2 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:order-1 lg:grid-cols-1 lg:gap-10">
             {/* Carte 01 — Devis vocal */}
             <motion.article
               {...cardMotionProps(0.05)}
               onMouseEnter={() => setCarteActive('vocal')}
               onMouseLeave={() => setCarteActive(null)}
-              className="rounded-card border border-border bg-surface p-6 shadow-[0_12px_28px_rgb(23_36_58/0.06)] transition-colors hover:border-primary/60"
+              className="flex h-full flex-col justify-between rounded-card border border-border bg-surface p-5 shadow-[0_12px_28px_rgb(23_36_58/0.06)] transition-colors hover:border-primary/60 sm:p-6"
             >
-              <p className="text-[10px] font-bold tracking-[0.12em] text-accent uppercase">
-                01 &nbsp;/&nbsp; DEVIS VOCAL
-              </p>
-              <h3 className="mt-2 text-xl font-bold text-text">1. Parlez métier</h3>
-              <p className="mt-1 text-[13px] text-secondary">
-                Vos mots deviennent des lignes de devis.
-              </p>
-
-              {/* Onde vocale */}
-              <div className="mt-4 flex items-center justify-between gap-3 rounded-[10px] bg-primary-soft px-3.5 py-2.5">
-                <div className="flex h-7 flex-1 items-center gap-[3px]" aria-hidden="true">
-                  {ONDES_VOCALES.map((hauteur, idx) => (
-                    <motion.span
-                      key={idx}
-                      className="w-[2px] rounded-pill bg-primary"
-                      style={{ height: `${hauteur}px` }}
-                      animate={
-                        reduireAnimations
-                          ? undefined
-                          : { scaleY: [0.8, 1.18, 0.85] }
-                      }
-                      transition={{
-                        duration: 1.8,
-                        repeat: Infinity,
-                        delay: (idx % 6) * 0.14,
-                        ease: 'easeInOut',
-                      }}
-                    />
-                  ))}
+              <div>
+                <div className="flex items-center gap-2.5">
+                  <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-extrabold text-accent tabular-nums">
+                    01
+                  </span>
+                  <p className="text-[11px] font-bold tracking-[0.12em] text-accent uppercase">
+                    DEVIS VOCAL
+                  </p>
                 </div>
-                <span className="shrink-0 text-[11px] font-semibold text-accent tabular-nums">
-                  0:24
-                </span>
+                <h3 className="mt-3 text-lg leading-snug font-bold text-text sm:text-xl">
+                  1. Parlez métier
+                </h3>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-secondary">
+                  Vos mots deviennent des lignes de devis.
+                </p>
               </div>
 
-              <div className="mt-4 flex items-center justify-between border-b border-border pb-3 text-xs">
-                <span className="font-medium text-text">Fourniture et pose de carrelage</span>
-                <span className="font-bold text-text tabular-nums">1 280 €</span>
+              <div>
+                {/* Onde vocale */}
+                <div className="mt-4 flex items-center justify-between gap-3 rounded-[10px] bg-primary-soft px-3.5 py-2.5">
+                  <div className="flex h-7 flex-1 items-center gap-[3px] overflow-hidden" aria-hidden="true">
+                    {ONDES_VOCALES.map((hauteur, idx) => (
+                      <motion.span
+                        key={idx}
+                        className="w-[2px] shrink-0 rounded-pill bg-primary"
+                        style={{ height: `${hauteur}px` }}
+                        animate={
+                          reduireAnimations
+                            ? undefined
+                            : { scaleY: [0.8, 1.18, 0.85] }
+                        }
+                        transition={{
+                          duration: 1.8,
+                          repeat: Infinity,
+                          delay: (idx % 6) * 0.14,
+                          ease: 'easeInOut',
+                        }}
+                      />
+                    ))}
+                  </div>
+                  <span className="shrink-0 text-[11px] font-semibold text-accent tabular-nums">
+                    0:24
+                  </span>
+                </div>
+
+                <div className="mt-4 flex items-center justify-between gap-2 border-b border-border pb-3 text-xs">
+                  <span className="min-w-0 truncate font-medium text-text">
+                    Fourniture et pose de carrelage
+                  </span>
+                  <span className="shrink-0 font-bold text-text tabular-nums">1 280 €</span>
+                </div>
               </div>
             </motion.article>
 
@@ -311,20 +324,29 @@ export function GlobeSection() {
               {...cardMotionProps(0.18)}
               onMouseEnter={() => setCarteActive('client')}
               onMouseLeave={() => setCarteActive(null)}
-              className="rounded-card border border-border bg-surface p-6 shadow-[0_12px_28px_rgb(23_36_58/0.06)] transition-colors hover:border-primary/60"
+              className="flex h-full flex-col justify-between rounded-card border border-border bg-surface p-5 shadow-[0_12px_28px_rgb(23_36_58/0.06)] transition-colors hover:border-primary/60 sm:p-6"
             >
-              <p className="text-[10px] font-bold tracking-[0.12em] text-accent uppercase">
-                02 &nbsp;/&nbsp; RELATION CLIENT
-              </p>
-              <h3 className="mt-2 text-xl font-bold text-text">2. Chaque client bien suivi</h3>
-              <p className="mt-1 text-[13px] text-secondary">
-                Les bonnes infos, jamais loin de vous.
-              </p>
+              <div>
+                <div className="flex items-center gap-2.5">
+                  <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-extrabold text-accent tabular-nums">
+                    02
+                  </span>
+                  <p className="text-[11px] font-bold tracking-[0.12em] text-accent uppercase">
+                    RELATION CLIENT
+                  </p>
+                </div>
+                <h3 className="mt-3 text-lg leading-snug font-bold text-text sm:text-xl">
+                  2. Chaque client bien suivi
+                </h3>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-secondary">
+                  Les bonnes infos, jamais loin de vous.
+                </p>
+              </div>
 
               <div className="mt-4 rounded-[10px] bg-bg p-3.5">
                 <p className="text-sm font-bold text-text">Julien Martin</p>
                 <p className="mt-0.5 text-xs text-secondary">Rénovation de salle de bain</p>
-                <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5 text-[11px]">
+                <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-2.5 text-[11px]">
                   <span className="text-secondary">Dernier échange</span>
                   <span className="font-semibold text-text">Aujourd’hui, 10:42</span>
                 </div>
@@ -335,31 +357,37 @@ export function GlobeSection() {
           {/* Centre : Globe interactif */}
           <motion.div
             style={{ y: globeY, scale: globeScale }}
-            className="order-1 py-2 lg:order-2 lg:py-0"
+            className="order-1 py-1 lg:order-2 lg:py-0"
           >
             <GlobeFilaire carteActive={carteActive} />
           </motion.div>
 
           {/* Colonne droite : cartes 03 et 04 */}
-          <div className="order-3 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-1 lg:gap-10">
+          <div className="order-3 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-1 lg:gap-10">
             {/* Carte 03 — Agenda intelligent */}
             <motion.article
               {...cardMotionProps(0.12)}
               onMouseEnter={() => setCarteActive('agenda')}
               onMouseLeave={() => setCarteActive(null)}
-              className="rounded-card border border-border bg-surface p-6 shadow-[0_12px_28px_rgb(23_36_58/0.06)] transition-colors hover:border-primary/60"
+              className="flex h-full flex-col justify-between rounded-card border border-border bg-surface p-5 shadow-[0_12px_28px_rgb(23_36_58/0.06)] transition-colors hover:border-primary/60 sm:p-6"
             >
-              <p className="text-[10px] font-bold tracking-[0.12em] text-accent uppercase">
-                03 &nbsp;/&nbsp; AGENDA INTELLIGENT
-              </p>
-              <h3 className="mt-2 text-xl leading-snug font-bold text-text">
-                3. Un calendrier
-                <br />
-                de vos journées
-              </h3>
-              <p className="mt-1 text-[13px] text-secondary">
-                Vos rendez-vous au rythme du terrain.
-              </p>
+              <div>
+                <div className="flex items-center gap-2.5">
+                  <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-extrabold text-accent tabular-nums">
+                    03
+                  </span>
+                  <p className="text-[11px] font-bold tracking-[0.12em] text-accent uppercase">
+                    AGENDA INTELLIGENT
+                  </p>
+                </div>
+                <h3 className="mt-3 text-lg leading-snug font-bold text-text sm:text-xl">
+                  3. Un calendrier
+                  <br className="hidden lg:inline" /> de vos journées
+                </h3>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-secondary">
+                  Vos rendez-vous au rythme du terrain.
+                </p>
+              </div>
 
               <div className="mt-4 flex items-start gap-3 rounded-[10px] border-l-[3px] border-primary bg-primary-soft px-3.5 py-3">
                 <span className="shrink-0 text-xs font-bold text-accent tabular-nums">09:00</span>
@@ -377,25 +405,38 @@ export function GlobeSection() {
               {...cardMotionProps(0.24)}
               onMouseEnter={() => setCarteActive('suivi')}
               onMouseLeave={() => setCarteActive(null)}
-              className="rounded-card border border-border bg-surface p-6 shadow-[0_12px_28px_rgb(23_36_58/0.06)] transition-colors hover:border-primary/60"
+              className="flex h-full flex-col justify-between rounded-card border border-border bg-surface p-5 shadow-[0_12px_28px_rgb(23_36_58/0.06)] transition-colors hover:border-primary/60 sm:p-6"
             >
-              <p className="text-[10px] font-bold tracking-[0.12em] text-accent uppercase">
-                04 &nbsp;/&nbsp; SUIVI DES DEVIS
-              </p>
-              <h3 className="mt-2 text-xl font-bold text-text">4. Suivi en temps réel</h3>
-              <p className="mt-1 text-[13px] text-secondary">
-                Sachez où vous en êtes. Sans relancer à l’aveugle.
-              </p>
+              <div>
+                <div className="flex items-center gap-2.5">
+                  <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-soft text-xs font-extrabold text-accent tabular-nums">
+                    04
+                  </span>
+                  <p className="text-[11px] font-bold tracking-[0.12em] text-accent uppercase">
+                    SUIVI DES DEVIS
+                  </p>
+                </div>
+                <h3 className="mt-3 text-lg leading-snug font-bold text-text sm:text-xl">
+                  4. Suivi en temps réel
+                </h3>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-secondary">
+                  Sachez où vous en êtes. Sans relancer à l’aveugle.
+                </p>
+              </div>
 
               <div className="mt-4 divide-y divide-border">
                 <div className="flex items-center justify-between gap-2 pb-3">
-                  <span className="text-xs font-semibold text-text">Salle de bain — Martin</span>
+                  <span className="min-w-0 truncate text-xs font-semibold text-text">
+                    Salle de bain — Martin
+                  </span>
                   <span className="inline-flex shrink-0 items-center rounded-pill bg-success-bg px-2.5 py-1 text-[11px] font-bold text-success-strong">
                     Accepté
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-2 pt-3">
-                  <span className="text-xs font-semibold text-text">Terrasse — Dubois</span>
+                  <span className="min-w-0 truncate text-xs font-semibold text-text">
+                    Terrasse — Dubois
+                  </span>
                   <span className="inline-flex shrink-0 items-center rounded-pill bg-warning-bg px-2.5 py-1 text-[11px] font-bold text-warning-text">
                     En attente
                   </span>

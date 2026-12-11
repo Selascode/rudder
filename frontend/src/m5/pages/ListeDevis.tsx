@@ -47,7 +47,7 @@ export function ListeDevis() {
   const taux = compteurs?.taux_acceptation != null ? `${compteurs.taux_acceptation.replace('.', ',')} %` : '—'
 
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg lg:max-w-5xl">
+    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg md:max-w-3xl lg:max-w-5xl">
       <EnTeteEcran
         titre="Devis"
         retour="/accueil"

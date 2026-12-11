@@ -94,7 +94,7 @@ function Coordonnees({ type, choisirType, champ, erreurs }: {
 
 function Gabarit({ titre, retour, libelleEnvoi, enCours, children }: { titre: string; retour: string; libelleEnvoi: string; enCours: boolean; children: ReactNode }) {
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg">
+    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg md:max-w-2xl lg:max-w-4xl">
       <EnTeteEcran titre={titre} retour={retour} />
       <main className="flex flex-col gap-4 px-6 pt-5 pb-36">{children}</main>
       <BarreActions>

@@ -22,7 +22,7 @@ function BandeauHorsLigne() {
 /** Écran qui a besoin du serveur, ouvert sans réseau : on le dit et on propose la dictée. */
 function EcranHorsLigne() {
   return (
-    <main className="mx-auto flex min-h-dvh max-w-[480px] flex-col gap-4 px-6 pt-16">
+    <main className="mx-auto flex min-h-dvh max-w-[480px] flex-col gap-4 px-6 pt-16 md:max-w-2xl lg:max-w-4xl">
       <h1 className="text-ecran font-extrabold">Indisponible hors ligne</h1>
       <p className="text-corps text-secondary">Cet écran a besoin du réseau. La dictée et vos listes synchronisées restent accessibles.</p>
       <Link

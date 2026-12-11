@@ -33,7 +33,7 @@ export function Accueil() {
   const navigate = useNavigate()
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col bg-bg lg:max-w-none">
+    <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col bg-bg md:max-w-3xl lg:max-w-none">
       <EnTete prenom={prenom} entreprise={moi.data?.entreprise} />
       <div className="relative z-10 -mt-12 grid grid-cols-2 gap-3 px-6 lg:px-8">
         <CarteChiffre
@@ -75,7 +75,7 @@ export function Accueil() {
         {!horsLigne && <BandeauPrix />}
       </main>
       {/* /devis/nouveau décide : E27 sans consentement, dictée sinon. */}
-      <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-[480px] bg-linear-to-t from-bg via-bg to-transparent px-6 pt-6 pb-6 lg:static lg:mx-0 lg:max-w-none lg:bg-none lg:px-8 lg:pt-0 lg:pb-8">
+      <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-[480px] bg-linear-to-t from-bg via-bg to-transparent px-6 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:max-w-3xl lg:static lg:mx-0 lg:max-w-none lg:bg-none lg:px-8 lg:pt-0 lg:pb-8">
         <Bouton pleineLargeur onClick={() => navigate('/devis/nouveau')}>
           <Icone nom="plus" className="size-5 text-text" />
           Nouveau devis
@@ -111,7 +111,7 @@ function EnTete({ prenom, entreprise }: {
   const abonnement = entreprise ? STATUTS_ABONNEMENT[entreprise.statut_abonnement] : undefined
   return (
     <header
-      className="bg-ink px-6 pt-12 pb-20 text-on-ink"
+      className="bg-ink px-6 pt-[max(3rem,calc(env(safe-area-inset-top)+1rem))] pb-20 text-on-ink lg:px-8"
       style={{
         backgroundImage:
           'linear-gradient(to right, rgb(255 255 255 / 0.05) 1px, transparent 1px), linear-gradient(to bottom, rgb(255 255 255 / 0.05) 1px, transparent 1px)',
@@ -230,7 +230,7 @@ function AccesRapides({ horsLigne }: { horsLigne: boolean }) {
       <h2 id="titre-acces-rapides" className="text-section font-extrabold">
         Accès rapides
       </h2>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <Raccourci vers="/clients" icone="repertoire" titre="Clients">
           {nombreClients === undefined ? 'Coordonnées et chantiers' : pluriel(nombreClients, 'contact', 'Aucun contact')}
         </Raccourci>

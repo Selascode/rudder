@@ -14,7 +14,7 @@ import { LigneInfo } from '../../ui/LigneInfo'
 export function DicteeRefusee() {
   const navigate = useNavigate()
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg">
+    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg md:max-w-2xl lg:max-w-4xl">
       <EnTeteCompact titre="Nouveau devis" statut="Sans dictée" retour="/consentement-dictee" />
       <main className="flex flex-col gap-4 px-6 pt-5 pb-36">
         <Carte>

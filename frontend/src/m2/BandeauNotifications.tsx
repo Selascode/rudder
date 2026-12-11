@@ -31,7 +31,7 @@ export function BandeauNotifications() {
         pret ? 'border-primary/40 bg-primary-soft text-text' : 'border-error/30 bg-error-bg text-error'
       }`}
     >
-      <div className="mx-auto flex max-w-[480px] items-center gap-3">
+      <div className="mx-auto flex max-w-[480px] items-center gap-3 md:max-w-3xl lg:max-w-5xl">
         <Icone nom={pret ? 'cloche' : 'attention'} className={`size-5 shrink-0 ${pret ? 'text-accent' : 'text-error'}`} />
         <p className="min-w-0 flex-1 text-libelle font-bold">
           {pret ? 'Votre devis dicté est prêt à vérifier.' : 'Une dictée n’a pas pu être traitée.'}

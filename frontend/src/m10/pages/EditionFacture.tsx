@@ -97,7 +97,7 @@ function FormulaireCreationFacture() {
   }
 
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg lg:max-w-4xl">
+    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg md:max-w-3xl lg:max-w-4xl">
       <EnTeteEcran titre="Nouvelle facture" sousTitre="Brouillon préparatoire Factur-X" retour="/factures" />
       <main className="px-6 py-5 pb-12">
         <Carte className="p-5">
@@ -240,7 +240,7 @@ function DetailFacture({ facture }: { facture: FactureDetail }) {
   }
 
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg lg:max-w-5xl">
+    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg md:max-w-3xl lg:max-w-5xl">
       <EnTeteEcran
         titre={facture.numero ?? 'Facture brouillon'}
         sousTitre={`${facture.client_nom ?? 'Client non défini'} · ${facture.type_facture}`}

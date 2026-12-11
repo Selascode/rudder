@@ -231,8 +231,8 @@ export function Confidentialite() {
   const politique = consentementActif(consentements.data, 'POLITIQUE_CONFIDENTIALITE')
 
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg">
-      <header className="bg-ink px-6 pt-12 pb-6 text-on-ink">
+    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg md:max-w-3xl lg:max-w-5xl">
+      <header className="bg-ink px-6 pt-[max(3rem,calc(env(safe-area-inset-top)+1rem))] pb-6 text-on-ink">
         <Link to="/accueil" aria-label="Retour" className="flex size-12 items-center justify-center rounded-field bg-on-ink-surface">
           <Icone nom="retour" className="size-6 text-on-ink" />
         </Link>

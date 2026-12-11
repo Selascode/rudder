@@ -176,7 +176,7 @@ export function ReponsePublique() {
   }
 
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg lg:max-w-3xl">
+    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg md:max-w-2xl lg:max-w-3xl">
       <header className="bg-ink px-6 pt-12 pb-8 text-on-ink">
         <p className="text-libelle font-semibold text-on-ink-muted">{info?.entreprise_nom ?? 'Rudder'}</p>
         <h1 className="mt-1 text-ecran leading-tight font-extrabold">

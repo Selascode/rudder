@@ -17,9 +17,9 @@ export function GabaritOnboarding({ etape, titre, sousTitre, actions, children }
 }) {
   const moi = useMoi()
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg">
+    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg md:max-w-3xl lg:max-w-4xl">
       <EnTeteOnboarding etape={etape} titre={titre} sousTitre={sousTitre} pourcentage={moi.data ? pourcentageProfil(moi.data.entreprise) : 0} />
-      <main className="relative -mt-6 flex flex-col gap-4 px-6 pb-36">
+      <main className="relative -mt-6 flex flex-col gap-4 px-6 pb-36 lg:px-8">
         {moi.isPending && <p role="status" className="rounded-card bg-surface p-5 text-corps text-secondary">Chargement…</p>}
         {moi.isError && <Alerte ton="erreur">{moi.error.message}</Alerte>}
         {moi.data && children(moi.data.entreprise)}

@@ -60,7 +60,7 @@ export function ListeFactures() {
   const compteurs = useCompteursFactures(true).data
 
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg lg:max-w-5xl">
+    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg md:max-w-3xl lg:max-w-5xl">
       <EnTeteEcran
         titre="Factures"
         retour="/accueil"

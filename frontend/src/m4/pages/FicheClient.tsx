@@ -494,7 +494,7 @@ export function FicheClient() {
   const f = fiche.data
 
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg lg:max-w-5xl">
+    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg md:max-w-3xl lg:max-w-5xl">
       <header className="bg-ink px-6 pt-12 pb-7 text-on-ink">
         <div className="flex items-center justify-between">
           <Link to="/clients" aria-label="Retour" className="flex size-12 items-center justify-center rounded-field bg-on-ink-surface">

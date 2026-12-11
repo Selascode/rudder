@@ -43,7 +43,7 @@ export function Dictees() {
   const enAttente = captures?.some((c) => c.etat === 'attente')
 
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg">
+    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg md:max-w-3xl lg:max-w-5xl">
       <EnTeteEcran titre="Dictées" sousTitre="Envoi et traitement de vos dictées" retour="/devis" />
       <main className="flex flex-col gap-6 px-6 pt-5 pb-10">
         {captures && captures.length > 0 && (

@@ -136,11 +136,11 @@ export function HeroSection() {
                 </div>
 
                 <div className="mt-4 flex items-center gap-3">
-                  <div className="flex h-10 flex-1 items-center gap-[3px]" aria-hidden="true">
+                  <div className="flex h-10 flex-1 items-center gap-[3px] overflow-hidden" aria-hidden="true">
                     {BARRES_VOIX_HERO.map((hauteur, idx) => (
                       <motion.span
                         key={idx}
-                        className="w-[3px] rounded-pill bg-primary"
+                        className="w-[3px] shrink-0 rounded-pill bg-primary"
                         style={{ height: `${hauteur}px` }}
                         animate={
                           reduireAnimations

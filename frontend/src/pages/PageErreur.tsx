@@ -11,7 +11,7 @@ export function PageErreur() {
   const detail = isRouteErrorResponse(erreur) ? `${erreur.status} ${erreur.statusText}` : erreur instanceof Error ? erreur.message : String(erreur)
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-[480px] flex-col justify-center gap-5 px-6 py-16">
+    <main className="mx-auto flex min-h-dvh max-w-[480px] flex-col justify-center gap-5 px-6 py-16 md:max-w-xl">
       <h1 className="text-ecran leading-tight font-extrabold">Une erreur est survenue</h1>
       <p className="text-corps font-medium text-secondary">
         Cet écran n’a pas pu s’afficher. Vos données enregistrées ne sont pas perdues.
