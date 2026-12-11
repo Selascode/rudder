@@ -359,3 +359,141 @@ async def lister_consentements(s: AsyncSession, utilisateur_id: UUID) -> list[Ro
         {"uid": utilisateur_id},
     )
     return list(result.mappings().all())
+
+
+# ---------------------------------------------------------------------------
+# US-03 : Équipe multi-utilisateurs & US-37 : Relances
+# ---------------------------------------------------------------------------
+
+
+async def lister_membres_equipe(s: AsyncSession, entreprise_id: UUID) -> list[RowMapping]:
+    result = await s.execute(
+        text(
+            "SELECT id, email, nom, prenom, role, email_verifie, created_at "
+            "FROM utilisateur WHERE entreprise_id = :eid AND supprime_le IS NULL "
+            "ORDER BY created_at ASC, id ASC"
+        ),
+        {"eid": entreprise_id},
+    )
+    return list(result.mappings().all())
+
+
+async def inviter_collaborateur(
+    s: AsyncSession,
+    *,
+    email: str,
+    nom: str | None,
+    prenom: str | None,
+    role: str,
+    token_hash: str,
+    duree: timedelta,
+) -> UUID:
+    from datetime import UTC, datetime
+
+    expire_le = datetime.now(UTC) + duree
+    val = (
+        await s.execute(
+            text(
+                "SELECT inviter_collaborateur("
+                "CAST(:email AS varchar), CAST(:nom AS varchar), CAST(:prenom AS varchar), "
+                "CAST(:role AS varchar), CAST(:hash AS char(64)), :expire_le)"
+            ),
+            {
+                "email": email,
+                "nom": nom,
+                "prenom": prenom,
+                "role": role,
+                "hash": token_hash,
+                "expire_le": expire_le,
+            },
+        )
+    ).scalar_one()
+    return _uuid(val)
+
+
+async def modifier_role_utilisateur(
+    s: AsyncSession, utilisateur_id: UUID, role: str
+) -> RowMapping:
+    return (
+        (
+            await s.execute(
+                text(
+                    "SELECT id, email, nom, prenom, role, email_verifie, created_at "
+                    "FROM modifier_role_utilisateur(:uid, CAST(:role AS varchar))"
+                ),
+                {"uid": utilisateur_id, "role": role},
+            )
+        )
+        .mappings()
+        .one()
+    )
+
+
+async def revoquer_collaborateur(s: AsyncSession, utilisateur_id: UUID) -> None:
+    await s.execute(text("SELECT revoquer_collaborateur(:uid)"), {"uid": utilisateur_id})
+
+
+async def accepter_invitation_collaborateur(
+    s: AsyncSession, token_hash: str, password_hash: str
+) -> RowMapping:
+    return (
+        (
+            await s.execute(
+                text(
+                    "SELECT utilisateur_id, entreprise_id, email, role "
+                    "FROM accepter_invitation_collaborateur("
+                    "CAST(:hash AS char(64)), CAST(:ph AS varchar))"
+                ),
+                {"hash": token_hash, "ph": password_hash},
+            )
+        )
+        .mappings()
+        .one()
+    )
+
+
+async def lire_relances_entreprise(s: AsyncSession, entreprise_id: UUID) -> RowMapping | None:
+    return (
+        (
+            await s.execute(
+                text(
+                    "SELECT relances_auto_actives, relances_delais_jours, relances_max, "
+                    "relances_message_defaut FROM entreprise WHERE id = :id"
+                ),
+                {"id": entreprise_id},
+            )
+        )
+        .mappings()
+        .first()
+    )
+
+
+async def modifier_relances_entreprise(
+    s: AsyncSession, entreprise_id: UUID, champs: Mapping[str, Any]
+) -> RowMapping | None:
+    autorises = frozenset(
+        {
+            "relances_auto_actives",
+            "relances_delais_jours",
+            "relances_max",
+            "relances_message_defaut",
+        }
+    )
+    inconnus = set(champs) - autorises
+    if inconnus or not champs:
+        raise ValueError(f"Colonnes relances invalides : {sorted(inconnus)}")
+    affectations = ", ".join(f"{col} = :{col}" for col in champs)
+    return (
+        (
+            await s.execute(
+                text(
+                    f"UPDATE entreprise SET {affectations} WHERE id = :_id "
+                    "RETURNING relances_auto_actives, relances_delais_jours, "
+                    "relances_max, relances_message_defaut"
+                ),
+                {**champs, "_id": entreprise_id},
+            )
+        )
+        .mappings()
+        .first()
+    )

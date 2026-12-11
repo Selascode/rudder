@@ -40,6 +40,8 @@ from app.modules.m1_auth.schemas import (
     MeOut,
     MessageResponse,
     PreferencesUpdate,
+    RelancesConfigOut,
+    RelancesConfigUpdate,
     ScanAttestationOut,
     ScanRibOut,
     UtilisateurOut,
@@ -109,6 +111,18 @@ async def cloturer_compte(
 @router.patch("/entreprise", response_model=EntrepriseOut)
 async def patch_entreprise(data: EntrepriseUpdate, ctx: Ctx, s: TenantDb) -> EntrepriseOut:
     return await service.update_entreprise(s, ctx, data)
+
+
+@router.get("/entreprise/relances", response_model=RelancesConfigOut)
+async def get_relances_entreprise(ctx: Ctx, s: TenantDb) -> RelancesConfigOut:
+    return await service.get_relances_config(s, ctx)
+
+
+@router.patch("/entreprise/relances", response_model=RelancesConfigOut)
+async def patch_relances_entreprise(
+    data: RelancesConfigUpdate, ctx: Ctx, s: TenantDb
+) -> RelancesConfigOut:
+    return await service.update_relances_config(s, ctx, data)
 
 
 @router.put("/entreprise/logo", response_model=EntrepriseOut)

@@ -37,9 +37,11 @@ def construire_archive_rgpd(
     catalogue: list[dict[str, object]],
     clients: list[dict[str, object]],
     devis: list[dict[str, object]],
+    factures: list[dict[str, object]] | None = None,
 ) -> bytes:
     """Archive ZIP complète des données de l'entreprise (portabilité RGPD, US-46)."""
     horodatage = datetime.now(UTC).isoformat()
+    liste_factures = factures or []
     payload = {
         "export_le": horodatage,
         "format": "rudder-export-rgpd-v1",
@@ -49,6 +51,7 @@ def construire_archive_rgpd(
         "catalogue": catalogue,
         "clients": clients,
         "devis": devis,
+        "factures": liste_factures,
     }
 
     catalogue_csv = _csv(
@@ -147,18 +150,55 @@ def construire_archive_rgpd(
         ],
     )
 
+    factures_csv = _csv(
+        [
+            "id",
+            "numero",
+            "type_facture",
+            "statut",
+            "objet",
+            "date_emission",
+            "date_echeance",
+            "total_ht",
+            "total_tva",
+            "total_ttc",
+            "montant_regle_ttc",
+            "pdp_statut",
+            "created_at",
+        ],
+        [
+            [
+                f["id"],
+                f["numero"],
+                f["type_facture"],
+                f["statut"],
+                f["objet"],
+                f["date_emission"],
+                f["date_echeance"],
+                f["total_ht"],
+                f["total_tva"],
+                f["total_ttc"],
+                f["montant_regle_ttc"],
+                f["pdp_statut"],
+                f["created_at"],
+            ]
+            for f in liste_factures
+        ],
+    )
+
     lisezmoi = (
         "Export de vos données Rudder (droit à la portabilité — art. 20 RGPD)\n"
         f"Généré le : {horodatage}\n\n"
         "Contenu de cette archive :\n"
         "- donnees.json  : ensemble structuré (compte, entreprise, consentements, catalogue,\n"
-        "                  clients et chantiers, devis et lignes)\n"
+        "                  clients et chantiers, devis et factures)\n"
         "- catalogue.csv : vos prestations (ouvrable dans Excel / LibreOffice)\n"
         "- clients.csv   : vos clients\n"
-        "- devis.csv     : vos devis et leurs totaux\n\n"
+        "- devis.csv     : vos devis et leurs totaux\n"
+        "- factures.csv  : vos factures, avoirs et règlements\n\n"
         "Note : les audios et transcriptions de dictées sont effacés automatiquement sous 7 jours\n"
-        "et ne figurent pas dans cet export. En cas de clôture de compte, les devis déjà validés\n"
-        "ou envoyés restent conservés selon les obligations comptables légales (10 ans).\n"
+        "et ne figurent pas dans cet export. En cas de clôture de compte, les devis validés ou\n"
+        "envoyés et les factures restent conservés selon les obligations comptables (10 ans).\n"
     ).encode()
 
     tampon = io.BytesIO()
@@ -167,5 +207,6 @@ def construire_archive_rgpd(
         zf.writestr("catalogue.csv", catalogue_csv)
         zf.writestr("clients.csv", clients_csv)
         zf.writestr("devis.csv", devis_csv)
+        zf.writestr("factures.csv", factures_csv)
         zf.writestr("LISEZMOI.txt", lisezmoi)
     return tampon.getvalue()

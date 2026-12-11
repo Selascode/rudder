@@ -15,6 +15,7 @@ from app.core.mail import (
 from app.modules.m1_auth import service
 from app.modules.m1_auth.constants import REFRESH_COOKIE_NAME, REFRESH_COOKIE_PATH
 from app.modules.m1_auth.schemas import (
+    AcceptInviteRequest,
     ForgotPasswordRequest,
     LoginRequest,
     MessageResponse,
@@ -144,3 +145,11 @@ async def forgot_password(
 async def reset_password(data: ResetPasswordRequest) -> MessageResponse:
     await service.reset_password(data.token, data.nouveau_mot_de_passe)
     return MessageResponse(message="Mot de passe mis à jour. Vous pouvez vous connecter.")
+
+
+@router.post("/accepter-invitation", response_model=MessageResponse)
+async def accepter_invitation(data: AcceptInviteRequest, request: Request) -> MessageResponse:
+    await service.accepter_invitation(
+        data, ip=_client_ip(request), user_agent=request.headers.get("user-agent")
+    )
+    return MessageResponse(message="Invitation acceptée. Vous pouvez vous connecter.")

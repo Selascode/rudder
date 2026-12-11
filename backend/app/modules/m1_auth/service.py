@@ -21,7 +21,7 @@ from uuid import UUID, uuid4
 
 from fastapi import HTTPException, status
 from sqlalchemy import RowMapping
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import MissingSettingError, get_settings
@@ -45,6 +45,7 @@ from app.core.storage import (
 from app.modules.m1_auth import repository as repo
 from app.modules.m1_auth.constants import (
     CGU_VERSION,
+    INVITATION_COLLABORATEUR_DUREE,
     JETON_REINITIALISATION_MDP,
     JETON_VERIFICATION_EMAIL,
     POLITIQUE_CONFIDENTIALITE_VERSION,
@@ -62,14 +63,20 @@ from app.modules.m1_auth.logo import (
     normaliser_logo,
 )
 from app.modules.m1_auth.schemas import (
+    AcceptInviteRequest,
+    ChangerRoleRequest,
     ClotureCompteRequest,
     ConsentementCreate,
     EntrepriseOut,
     EntrepriseUpdate,
+    InviterCollaborateurRequest,
     LoginRequest,
+    MembreEquipeOut,
     MeOut,
     PreferencesUpdate,
     RegisterRequest,
+    RelancesConfigOut,
+    RelancesConfigUpdate,
     UtilisateurOut,
 )
 
@@ -352,6 +359,7 @@ async def exporter_donnees(s: AsyncSession, ctx: TenantContext) -> tuple[str, by
     from app.modules.m3_catalogue import contrat as m3
     from app.modules.m4_clients import contrat as m4
     from app.modules.m5_devis import contrat as m5
+    from app.modules.m10_facturation import contrat as m10
 
     moi = await get_me(s, ctx)
     consentements = [
@@ -367,6 +375,7 @@ async def exporter_donnees(s: AsyncSession, ctx: TenantContext) -> tuple[str, by
     catalogue = await m3.exporter_catalogue(s)
     clients = await m4.exporter_clients(s)
     devis = await m5.exporter_devis(s)
+    factures = await m10.exporter_factures(s)
     archive = construire_archive_rgpd(
         utilisateur=moi.utilisateur.model_dump(mode="json"),
         entreprise=moi.entreprise.model_dump(mode="json"),
@@ -374,6 +383,7 @@ async def exporter_donnees(s: AsyncSession, ctx: TenantContext) -> tuple[str, by
         catalogue=catalogue,
         clients=clients,
         devis=devis,
+        factures=factures,
     )
     nom = f"export-rudder-{datetime.now(FUSEAU_LEGAL).date().isoformat()}.zip"
     return nom, archive
@@ -547,3 +557,140 @@ async def enregistrer_consentement(
         hash_ip(ip),
         normaliser_user_agent(user_agent),
     )
+
+
+# ---------------------------------------------------------------------------
+# US-03 : Équipe multi-utilisateurs
+# ---------------------------------------------------------------------------
+
+
+async def lister_equipe(s: AsyncSession, ctx: TenantContext) -> list[MembreEquipeOut]:
+    rows = await repo.lister_membres_equipe(s, ctx.entreprise_id)
+    return [MembreEquipeOut.model_validate(r) for r in rows]
+
+
+_RESERVE_PROPRIETAIRE = "Réservé au propriétaire de l'entreprise"
+
+
+async def inviter_membre(
+    s: AsyncSession, ctx: TenantContext, data: InviterCollaborateurRequest
+) -> tuple[MembreEquipeOut, str, str]:
+    """Invite un collaborateur (PROPRIETAIRE uniquement). Retourne (membre, token_brut, nom_ent)."""
+    if ctx.role != ROLE_PROPRIETAIRE:
+        raise _http(status.HTTP_403_FORBIDDEN, _RESERVE_PROPRIETAIRE)
+    entreprise = await repo.lire_entreprise(s, ctx.entreprise_id)
+    nom_ent = (
+        str(entreprise["nom_commercial"])
+        if entreprise and entreprise["nom_commercial"]
+        else "votre entreprise"
+    )
+    raw_token = generate_token()
+    try:
+        uid = await repo.inviter_collaborateur(
+            s,
+            email=str(data.email),
+            nom=data.nom,
+            prenom=data.prenom,
+            role=data.role,
+            token_hash=sha256_hex(raw_token),
+            duree=INVITATION_COLLABORATEUR_DUREE,
+        )
+    except IntegrityError as exc:
+        if repo.sqlstate(exc) == repo.UNIQUE_VIOLATION:
+            raise _http(status.HTTP_409_CONFLICT, "Un compte existe déjà pour cet email") from None
+        raise
+    except DBAPIError as exc:
+        if repo.sqlstate(exc) == "42501":
+            raise _http(status.HTTP_403_FORBIDDEN, _RESERVE_PROPRIETAIRE) from None
+        raise
+    membres = await repo.lister_membres_equipe(s, ctx.entreprise_id)
+    cree = next((m for m in membres if m["id"] == uid), None)
+    if cree is None:
+        raise _http(status.HTTP_500_INTERNAL_SERVER_ERROR, "Membre créé introuvable")
+    return MembreEquipeOut.model_validate(cree), raw_token, nom_ent
+
+
+async def changer_role_membre(
+    s: AsyncSession, ctx: TenantContext, utilisateur_id: UUID, data: ChangerRoleRequest
+) -> MembreEquipeOut:
+    if ctx.role != ROLE_PROPRIETAIRE:
+        raise _http(status.HTTP_403_FORBIDDEN, _RESERVE_PROPRIETAIRE)
+    try:
+        row = await repo.modifier_role_utilisateur(s, utilisateur_id, data.role)
+    except DBAPIError as exc:
+        code = repo.sqlstate(exc)
+        if code == "42501":
+            raise _http(status.HTTP_403_FORBIDDEN, _RESERVE_PROPRIETAIRE) from None
+        if code == "P0002":
+            raise _http(status.HTTP_404_NOT_FOUND, "Membre introuvable") from None
+        if code == repo.CHECK_VIOLATION:
+            raise _http(
+                status.HTTP_409_CONFLICT,
+                "Impossible de rétrograder le dernier propriétaire actif.",
+            ) from None
+        raise
+    return MembreEquipeOut.model_validate(row)
+
+
+async def revoquer_membre(s: AsyncSession, ctx: TenantContext, utilisateur_id: UUID) -> None:
+    if ctx.role != ROLE_PROPRIETAIRE:
+        raise _http(status.HTTP_403_FORBIDDEN, _RESERVE_PROPRIETAIRE)
+    try:
+        await repo.revoquer_collaborateur(s, utilisateur_id)
+    except DBAPIError as exc:
+        code = repo.sqlstate(exc)
+        if code == "42501":
+            raise _http(status.HTTP_403_FORBIDDEN, _RESERVE_PROPRIETAIRE) from None
+        if code == "P0002":
+            raise _http(status.HTTP_404_NOT_FOUND, "Membre introuvable") from None
+        if code == repo.CHECK_VIOLATION:
+            raise _http(
+                status.HTTP_409_CONFLICT,
+                "Impossible de retirer le dernier propriétaire actif.",
+            ) from None
+        raise
+
+
+async def accepter_invitation(
+    s_data: AcceptInviteRequest, *, ip: str | None, user_agent: str | None
+) -> None:
+    password_hash = await hash_password(s_data.nouveau_mot_de_passe)
+    token_hash = sha256_hex(s_data.token)
+    try:
+        async with auth_transaction() as s:
+            row = await repo.accepter_invitation_collaborateur(s, token_hash, password_hash)
+            entreprise_id = UUID(str(row["entreprise_id"]))
+            utilisateur_id = UUID(str(row["utilisateur_id"]))
+    except DBAPIError as exc:
+        if repo.sqlstate(exc) == repo.CHECK_VIOLATION:
+            raise _http(status.HTTP_400_BAD_REQUEST, "Invitation invalide ou expirée") from None
+        raise
+    await _enregistrer_consentements_initiaux(
+        entreprise_id, utilisateur_id, ip, normaliser_user_agent(user_agent)
+    )
+
+
+# ---------------------------------------------------------------------------
+# US-37 : Configuration des relances automatiques
+# ---------------------------------------------------------------------------
+
+
+async def get_relances_config(s: AsyncSession, ctx: TenantContext) -> RelancesConfigOut:
+    row = await repo.lire_relances_entreprise(s, ctx.entreprise_id)
+    if row is None:
+        raise _http(status.HTTP_404_NOT_FOUND, "Entreprise introuvable")
+    return RelancesConfigOut.model_validate(row)
+
+
+async def update_relances_config(
+    s: AsyncSession, ctx: TenantContext, data: RelancesConfigUpdate
+) -> RelancesConfigOut:
+    if ctx.role != ROLE_PROPRIETAIRE:
+        raise _http(status.HTTP_403_FORBIDDEN, "Réservé au propriétaire de l'entreprise")
+    champs = data.model_dump(exclude_unset=True)
+    if not champs:
+        return await get_relances_config(s, ctx)
+    row = await repo.modifier_relances_entreprise(s, ctx.entreprise_id, champs)
+    if row is None:
+        raise _http(status.HTTP_404_NOT_FOUND, "Entreprise introuvable")
+    return RelancesConfigOut.model_validate(row)

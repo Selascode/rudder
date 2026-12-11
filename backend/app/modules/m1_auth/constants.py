@@ -8,13 +8,15 @@ from zoneinfo import ZoneInfo
 CGU_VERSION = "2026-11"
 POLITIQUE_CONFIDENTIALITE_VERSION = "2026-11"
 
-# Types de jetons à usage unique (CHECK ck_jeton_type du MPD).
+# Types de jetons à usage unique (CHECK ck_jeton_type du MPD / 0017).
 JETON_VERIFICATION_EMAIL = "VERIFICATION_EMAIL"
 JETON_REINITIALISATION_MDP = "REINITIALISATION_MDP"
+JETON_INVITATION_COLLABORATEUR = "INVITATION_COLLABORATEUR"
 
-# Durées de validité (US-01 : 24 h ; US-02 : 1 h).
+# Durées de validité (US-01 : 24 h ; US-02 : 1 h ; US-03 : 72 h).
 VERIFICATION_EMAIL_DUREE = timedelta(hours=24)
 REINITIALISATION_MDP_DUREE = timedelta(hours=1)
+INVITATION_COLLABORATEUR_DUREE = timedelta(hours=72)
 
 # Renvoi de l'email de vérification (E24 / D14) : délai minimal entre deux jetons (anti-abus).
 RENVOI_VERIFICATION_DELAI_MIN = timedelta(seconds=60)
@@ -28,6 +30,7 @@ PASSWORD_MIN_LENGTH = 10
 PASSWORD_MAX_LENGTH = 128
 
 ROLE_PROPRIETAIRE = "PROPRIETAIRE"
+ROLE_COLLABORATEUR = "COLLABORATEUR"
 STATUT_CLOTURE = "CLOTURE"
 
 USER_AGENT_MAX_LENGTH = 255  # varchar(255) du MPD

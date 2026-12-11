@@ -17,10 +17,12 @@ __all__ = [
     "CONSENTEMENTS_IA",
     "DestinataireNotification",
     "EntrepriseDevis",
+    "EntrepriseFacture",
     "Logo",
     "consentement_ia_actif",
     "destinataire_notification",
     "entreprise_courante",
+    "entreprise_facture",
     "logo_entreprise",
 ]
 
@@ -39,6 +41,20 @@ class EntrepriseDevis:
     abonnement_actif: bool
     penalites_retard_defaut: str | None  # B2B (RG_07)
     mediateur_consommation: str | None  # B2C (RG_07)
+
+
+@dataclass(frozen=True, slots=True)
+class EntrepriseFacture:
+    """Informations entreprise en lecture seule pour m10_facturation."""
+
+    regime_tva: str | None
+    taux_tva_defaut: Decimal | None
+    profil_complet: bool
+    abonnement_actif: bool
+    pdp_active: bool
+    pdp_identifiant_tiers: str | None
+    conditions_paiement_defaut: str | None
+    penalites_retard_defaut: str | None
 
 
 async def entreprise_courante(s: AsyncSession) -> EntrepriseDevis:
@@ -60,9 +76,37 @@ async def entreprise_courante(s: AsyncSession) -> EntrepriseDevis:
         regime_tva=ligne["regime_tva"],
         taux_tva_defaut=ligne["taux_tva_defaut"],
         profil_complet=ligne["profil_complet"],
-        abonnement_actif=ligne["statut_abonnement"] == "ACTIF",
+        abonnement_actif=ligne["statut_abonnement"] in ("ACTIF", "ESSAI"),
         penalites_retard_defaut=ligne["penalites_retard_defaut"],
         mediateur_consommation=ligne["mediateur_consommation"],
+    )
+
+
+async def entreprise_facture(s: AsyncSession) -> EntrepriseFacture:
+    """Informations entreprise pour m10_facturation sous RLS."""
+    ligne = (
+        (
+            await s.execute(
+                text(
+                    "SELECT regime_tva, taux_tva_defaut, profil_complet, statut_abonnement, "
+                    "pdp_active, pdp_identifiant_tiers, conditions_paiement_defaut, "
+                    "penalites_retard_defaut "
+                    "FROM entreprise WHERE id = app_entreprise_id()"
+                )
+            )
+        )
+        .mappings()
+        .one()
+    )
+    return EntrepriseFacture(
+        regime_tva=ligne["regime_tva"],
+        taux_tva_defaut=ligne["taux_tva_defaut"],
+        profil_complet=ligne["profil_complet"],
+        abonnement_actif=ligne["statut_abonnement"] in ("ACTIF", "ESSAI"),
+        pdp_active=bool(ligne["pdp_active"]),
+        pdp_identifiant_tiers=ligne["pdp_identifiant_tiers"],
+        conditions_paiement_defaut=ligne["conditions_paiement_defaut"],
+        penalites_retard_defaut=ligne["penalites_retard_defaut"],
     )
 
 
