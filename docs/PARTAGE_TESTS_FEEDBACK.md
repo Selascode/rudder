@@ -11,6 +11,8 @@ Idéal pour une démo ou une session de test en direct avec des collègues sur l
 1. Démarrer l'infrastructure et l'API :
    ```bash
    docker compose up -d
+   # Optionnel : créer / réinitialiser les comptes testeurs de l'équipe en local
+   cd backend && uv run python -m scripts.creer_comptes_test && cd ..
    ```
 2. Démarrer le serveur frontend dans un terminal :
    ```bash
