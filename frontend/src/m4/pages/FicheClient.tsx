@@ -4,6 +4,8 @@ import { messageErreur } from '../../api/erreurs'
 import { BandeauLectureHorsLigne } from '../../horsLigne/SynchroHorsLigne'
 import { formaterEuros } from '../../montants'
 import { dateCourte, STATUTS } from '../../m5/devis'
+import { LIBELLES_STATUT, LIBELLES_TYPE } from '../../m10/libelles'
+import type { StatutFacture, TypeFacture } from '../../m10/requetes'
 import { Alerte } from '../../ui/Alerte'
 import { Badge } from '../../ui/Badge'
 import { BarreActions } from '../../ui/BarreActions'
@@ -441,14 +443,14 @@ function Contenu({ fiche, dossier }: { fiche: Fiche; dossier?: DossierClientComp
                 <li key={fac.id}>
                   <Link to={`/factures/${fac.id}`} className="flex min-h-16 items-center justify-between gap-3 py-2">
                     <span className="min-w-0">
-                      <span className="block text-corps font-bold">{fac.numero ?? 'Brouillon'} · {fac.objet ?? fac.type_facture}</span>
+                      <span className="block text-corps font-bold">{fac.numero ?? 'Brouillon'} · {fac.objet ?? LIBELLES_TYPE[fac.type_facture as TypeFacture]}</span>
                       <span className="block text-meta text-secondary">
                         Réglé : {formaterEuros(fac.montant_regle_ttc)}
                       </span>
                     </span>
                     <span className="shrink-0 text-right">
                       <span className="block text-corps font-extrabold">{formaterEuros(fac.total_ttc)}</span>
-                      <Badge ton={fac.statut === 'PAYEE' ? 'succes' : fac.statut === 'EN_RETARD' ? 'erreur' : 'accent'}>{fac.statut}</Badge>
+                      <Badge ton={LIBELLES_STATUT[fac.statut as StatutFacture].ton}>{LIBELLES_STATUT[fac.statut as StatutFacture].libelle}</Badge>
                     </span>
                   </Link>
                 </li>

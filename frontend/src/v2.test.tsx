@@ -280,6 +280,9 @@ describe('V1.5 & V2 — Paramètres, Équipe, SES eIDAS, Factures, Stripe et Hor
       total_tva: '20.00',
       total_ttc: '120.00',
       montant_regle_ttc: '0.00',
+      montant_avoirs_ttc: '0.00',
+      remise_globale: null,
+      remise_globale_ht: '0.00',
       reste_a_payer_ttc: '120.00',
       blocages_emission: [],
       lignes: [
@@ -328,11 +331,83 @@ describe('V1.5 & V2 — Paramètres, Équipe, SES eIDAS, Factures, Stripe et Hor
     expect(await screen.findByText(/Brouillon · Rénovation/)).toBeInTheDocument()
 
     rendreApplication('/factures/f1', connecte)
-    await userEvent.click(await screen.findByRole('button', { name: 'Émettre la facture' }))
+    // Émettre et supprimer sont définitifs : rien ne part sans confirmation.
+    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer ce brouillon' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }))
+    expect(DELETE).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Émettre la facture' }))
+    expect(POST).not.toHaveBeenCalled()
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(/120,00.*numéro définitif/)
+    await userEvent.click(screen.getByRole('button', { name: 'Oui, émettre' }))
     expect(await screen.findByText('F-2026-001')).toBeInTheDocument()
+    expect(screen.queryByText('EMISE')).not.toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Transmettre à la PDP' }))
-    expect(await screen.findByText('DEPOSEE')).toBeInTheDocument()
+    expect(await screen.findByText('PDP déposée')).toBeInTheDocument()
+  })
+
+  it('Nouvelle facture : aucun prix ni désignation supposés (RG_02)', async () => {
+    GET.mockImplementation(
+      getParChemin({
+        '/me': ME_PROPRIO,
+        '/consentements': conditionsSignees,
+        '/clients': [{ id: 'c1', nom_ou_raison_sociale: 'Jean Martin' }],
+      }) as never,
+    )
+    rendreApplication('/factures/nouvelle?client_id=c1', connecte)
+
+    const prix = await screen.findByLabelText('PU HT (€)')
+    expect(prix).toHaveValue('')
+    expect(screen.getByLabelText('Désignation')).toHaveValue('')
+    await screen.findByRole('option', { name: 'Jean Martin' })
+
+    await userEvent.type(screen.getByLabelText('Désignation'), 'Pose de carrelage')
+    await userEvent.click(screen.getByRole('button', { name: /Créer le brouillon/ }))
+    expect(await screen.findByText(/indiquez la désignation et le prix/)).toBeInTheDocument()
+    expect(POST).not.toHaveBeenCalled()
+  })
+
+  it('Facture de solde : la déduction d’un acompte ne se retire pas', async () => {
+    const ligne = {
+      ordre: 1,
+      type_ligne: 'FORFAIT',
+      unite: 'FORFAIT',
+      prix_unitaire_ht: '100.00',
+      taux_tva: '20.00',
+      remise: null,
+    }
+    GET.mockImplementation(
+      getParChemin({
+        '/me': ME_PROPRIO,
+        '/consentements': conditionsSignees,
+        '/factures/{facture_id}': {
+          id: 'f2',
+          numero: null,
+          type_facture: 'SOLDE',
+          statut: 'BROUILLON',
+          pdp_statut: 'NON_TRANSMISE',
+          client_nom: 'Jean Martin',
+          total_ht: '70.00',
+          total_tva: '14.00',
+          total_ttc: '84.00',
+          montant_regle_ttc: '0.00',
+          montant_avoirs_ttc: '0.00',
+          remise_globale: null,
+          remise_globale_ht: '0.00',
+          reste_a_payer_ttc: '84.00',
+          blocages_emission: [],
+          lignes: [
+            { ...ligne, id: 'l1', designation: 'Travaux', quantite: '1.00', total_ligne_ht: '100.00', facture_deduite_id: null },
+            { ...ligne, id: 'l2', designation: 'Acompte F-2026-001 déduit', quantite: '-1.00', total_ligne_ht: '-30.00', facture_deduite_id: 'f1' },
+          ],
+          totaux_tva: [],
+          reglements: [],
+        },
+      }) as never,
+    )
+    rendreApplication('/factures/f2', connecte)
+    expect(await screen.findByText('Acompte F-2026-001 déduit')).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'Retirer' })).toHaveLength(1)
   })
 
   it('MonCompte Stripe Billing 19,99 HT / 23,99 TTC & essai 14 j (US-49 V2)', async () => {
