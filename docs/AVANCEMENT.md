@@ -76,6 +76,7 @@ IA locale de test (PR #29, DEC-048, DEC-049) fusionnée. Parcours téléphone (`
   - Vérification : **731 passed** (`pytest`, 28 skipped IA live, 0 failed), **379 passed** (`vitest`, 41 fichiers), `ruff`, `mypy` strict (171 fichiers), `tsc -b`, `npm audit --omit=dev` (0 vulnérabilité), builds PWA, mobile (`cap:sync`) et back-office verts.
 
 - [x] Audit, lot 1 (`fix/facturation-signature-lot1`) : 9 défauts corrigés avant tout pilote (solde net des acomptes, remise globale, avoirs, retards, code de signature, simulateurs, écran facture, conteneur `relances`). Migrations `0021` et `0022`. 753 tests pytest, 383 tests Vitest. DEC-070 à 072.
+- [x] Audit, lot 2 : intégration continue (`ci/integration-continue`, PR #48). DEC-073.
 
 ## Prochaine tâche
 0. **Faire valider DEC-070 par l'expert-comptable** (déduction des acomptes par lignes négatives, Factur-X) avant d'émettre une vraie facture de solde.

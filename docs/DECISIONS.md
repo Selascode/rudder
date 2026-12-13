@@ -469,3 +469,9 @@
 - **Choix** : hors `APP_ENV=development`, chaque appel à un simulateur lève `MissingSettingError` (réponse 503 en clair). Le refus a lieu à l'appel et non au démarrage : l'application reste utilisable sans ces services (code de signature par e-mail, envoi du PDF).
 - **Alternatives écartées** : refuser de démarrer (bloquerait un pilote sans SMS ni PDP) ; liste d'environnements interdits (un nom oublié simulerait).
 - **Impact** : en recette, `SMS_*`, `PDP_*` et `STRIPE_*` sont à renseigner pour activer ces fonctions. La simulation d'abonnement et les webhooks Stripe non signés suivent la même règle.
+
+## DEC-073 — Intégration continue GitHub Actions (2026-12-13)
+- **Contexte** : aucun contrôle automatique ; tout reposait sur des lancements manuels.
+- **Choix** : `.github/workflows/ci.yml`, sur chaque PR et sur `main` : backend (`ruff`, `mypy`, migrations sur base vide, `pytest` contre les services du `docker-compose.yml`), frontend (types conformes à l'OpenAPI, `tsc`, Vitest, trois builds), image Docker. Configuration issue de `.env.example`, aucun secret, jeton en lecture seule, actions épinglées par empreinte.
+- **Alternatives écartées** : services déclarés dans le workflow (dupliqueraient `docker-compose.yml` et la création des rôles RG_06) ; filtres par dossier (un contrôle obligatoire jamais lancé bloquerait la PR).
+- **Impact** : environ 5 minutes par PR. Les tests d'IA réels restent manuels. `main` n'est pas encore protégée : les contrôles informent mais ne bloquent pas la fusion.
