@@ -2037,7 +2037,7 @@
     },
     "/admin/connexion": {
       "post": {
-        "description": "Mot de passe + code TOTP (MFA obligatoire). Réponse 401 unique quel que soit le\nfacteur en échec ; un code déjà utilisé est refusé.",
+        "description": "Mot de passe + code TOTP (MFA obligatoire). Réponse 401 unique quel que soit le\nfacteur en échec ; un code déjà utilisé est refusé ; 429 après trop d'essais (DEC-075).",
         "operationId": "connexion_admin_connexion_post",
         "requestBody": {
           "content": {

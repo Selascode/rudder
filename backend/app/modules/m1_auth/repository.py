@@ -6,7 +6,8 @@ Deux familles de fonctions, jamais mélangées :
   * « tenant » : session ``app_user`` ouverte avec le contexte tenant (FORCE RLS).
 
 Ce module n'écrit que dans les tables propriétaires de m1_auth (entreprise, utilisateur,
-consentement_utilisateur, jeton_authentification, session_auth), cf. isolation des modules.
+consentement_utilisateur, jeton_authentification, session_auth, tentative_connexion), cf.
+isolation des modules.
 """
 
 import json
@@ -177,6 +178,35 @@ async def revoquer_sessions_utilisateur(s: AsyncSession, utilisateur_id: UUID) -
         await s.execute(text("SELECT revoquer_sessions_utilisateur(:uid)"), {"uid": utilisateur_id})
     ).scalar_one()
     return _entier(resultat)
+
+
+# Essais de connexion (migration 0023) : appelables aussi sous ``backoffice_user`` (M7).
+
+
+async def reserver_tentative_connexion(
+    s: AsyncSession, compte_hash: str, ip_hash: str | None, utilisateur_id: UUID | None
+) -> int:
+    """0 si l'essai est admis (et compté), sinon le nombre de secondes à attendre."""
+    resultat = (
+        await s.execute(
+            text("SELECT reserver_tentative_connexion(:compte, :ip, :uid)"),
+            {"compte": compte_hash, "ip": ip_hash, "uid": utilisateur_id},
+        )
+    ).scalar_one()
+    return _entier(resultat)
+
+
+async def effacer_tentatives_connexion(
+    s: AsyncSession, compte_hash: str, ip_hash: str | None
+) -> None:
+    await s.execute(
+        text("SELECT effacer_tentatives_connexion(:compte, :ip)"),
+        {"compte": compte_hash, "ip": ip_hash},
+    )
+
+
+async def effacer_tentatives_utilisateur(s: AsyncSession, utilisateur_id: UUID) -> None:
+    await s.execute(text("SELECT effacer_tentatives_utilisateur(:uid)"), {"uid": utilisateur_id})
 
 
 # ---------------------------------------------------------------------------

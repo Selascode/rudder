@@ -18,6 +18,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.m1_auth import repository as repo
+from app.modules.m1_auth import tentatives
 from app.modules.m1_auth.constants import ROLE_PROPRIETAIRE
 from app.modules.m1_auth.schemas import EntrepriseOut
 from app.modules.m1_auth.service import deposer_logo_entreprise, purger_fichiers_entreprise_s3
@@ -39,10 +40,12 @@ __all__ = [
     "creer_compte_pilote",
     "creer_jeton_activation",
     "deposer_logo_pilote",
+    "effacer_tentatives_equipe",
     "lire_pilote",
     "lister_feedbacks_backoffice",
     "lister_pilotes",
     "purger_fichiers_entreprise_s3",
+    "reserver_tentative_equipe",
     "statistiques_comptes",
 ]
 
@@ -403,3 +406,18 @@ async def lister_feedbacks_backoffice(
         )
         for lg in lignes
     ]
+
+
+# ---------------------------------------------------------------------------
+# Essais de connexion de l'équipe (DEC-075)
+# ---------------------------------------------------------------------------
+
+
+async def reserver_tentative_equipe(s: AsyncSession, email: str, ip: str | None) -> None:
+    """Compte un essai ou lève un 429. La transaction doit être validée AVANT la vérification
+    des identifiants : un 401 levé dans la même transaction annulerait le comptage."""
+    await tentatives.reserver(s, tentatives.EQUIPE, email, ip)
+
+
+async def effacer_tentatives_equipe(s: AsyncSession, email: str, ip: str | None) -> None:
+    await tentatives.effacer(s, tentatives.EQUIPE, email, ip)

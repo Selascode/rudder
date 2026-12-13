@@ -103,6 +103,16 @@ describe('E01 — Connexion', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }))
     expect(await screen.findByText('Email ou mot de passe incorrect.')).toBeInTheDocument()
   })
+
+  it('affiche le délai d’attente après trop d’essais (429)', async () => {
+    const detail = 'Trop de tentatives de connexion. Réessayez dans 12 minutes.'
+    POST.mockResolvedValue(reponseApi(429, { detail }))
+    rendreApplication('/connexion')
+    await userEvent.type(screen.getByLabelText('Email'), 'camille@exemple.fr')
+    await userEvent.type(screen.getByLabelText('Mot de passe'), 'mauvais')
+    await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }))
+    expect(await screen.findByText(detail)).toBeInTheDocument()
+  })
 })
 
 describe('Vérification de l’email', () => {

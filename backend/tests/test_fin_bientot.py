@@ -17,7 +17,7 @@ from sqlalchemy import text
 from app.core.database import backoffice_transaction
 from app.core.sirene import rechercher_siret, siret_luhn_valide
 from app.modules.m7_backoffice.app import app as app_bo
-from tests.conftest import OutboxEmailSender, RegistreComptes, owner_transaction
+from tests.conftest import OutboxEmailSender, RegistreComptes, ip_aleatoire, owner_transaction
 from tests.test_m1_auth import _compte_verifie
 from tests.test_m5_devis import _client, _compte_pret, _devis, _devis_valide
 
@@ -258,7 +258,9 @@ async def test_audio_demande_et_backoffice_notifications_journal_parametres(
     try:
         jeton, _ = bo_sec.creer_jeton(mid)
         headers_bo = {"Authorization": f"Bearer {jeton}"}
-        async with AsyncClient(transport=ASGITransport(app=app_bo), base_url="http://bo") as cbo:
+        async with AsyncClient(
+            transport=ASGITransport(app=app_bo, client=(ip_aleatoire(), 4242)), base_url="http://bo"
+        ) as cbo:
             r_notifs = await cbo.get("/admin/notifications", headers=headers_bo)
             assert r_notifs.status_code == 200
             assert "non_lues" in r_notifs.json()

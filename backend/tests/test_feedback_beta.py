@@ -11,7 +11,7 @@ from sqlalchemy import text
 from app.core.config import get_settings
 from app.modules.m7_backoffice import membres
 from app.modules.m7_backoffice.app import app as app_backoffice
-from tests.conftest import OutboxEmailSender, RegistreComptes, owner_transaction
+from tests.conftest import OutboxEmailSender, RegistreComptes, ip_aleatoire, owner_transaction
 from tests.test_m1_auth import _compte_verifie
 from tests.test_m7_backoffice import MOT_DE_PASSE_EQUIPE, _connexion, _supprimer_membres
 
@@ -31,7 +31,8 @@ async def client_bo() -> AsyncIterator[tuple[AsyncClient, UUID, dict[str, str]]]
         ).scalar_one()
     try:
         async with AsyncClient(
-            transport=ASGITransport(app=app_backoffice), base_url="http://backoffice.test"
+            transport=ASGITransport(app=app_backoffice, client=(ip_aleatoire(), 4242)),
+            base_url="http://backoffice.test",
         ) as bo:
             resp = await _connexion(bo, email, secret)
             assert resp.status_code == 200, resp.text
