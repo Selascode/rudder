@@ -493,3 +493,9 @@
 - **Choix** : lien bâti sur `FRONTEND_URL` (`/public/devis/{jeton}`), dans l'envoi comme dans les relances ; page exclue des moteurs de recherche, comme le PDF.
 - **Alternatives écartées** : redirection de l'API vers la PWA (le même chemin sert déjà le PDF) ; régler `API_BASE_URL` sur l'adresse de la PWA (nom trompeur, erreur assurée en recette).
 - **Impact** : `API_BASE_URL` supprimée. `FRONTEND_URL` doit être l'adresse publique de la PWA, aussi pour le conteneur `relances`. Les liens déjà envoyés continuent d'ouvrir le PDF.
+
+## DEC-077 — Tests de bout en bout Playwright (2026-12-13)
+- **Contexte** : `pytest` et Vitest simulent chacun l'autre moitié de l'application ; aucun test ne voyait DEC-076.
+- **Choix** : 3 parcours (`frontend/e2e`) sur le build de production, au format téléphone : dictée au micro → devis validé, email → signature, acompte → facture finale. Base `rudder_e2e` recréée, API et worker lancés par `backend/scripts/pile_e2e.py`, fournisseurs simulés. Joués en CI, sans nouvelle tentative, traces gardées 7 jours en cas d'échec.
+- **Alternatives écartées** : pile Docker complète (image à reconstruire à chaque essai) ; base de développement (le worker y prendrait les vraies demandes) ; Safari et Firefox (à ajouter si un défaut propre à iOS apparaît).
+- **Impact** : `npm run e2e` (environ 20 secondes). Nouvelle dépendance de développement `@playwright/test`.

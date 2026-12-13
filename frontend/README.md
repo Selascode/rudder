@@ -19,6 +19,7 @@ npm run typecheck            # tsc -b, mode strict
 npm run build                # typecheck + build de production (dist/, service worker inclus)
 npm run preview              # sert dist/ pour tester la PWA installée (proxy /api inclus)
 npm test                     # Vitest + Testing Library
+npm run e2e                  # parcours de bout en bout (Playwright), voir ci-dessous
 npm run api:types            # régénère src/api/schema.d.ts depuis backend/openapi.json
 npm run generate-pwa-assets  # régénère les icônes depuis public/assets/logo-rudder-icon.svg
 ```
@@ -48,6 +49,24 @@ et le cookie de refresh n'est jamais traité comme un cookie tiers.
 3. Ouvrir l'email reçu dans Mailpit (http://localhost:8025) et cliquer sur le lien
    `/verification-email?token=…`.
 4. Se connecter sur http://localhost:5173/connexion.
+
+## Tests de bout en bout
+
+```bash
+docker compose up -d db minio mailpit   # à la racine du dépôt
+cd frontend
+npx playwright install chromium         # la première fois
+npm run e2e
+npx playwright show-trace test-results/<test>/trace.zip   # revoir un échec pas à pas
+```
+
+Playwright construit la PWA, recrée la base **`rudder_e2e`** et lance l'API et le worker IA
+(`backend/scripts/pile_e2e.py`) sur des ports à part, 4174 et 8010. La base de développement
+n'est jamais touchée ; l'IA, les SMS, la PDP et Stripe sont simulés.
+
+Un parcours ne joue à l'écran que ce qu'il contrôle : compte, client et catalogue sont préparés
+par l'API (`e2e/outils.ts`). Réserver ces tests aux parcours qui traversent plusieurs modules ;
+un écran seul se teste avec Vitest, une règle métier avec `pytest`.
 
 ## Charte et tokens
 

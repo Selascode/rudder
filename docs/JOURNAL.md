@@ -378,3 +378,10 @@
 - Vérifié : tests écrits d'abord (10 échecs sans le branchement), rafale simultanée comprise ; 774 tests pytest, 385 tests Vitest, `ruff`, `mypy`, `tsc -b`, ESLint, builds ; essai sur un vrai serveur (`X-Forwarded-For` cru seulement s'il vient du proxy déclaré).
 - Constat : `/auth/forgot-password` n'a aucun plafond d'envoi d'emails.
 - Reste : renseigner `FORWARDED_ALLOW_IPS` en recette ; suite du lot 2 (protection de `main`, tests de bout en bout, supervision, tri des skills).
+
+## 2026-12-13 — test/bout-en-bout (audit, lot 2)
+- Fait : PR #45 à #50 fusionnées dans `main` ; 3 parcours Playwright (`npm run e2e`) et leur job de CI ; **lien client corrigé** : il ouvrait le PDF au lieu de la page de signature.
+- Décisions : DEC-076, DEC-077.
+- Vérifié : 15 exécutions sur 15 réussies (chaque parcours 5 fois) ; trois régressions volontaires détectées (lien vers l'API, acompte non déduit, prix inventé) ; 774 tests pytest, 385 tests Vitest, `ruff`, `mypy`, `tsc -b`, ESLint.
+- Constat : l'écran du devis accepté propose « acompte » et « finale » ; la facture de solde (type `SOLDE`) n'a pas de bouton, la finale en tient lieu.
+- Reste : `FRONTEND_URL` à renseigner en recette pour `api`, `worker` et `relances` ; protection de `main`, supervision, tri des skills.
