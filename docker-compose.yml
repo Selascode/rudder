@@ -109,8 +109,7 @@ services:
       S3_ACCESS_KEY: ${S3_ACCESS_KEY:?définir S3_ACCESS_KEY dans .env}
       S3_SECRET_KEY: ${S3_SECRET_KEY:?définir S3_SECRET_KEY dans .env}
       S3_BUCKET_NAME: ${S3_BUCKET_NAME:?définir S3_BUCKET_NAME dans .env}
-      # --- M6 : lien public des devis envoyé au client (adresse de l'API vue du navigateur) ---
-      API_BASE_URL: ${API_BASE_URL:-http://localhost:8000}
+      # --- M6 : empreinte du lien public envoyé au client (page de la PWA : FRONTEND_URL) ---
       PUBLIC_LINK_TOKEN_PEPPER: ${PUBLIC_LINK_TOKEN_PEPPER:?définir PUBLIC_LINK_TOKEN_PEPPER dans .env}
       # --- V2 : SMS OTP (US-38), PDP Factur-X (US-41), Stripe Billing (US-49) ---
       SMS_PROVIDER: ${SMS_PROVIDER:-simulateur}
@@ -229,7 +228,7 @@ services:
       APP_ENV: ${APP_ENV:-development}
       DATABASE_URL_APP: postgresql+asyncpg://app_user:${POSTGRES_APP_PASSWORD}@db:5432/${POSTGRES_DB:-rudder}
       # Lien public joint à la relance : mêmes réglages que l'API, sinon le lien est invalide.
-      API_BASE_URL: ${API_BASE_URL:-http://localhost:8000}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
       PUBLIC_LINK_TOKEN_PEPPER: ${PUBLIC_LINK_TOKEN_PEPPER:?définir PUBLIC_LINK_TOKEN_PEPPER dans .env}
       SMTP_HOST: mailpit
       SMTP_PORT: "1025"

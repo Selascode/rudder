@@ -31,7 +31,7 @@ type Demande = 'lien' | 'partage' | 'telechargement'
 
 const CONFIRMATIONS: Record<Demande, { message: string; libelle: string }> = {
   lien: {
-    message: 'Créer un lien vers le PDF du devis ? Le client pourra l’ouvrir sans compte. Le devis sera marqué « Envoyé ».',
+    message: 'Créer un lien vers le devis ? Le client pourra le lire, le signer ou le refuser, sans compte. Le devis sera marqué « Envoyé ».',
     libelle: 'Créer le lien',
   },
   partage: {
@@ -127,7 +127,7 @@ function Resultat({ issue, onCopie }: { issue: Issue; onCopie: () => void }) {
   return (
     <section aria-label="Lien du devis" className="flex flex-col gap-3 rounded-card border border-border bg-surface p-5">
       <Alerte ton="succes">{issue.copie ? 'Lien copié' : 'Lien créé'} : le devis est marqué envoyé.</Alerte>
-      <ChampTexte libelle="Lien de consultation" value={issue.envoi.lien} readOnly onFocus={(e) => e.currentTarget.select()} aide={`Valable jusqu’au ${jusquAu}. Le client y consulte le PDF, sans compte.`} />
+      <ChampTexte libelle="Lien de consultation" value={issue.envoi.lien} readOnly onFocus={(e) => e.currentTarget.select()} aide={`Valable jusqu’au ${jusquAu}. Le client y lit le devis et peut le signer, sans compte.`} />
       <Bouton variante="secondaire" onClick={onCopie}>
         <Icone nom="copie" className="size-5 text-text" />
         {issue.copie ? 'Copier à nouveau' : 'Copier le lien'}

@@ -3,9 +3,9 @@ import os
 # Secret de test pour le hachage d'IP : posé AVANT tout import applicatif (get_settings est
 # mis en cache). Une variable d'environnement ou un .env réel garde la priorité.
 os.environ.setdefault("IP_HASH_PEPPER", "pepper-de-test-ne-jamais-utiliser-en-prod")
-# Liens publics des devis (m6) : empreinte HMAC et adresse de l'API, valeurs de test fixes.
+# Liens publics des devis (m6) : empreinte HMAC et adresse de la PWA, valeurs de test fixes.
 os.environ.setdefault("PUBLIC_LINK_TOKEN_PEPPER", "pepper-liens-de-test-ne-jamais-utiliser")
-os.environ.setdefault("API_BASE_URL", "http://api.rudder.test")
+os.environ.setdefault("FRONTEND_URL", "http://app.rudder.test")
 # Back-office M7 (DEC-046) : secret des jetons de l'équipe, distinct de JWT_SECRET_KEY.
 os.environ.setdefault(
     "BACKOFFICE_JWT_SECRET", "secret-back-office-de-test-ne-jamais-utiliser-en-prod"

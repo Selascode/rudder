@@ -79,7 +79,9 @@ def _texte_pdf(pdf: bytes) -> str:
 
 
 def _chemin_public(lien: str) -> str:
-    base = get_settings().API_BASE_URL
+    """Le lien ouvre la page de la PWA (lecture, signature, refus) ; l'API sert le PDF sous le
+    même chemin, sur sa propre adresse (DEC-076)."""
+    base = get_settings().FRONTEND_URL
     assert base and lien.startswith(base.rstrip("/"))
     return lien.removeprefix(base.rstrip("/"))
 

@@ -31,6 +31,12 @@ export default defineConfig([
     },
   },
   {
+    // Playwright : une assertion sans `await` ne contrôle rien.
+    files: ['e2e/**/*.ts', 'playwright.config.ts'],
+    extends: [js.configs.recommended, tseslint.configs.recommendedTypeChecked],
+    languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
+  },
+  {
     // Réponses simulées et espions de test : `any` y est courant et sans risque.
     files: ['src/**/*.test.{ts,tsx}', 'src/test/**'],
     rules: {
