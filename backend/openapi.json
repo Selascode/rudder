@@ -4294,6 +4294,10 @@
             ],
             "title": "Mention Escompte"
           },
+          "montant_avoirs_ttc": {
+            "title": "Montant Avoirs Ttc",
+            "type": "string"
+          },
           "montant_regle_ttc": {
             "title": "Montant Regle Ttc",
             "type": "string"
@@ -4406,6 +4410,20 @@
             "title": "Reglements",
             "type": "array"
           },
+          "remise_globale": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RemiseOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "remise_globale_ht": {
+            "title": "Remise Globale Ht",
+            "type": "string"
+          },
           "reste_a_payer_ttc": {
             "title": "Reste A Payer Ttc",
             "type": "string"
@@ -4474,9 +4492,11 @@
           "total_tva",
           "total_ttc",
           "montant_regle_ttc",
+          "montant_avoirs_ttc",
           "reste_a_payer_ttc",
           "pdp_statut",
           "created_at",
+          "remise_globale_ht",
           "lignes",
           "totaux_tva",
           "reglements",
@@ -4614,6 +4634,10 @@
             "title": "Id",
             "type": "string"
           },
+          "montant_avoirs_ttc": {
+            "title": "Montant Avoirs Ttc",
+            "type": "string"
+          },
           "montant_regle_ttc": {
             "title": "Montant Regle Ttc",
             "type": "string"
@@ -4711,6 +4735,7 @@
           "total_tva",
           "total_ttc",
           "montant_regle_ttc",
+          "montant_avoirs_ttc",
           "reste_a_payer_ttc",
           "pdp_statut",
           "created_at"
@@ -5750,6 +5775,18 @@
           "designation": {
             "title": "Designation",
             "type": "string"
+          },
+          "facture_deduite_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Facture Deduite Id"
           },
           "id": {
             "format": "uuid",

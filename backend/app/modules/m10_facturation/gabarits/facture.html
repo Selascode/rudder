@@ -142,6 +142,10 @@ table.lignes { width: 100%; border-collapse: collapse; border: 1px solid #D8E0E6
     <p><strong>Date limite de règlement :</strong> {{ facture.date_echeance | date_fr }}</p>
   </div>
   <table class="totaux">
+    {% if facture.remise_globale_ht %}
+    <tr><td>Sous-total HT</td><td>{{ facture.total_lignes_ht() | euros }}</td></tr>
+    <tr><td>Remise globale HT</td><td>{{ (-facture.remise_globale_ht) | euros }}</td></tr>
+    {% endif %}
     <tr><td>Total HT</td><td>{{ facture.total_ht | euros }}</td></tr>
     {% if franchise %}
     <tr><td colspan="2">TVA non applicable, art. 293 B du CGI</td></tr>

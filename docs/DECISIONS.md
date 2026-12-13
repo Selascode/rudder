@@ -452,3 +452,8 @@
 - **Alternatives écartées** : outil SaaS tiers de feedback (coût, fuite potentielle d'URL/contexte hors infra UE) ; contournement `RG_03` en tolérant des nombres flottants dans `EntrepriseUpdate`.
 - **Impact** : `openapi.json`, `openapi-backoffice.json` et types TS stricts régénérés ; `alembic upgrade head` requis pour `0020`.
 
+## DEC-070 — Solde, remise globale, avoirs et retard des factures (2026-12-13)
+- **Contexte** : une facture de solde reprenait tout le devis sans déduire les acomptes, perdait la remise globale, et un avoir ne réduisait pas l'encours.
+- **Choix** : migration `0021`. La remise du devis est copiée sur la facture ; SOLDE et FINALE portent une ligne négative par facture déjà émise et par taux (quantité −1, car EN 16931 BR-27 interdit un prix négatif), nette des avoirs, avec la TVA exacte de la facture déduite (`tva_deduite`). Émission refusée si le total facturé dépasse le devis ou si les déductions ne sont plus à jour. « En retard » et « Annulée » sont calculés à la lecture, jamais écrits.
+- **Alternatives écartées** : `TotalPrepaidAmount` (la TVA de l'acompte serait facturée deux fois) ; recalculer la TVA déduite par `montant × taux` (écart d'un centime) ; écrire le statut par un job quotidien.
+- **Impact** : acomptes + solde = devis, au centime. Comme la TVA du solde est obtenue par différence, elle peut différer d'un centime de base × taux. **À valider par l'expert-comptable avant tout pilote** (présentation des acomptes et Factur-X). La situation de travaux reprend encore tout le devis.

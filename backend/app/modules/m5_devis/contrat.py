@@ -497,6 +497,36 @@ async def client_du_devis(s: AsyncSession, devis_id: UUID) -> UUID | None:
     return UUID(str(val)) if val is not None else None
 
 
+@dataclass(frozen=True, slots=True)
+class DossierAFacturer:
+    """Total du devis et toutes les versions de son dossier : une facture émise sur une version
+    antérieure compte dans ce qui est déjà facturé (m10)."""
+
+    total_ttc: Decimal
+    versions: tuple[UUID, ...]
+
+
+async def dossier_a_facturer(
+    s: AsyncSession, devis_id: UUID, *, verrouiller: bool = False
+) -> DossierAFacturer | None:
+    """``verrouiller`` : sérialise les émissions de factures d'un même dossier."""
+    verrou = " FOR UPDATE" if verrouiller else ""
+    versions = (
+        await s.execute(
+            text(
+                "SELECT id, total_ttc FROM devis "
+                "WHERE dossier_id = (SELECT dossier_id FROM devis WHERE id = :id) "
+                f"ORDER BY id{verrou}"
+            ),
+            {"id": devis_id},
+        )
+    ).all()
+    total = next((v.total_ttc for v in versions if v.id == devis_id), None)
+    if total is None:
+        return None
+    return DossierAFacturer(total_ttc=total, versions=tuple(v.id for v in versions))
+
+
 async def chantier_du_devis(s: AsyncSession, devis_id: UUID) -> UUID | None:
     """Identifiant du chantier d'un devis (lecture seule pour m10_facturation)."""
     val = (

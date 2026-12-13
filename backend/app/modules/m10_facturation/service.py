@@ -29,10 +29,12 @@ from app.modules.m6_documents.rendu import LogoIntegre
 from app.modules.m10_facturation import repository as repo
 from app.modules.m10_facturation.calcul import (
     CalculImpossible,
+    Deduction,
     LigneACalculer,
     Remise,
     calculer_facture,
     reste_a_payer,
+    total_ligne,
 )
 from app.modules.m10_facturation.facturx import FactureDoc, LigneFactureDoc, TvaFactureDoc
 from app.modules.m10_facturation.pdp import PdpClient
@@ -55,6 +57,16 @@ from app.modules.m10_facturation.schemas import (
 logger = logging.getLogger(__name__)
 FUSEAU_LEGAL = ZoneInfo("Europe/Paris")
 _CENTIME = Decimal("0.01")
+_PDP_INDISPONIBLE = (
+    "Transmission électronique pas encore disponible : envoyez le PDF de la facture au client."
+)
+_TYPES_SOLDE = ("SOLDE", "FINALE")  # reprennent tout le devis, moins ce qui est déjà facturé
+_LIBELLES_DEDUCTION = {
+    "ACOMPTE": "Acompte {} déduit",
+    "INTERMEDIAIRE": "Situation {} déduite",
+    "SOLDE": "Facture {} déduite",
+    "FINALE": "Facture {} déduite",
+}
 
 
 def _http(code: int, detail: str) -> HTTPException:
@@ -83,8 +95,11 @@ def _ligne_out(lg: RowMapping) -> LigneFactureOut:
 
 
 def _resume(row: RowMapping) -> FactureResume:
-    reste = reste_a_payer(row["total_ttc"], row["montant_regle_ttc"])
-    return FactureResume.model_validate({**row, "reste_a_payer_ttc": reste})
+    return FactureResume.model_validate({**row, "reste_a_payer_ttc": _reste(row)})
+
+
+def _reste(row: RowMapping) -> Decimal:
+    return reste_a_payer(row["total_ttc"], row["montant_regle_ttc"], row["montant_avoirs_ttc"])
 
 
 async def _lire(s: AsyncSession, facture_id: UUID, *, verrouiller: bool = False) -> RowMapping:
@@ -127,7 +142,74 @@ async def _blocages_emission(
         blocages.append("Ajoutez au moins une ligne.")
     if ent.regime_tva == "FRANCHISE_BASE" and any(lg["taux_tva"] != 0 for lg in lignes):
         blocages.append("TVA interdite en franchise en base (art. 293 B CGI).")
+    if facture["type_facture"] == "AVOIR":
+        blocages += await _blocages_avoir(s, facture)
+    elif facture["devis_id"] is not None:
+        blocages += await _blocages_devis(s, facture, lignes)
     return blocages
+
+
+async def _blocages_avoir(s: AsyncSession, avoir: RowMapping) -> list[str]:
+    origine = await repo.lire(s, avoir["facture_origine_id"])
+    if origine is None or (
+        origine["montant_avoirs_ttc"] + avoir["total_ttc"] <= origine["total_ttc"]
+    ):
+        return []
+    return ["Le total des avoirs dépasse le montant de la facture d'origine."]
+
+
+async def _blocages_devis(
+    s: AsyncSession, facture: RowMapping, lignes: list[RowMapping]
+) -> list[str]:
+    """Le client ne paie jamais plus que son devis (DEC-070)."""
+    dossier = await m5.dossier_a_facturer(s, facture["devis_id"])
+    if dossier is None:
+        return []
+    deja = await repo.deja_facture(s, dossier.versions)
+    if facture["type_facture"] in _TYPES_SOLDE:
+        attendues = {(d["facture_id"], d["taux_tva"]): d["base_ht"] for d in deja}
+        presentes = {
+            (lg["facture_deduite_id"], lg["taux_tva"]): -lg["total_ligne_ht"]
+            for lg in lignes
+            if lg["facture_deduite_id"] is not None
+        }
+        if attendues != presentes:
+            return [
+                "Une facture ou un avoir a été émis sur ce devis depuis la préparation de ce "
+                "solde : supprimez ce brouillon et recréez-le depuis le devis."
+            ]
+    if _total_ttc(deja) + facture["total_ttc"] > dossier.total_ttc:
+        return [
+            "Le total facturé dépasse le montant du devis : facturez le solde, ou créez un "
+            "avenant pour les travaux supplémentaires."
+        ]
+    return []
+
+
+def _total_ttc(deja: list[RowMapping]) -> Decimal:
+    return sum((d["base_ht"] + d["montant_tva"] for d in deja), Decimal("0.00"))
+
+
+async def _inserer_deductions(s: AsyncSession, facture_id: UUID, deja: list[RowMapping]) -> None:
+    """Une ligne négative par facture déjà émise et par taux de TVA. Le signe est porté par la
+    quantité : EN 16931 (BR-27) interdit un prix unitaire négatif."""
+    for d in deja:
+        await repo.inserer_ligne(
+            s,
+            facture_id,
+            {
+                "designation": _LIBELLES_DEDUCTION[d["type_facture"]].format(d["numero"]),
+                "type_ligne": "FORFAIT",
+                "unite": "FORFAIT",
+                "quantite": Decimal(-1 if d["base_ht"] > 0 else 1),
+                "prix_unitaire_ht": abs(d["base_ht"]),
+                "taux_tva": d["taux_tva"],
+                "remise_ligne_type": None,
+                "remise_ligne_valeur": None,
+                "facture_deduite_id": d["facture_id"],
+                "tva_deduite": d["montant_tva"],
+            },
+        )
 
 
 async def _detail(s: AsyncSession, row: RowMapping) -> FactureDetail:
@@ -138,7 +220,8 @@ async def _detail(s: AsyncSession, row: RowMapping) -> FactureDetail:
     return FactureDetail.model_validate(
         {
             **row,
-            "reste_a_payer_ttc": reste_a_payer(row["total_ttc"], row["montant_regle_ttc"]),
+            "reste_a_payer_ttc": _reste(row),
+            "remise_globale": _remise_out(_remise_globale(row)),
             "lignes": [_ligne_out(lg) for lg in lignes],
             "totaux_tva": [TotalTvaOut.model_validate(t) for t in tva],
             "reglements": [ReglementOut.model_validate(r) for r in regs],
@@ -147,23 +230,47 @@ async def _detail(s: AsyncSession, row: RowMapping) -> FactureDetail:
     )
 
 
+def _remise_globale(row: RowMapping) -> Remise | None:
+    return _remise(row["remise_globale_type"], row["remise_globale_valeur"])
+
+
+def _a_calculer(lg: RowMapping) -> LigneACalculer:
+    return LigneACalculer(
+        quantite=lg["quantite"],
+        prix_unitaire_ht=lg["prix_unitaire_ht"],
+        taux_tva=lg["taux_tva"],
+        remise=_remise(lg["remise_ligne_type"], lg["remise_ligne_valeur"]),
+    )
+
+
 async def _recalculer(s: AsyncSession, facture_id: UUID) -> None:
+    facture = await _lire(s, facture_id)
     lignes = await repo.lignes(s, facture_id)
+    travaux = [lg for lg in lignes if lg["facture_deduite_id"] is None]
+    deductions = [lg for lg in lignes if lg["facture_deduite_id"] is not None]
     try:
         totaux = calculer_facture(
+            [_a_calculer(lg) for lg in travaux],
+            _remise_globale(facture),
             [
-                LigneACalculer(
-                    quantite=lg["quantite"],
-                    prix_unitaire_ht=lg["prix_unitaire_ht"],
-                    taux_tva=lg["taux_tva"],
-                    remise=_remise(lg["remise_ligne_type"], lg["remise_ligne_valeur"]),
-                )
-                for lg in lignes
-            ]
+                Deduction(lg["taux_tva"], total_ligne(_a_calculer(lg)), -lg["tva_deduite"])
+                for lg in deductions
+            ],
         )
     except CalculImpossible as exc:
         raise _http(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from None
-    await repo.ecrire_totaux(s, facture_id, [lg["id"] for lg in lignes], totaux)
+    await repo.ecrire_totaux(s, facture_id, [lg["id"] for lg in travaux + deductions], totaux)
+
+
+async def _refuser_deduction(s: AsyncSession, facture_id: UUID, ligne_id: UUID) -> None:
+    if any(
+        lg["id"] == ligne_id and lg["facture_deduite_id"] is not None
+        for lg in await repo.lignes(s, facture_id)
+    ):
+        raise _http(
+            status.HTTP_409_CONFLICT,
+            "Cette ligne déduit une facture déjà émise : elle ne se modifie pas.",
+        )
 
 
 async def _taux(s: AsyncSession, demande: Decimal | None) -> Decimal:
@@ -276,12 +383,14 @@ async def creer_depuis_devis(
             status.HTTP_409_CONFLICT,
             "Le devis doit être validé ou accepté pour générer une facture.",
         )
-    cli_snap = devis.snapshot.get("client")
+    dossier = await m5.dossier_a_facturer(s, devis_id, verrouiller=True)
+    deja = await repo.deja_facture(s, dossier.versions) if dossier else []
+    if deja and _total_ttc(deja) >= devis.total_ttc:
+        raise _http(status.HTTP_409_CONFLICT, "Ce devis est déjà entièrement facturé.")
     cli_id_raw = await m5.client_du_devis(s, devis_id)
     if cli_id_raw is None:
         raise _http(status.HTTP_422_UNPROCESSABLE_CONTENT, "Ce devis n'a pas de client rattaché.")
     chantier_id = await m5.chantier_du_devis(s, devis_id)
-    _ = cli_snap
 
     pct = data.pourcentage_acompte
     if data.type_facture == "ACOMPTE" and pct is None:
@@ -306,14 +415,19 @@ async def creer_depuis_devis(
             "conditions_paiement": devis.conditions_paiement,
             "penalites_retard": devis.penalites_retard,
             "pourcentage_acompte": pct if data.type_facture == "ACOMPTE" else None,
+            # L'acompte est calculé sur les totaux du devis, remise déjà comprise.
+            "remise_globale_type": (
+                None if data.type_facture == "ACOMPTE" else devis.remise_globale_type
+            ),
+            "remise_globale_valeur": (
+                None if data.type_facture == "ACOMPTE" else devis.remise_globale_valeur
+            ),
         },
     )
 
     if data.type_facture == "ACOMPTE" and pct is not None:
         # Ventilation proportionnelle par taux de TVA pour respecter RG_03 et l'exactitude fiscale.
-        taux_list = devis.totaux_tva or (
-            (),
-        )
+        taux_list = devis.totaux_tva or ((),)
         if devis.totaux_tva:
             for tva in devis.totaux_tva:
                 montant_ht = ((tva.base_ht * pct) / Decimal(100)).quantize(
@@ -324,8 +438,7 @@ async def creer_depuis_devis(
                     fid,
                     {
                         "designation": (
-                            f"Acompte {pct}% sur devis {devis.numero} "
-                            f"(TVA {tva.taux_tva}%)"
+                            f"Acompte {pct}% sur devis {devis.numero} (TVA {tva.taux_tva}%)"
                         )[:255],
                         "type_ligne": "FORFAIT",
                         "unite": "FORFAIT",
@@ -371,6 +484,8 @@ async def creer_depuis_devis(
                     "remise_ligne_valeur": lg.remise_valeur,
                 },
             )
+        if data.type_facture in _TYPES_SOLDE:
+            await _inserer_deductions(s, fid, deja)
     await _recalculer(s, fid)
     return await lire(s, fid)
 
@@ -418,6 +533,7 @@ async def modifier_ligne(
     s: AsyncSession, facture_id: UUID, ligne_id: UUID, data: LigneFactureUpdate
 ) -> FactureDetail:
     await _brouillon(s, facture_id)
+    await _refuser_deduction(s, facture_id, ligne_id)
     champs = data.model_dump(exclude_unset=True, exclude={"remise", "taux_tva"})
     if "remise" in data.model_fields_set:
         champs |= _champs_remise(data.remise)
@@ -431,7 +547,9 @@ async def modifier_ligne(
 
 
 async def supprimer_ligne(s: AsyncSession, facture_id: UUID, ligne_id: UUID) -> FactureDetail:
-    await _brouillon(s, facture_id)
+    facture = await _brouillon(s, facture_id)
+    if facture["type_facture"] != "AVOIR":  # un avoir partiel peut laisser les déductions
+        await _refuser_deduction(s, facture_id, ligne_id)
     if not await repo.supprimer_ligne(s, facture_id, ligne_id):
         raise _http(status.HTTP_404_NOT_FOUND, "Ligne introuvable.")
     await _recalculer(s, facture_id)
@@ -463,6 +581,7 @@ def _facture_doc(row: RowMapping, lignes: list[RowMapping], tva: list[RowMapping
         penalites_retard=row["penalites_retard"],
         mention_escompte=row["mention_escompte"],
         pourcentage_acompte=row["pourcentage_acompte"],
+        remise_globale_ht=row["remise_globale_ht"],
         total_ht=row["total_ht"],
         total_tva=row["total_tva"],
         total_ttc=row["total_ttc"],
@@ -516,6 +635,11 @@ async def _generer_et_stocker_facturx(
 async def emettre(s: AsyncSession, ctx: TenantContext, facture_id: UUID) -> FactureDetail:
     """Émet la facture : numéro fiscal sans trou (F-AAAA-NNN / AV-AAAA-NNN) et Factur-X."""
     row = await _brouillon(s, facture_id)
+    # Deux émissions simultanées sur un même devis ou une même facture d'origine se suivent.
+    if row["devis_id"] is not None:
+        await m5.dossier_a_facturer(s, row["devis_id"], verrouiller=True)
+    if row["facture_origine_id"] is not None:
+        await _lire(s, row["facture_origine_id"], verrouiller=True)
     lignes = await repo.lignes(s, facture_id)
     blocages = await _blocages_emission(s, row, lignes)
     if blocages:
@@ -634,7 +758,8 @@ async def enregistrer_reglement(
     nouveau_regle = (row["montant_regle_ttc"] + data.montant_ttc).quantize(
         _CENTIME, rounding=ROUND_HALF_UP
     )
-    nouveau_statut = "PAYEE" if nouveau_regle >= row["total_ttc"] else "PAYEE_PARTIELLEMENT"
+    du = row["total_ttc"] - row["montant_avoirs_ttc"]
+    nouveau_statut = "PAYEE" if nouveau_regle >= du else "PAYEE_PARTIELLEMENT"
     await repo.maj_paiement_facture(
         s, facture_id, montant_regle_ttc=nouveau_regle, statut=nouveau_statut
     )
@@ -647,6 +772,8 @@ async def creer_avoir(s: AsyncSession, facture_id: UUID) -> FactureDetail:
         raise _http(status.HTTP_409_CONFLICT, "Une facture brouillon se supprime sans avoir.")
     if src["type_facture"] == "AVOIR":
         raise _http(status.HTTP_409_CONFLICT, "Impossible de créer un avoir sur un avoir.")
+    if src["statut"] == "ANNULEE":
+        raise _http(status.HTTP_409_CONFLICT, "Cette facture est déjà annulée par un avoir.")
     echeance = datetime.now(FUSEAU_LEGAL).date()
     fid = await repo.creer(
         s,
@@ -661,6 +788,8 @@ async def creer_avoir(s: AsyncSession, facture_id: UUID) -> FactureDetail:
             "conditions_paiement": src["conditions_paiement"],
             "penalites_retard": src["penalites_retard"],
             "mention_escompte": src["mention_escompte"],
+            "remise_globale_type": src["remise_globale_type"],
+            "remise_globale_valeur": src["remise_globale_valeur"],
         },
     )
     for lg in await repo.lignes(s, facture_id):
@@ -676,6 +805,8 @@ async def creer_avoir(s: AsyncSession, facture_id: UUID) -> FactureDetail:
                 "taux_tva": lg["taux_tva"],
                 "remise_ligne_type": lg["remise_ligne_type"],
                 "remise_ligne_valeur": lg["remise_ligne_valeur"],
+                "facture_deduite_id": lg["facture_deduite_id"],
+                "tva_deduite": lg["tva_deduite"],
             },
         )
     await _recalculer(s, fid)
@@ -697,14 +828,17 @@ async def transmettre_pdp(
     ent_cfg = await m1.entreprise_facture(s)
     siret_em = ent_snap.get("siret") if isinstance(ent_snap.get("siret"), str) else None
     siret_dest = cli_snap.get("siret") if isinstance(cli_snap.get("siret"), str) else None
-    res = await pdp.deposer(
-        numero=str(row["numero"]),
-        pdf_facturx=pdf_bytes,
-        xml_facturx=xml_bytes,
-        siret_emetteur=siret_em,
-        siret_destinataire=siret_dest,
-        identifiant_tiers=ent_cfg.pdp_identifiant_tiers,
-    )
+    try:
+        res = await pdp.deposer(
+            numero=str(row["numero"]),
+            pdf_facturx=pdf_bytes,
+            xml_facturx=xml_bytes,
+            siret_emetteur=siret_em,
+            siret_destinataire=siret_dest,
+            identifiant_tiers=ent_cfg.pdp_identifiant_tiers,
+        )
+    except MissingSettingError:
+        raise _http(status.HTTP_503_SERVICE_UNAVAILABLE, _PDP_INDISPONIBLE) from None
     await repo.maj_pdp(
         s,
         facture_id,
@@ -716,9 +850,7 @@ async def transmettre_pdp(
     return await lire(s, facture_id)
 
 
-async def synchroniser_pdp(
-    s: AsyncSession, facture_id: UUID, pdp: PdpClient
-) -> FactureDetail:
+async def synchroniser_pdp(s: AsyncSession, facture_id: UUID, pdp: PdpClient) -> FactureDetail:
     row = await _lire(s, facture_id, verrouiller=True)
     ref = row["pdp_reference"]
     if not isinstance(ref, str) or not ref:
@@ -726,7 +858,10 @@ async def synchroniser_pdp(
             status.HTTP_409_CONFLICT,
             "Transmettez d'abord la facture à la PDP avant de synchroniser son statut.",
         )
-    res = await pdp.consulter_statut(ref)
+    try:
+        res = await pdp.consulter_statut(ref)
+    except MissingSettingError:
+        raise _http(status.HTTP_503_SERVICE_UNAVAILABLE, _PDP_INDISPONIBLE) from None
     await repo.maj_pdp(
         s,
         facture_id,

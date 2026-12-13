@@ -8,6 +8,8 @@ from uuid import UUID
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.m10_facturation.repository import JOINTURE_AVOIRS, STATUT
+
 __all__ = ["ResumeFactureClient", "exporter_factures", "factures_du_client"]
 
 
@@ -20,6 +22,7 @@ class ResumeFactureClient:
     objet: str | None
     total_ttc: Decimal
     montant_regle_ttc: Decimal
+    montant_avoirs_ttc: Decimal
     pdp_statut: str
     date_emission: date | None
     date_echeance: date | None
@@ -31,11 +34,12 @@ async def factures_du_client(s: AsyncSession, client_id: UUID) -> tuple[ResumeFa
         (
             await s.execute(
                 text(
-                    "SELECT id, numero, type_facture, statut, objet, total_ttc, montant_regle_ttc, "
-                    "pdp_statut, date_emission, date_echeance, created_at "
-                    "FROM facture "
-                    "WHERE entreprise_id = app_entreprise_id() AND client_id = :cid "
-                    "ORDER BY created_at DESC, id DESC LIMIT 100"
+                    f"SELECT f.id, f.numero, f.type_facture, {STATUT} AS statut, f.objet, "
+                    "f.total_ttc, f.montant_regle_ttc, av.ttc AS montant_avoirs_ttc, "
+                    "f.pdp_statut, f.date_emission, f.date_echeance, f.created_at "
+                    f"FROM facture f {JOINTURE_AVOIRS} "
+                    "WHERE f.entreprise_id = app_entreprise_id() AND f.client_id = :cid "
+                    "ORDER BY f.created_at DESC, f.id DESC LIMIT 100"
                 ),
                 {"cid": client_id},
             )
@@ -52,6 +56,7 @@ async def factures_du_client(s: AsyncSession, client_id: UUID) -> tuple[ResumeFa
             objet=lg["objet"],
             total_ttc=lg["total_ttc"],
             montant_regle_ttc=lg["montant_regle_ttc"],
+            montant_avoirs_ttc=lg["montant_avoirs_ttc"],
             pdp_statut=str(lg["pdp_statut"]),
             date_emission=lg["date_emission"],
             date_echeance=lg["date_echeance"],
