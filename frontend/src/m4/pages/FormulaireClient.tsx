@@ -116,7 +116,7 @@ function Gabarit({ titre, retour, libelleEnvoi, enCours, children }: { titre: st
  */
 export function NouveauClient() {
   const navigate = useNavigate()
-  const etat = useLocation().state
+  const etat: unknown = useLocation().state
   const idPhotos = useId()
   // Depuis un devis (E10 bis 1b) : retour au choix du client, fiche créée présélectionnée.
   const retour = retourDemande(etat)
@@ -182,8 +182,8 @@ export function NouveauClient() {
           }
           setEnvoiPhotos(false)
         }
-        if (retour) navigate(retour, { replace: true, state: { clientCree: fiche.id } })
-        else navigate(`/clients/${fiche.id}`, { replace: true })
+        if (retour) void navigate(retour, { replace: true, state: { clientCree: fiche.id } })
+        else void navigate(`/clients/${fiche.id}`, { replace: true })
       },
       onError: (echec) => setErreurGlobale(placer(echec, (champ, message) => setError(champ, { message }))),
     })

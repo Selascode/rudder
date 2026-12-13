@@ -93,7 +93,7 @@ describe('Première connexion d’un compte pilote (US-42, US-47)', () => {
 
 describe('E26 — lien d’invitation (`invitation=1`)', () => {
   it('accueille l’artisan et active son compte', async () => {
-    POST.mockResolvedValue(reponseApi(200, { message: 'ok' }) as never)
+    POST.mockResolvedValue(reponseApi(200, { message: 'ok' }))
     rendreApplication('/reinitialisation-mot-de-passe?token=abc&invitation=1')
     expect(screen.getByRole('heading', { name: /Choisissez votre\s*mot de passe/ })).toBeInTheDocument()
     expect(screen.queryByText(/autres sessions seront déconnectées/)).not.toBeInTheDocument()

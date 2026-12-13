@@ -57,7 +57,7 @@ describe('E22 — Agenda moderne & Google Agenda', () => {
         notes: null,
       },
       response: { ok: true, status: 201 },
-    } as never)
+    })
 
     rendreApplication('/planning', connecte)
     expect(await screen.findByText('Pose carrelage SDB')).toBeInTheDocument()

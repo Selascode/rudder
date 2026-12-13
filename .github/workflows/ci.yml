@@ -56,7 +56,7 @@ jobs:
         run: docker compose logs --tail 100
 
   frontend:
-    name: Frontend (types, vitest, builds)
+    name: Frontend (types, ESLint, vitest, builds)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
@@ -79,6 +79,7 @@ jobs:
           npm run api:types:backoffice
           git diff --exit-code -- src
       - run: npm run typecheck
+      - run: npm run lint
       - run: npm test
       - run: npm run build
       - run: npm run build:backoffice

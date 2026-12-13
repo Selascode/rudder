@@ -281,7 +281,7 @@ describe('Suivi de la dictée (US-09)', () => {
 
   it('en erreur : message, « Réessayer » relance le traitement, création manuelle proposée', async () => {
     GET.mockImplementation(getParChemin({ '/demandes/{demande_id}': detail('ERREUR', { erreur_message: 'Transcription impossible.' }) }) as never)
-    POST.mockResolvedValue(reponseApi(200, detail('ENVOYE')) as never)
+    POST.mockResolvedValue(reponseApi(200, detail('ENVOYE')))
     rendreApplication('/devis/dictees/dem-1', connecte)
     expect(await screen.findByRole('alert')).toHaveTextContent('Transcription impossible.')
     expect(etape('Extraction')).toHaveTextContent('en échec')
@@ -294,7 +294,7 @@ describe('Suivi de la dictée (US-09)', () => {
 
   it('« Réessayer » refusé faute de consentement : lien vers le consentement', async () => {
     GET.mockImplementation(getParChemin({ '/demandes/{demande_id}': detail('ERREUR', { erreur_message: 'Consentement retiré.' }) }) as never)
-    POST.mockResolvedValue(reponseApi(403, { detail: 'Consentement à la dictée requis.' }) as never)
+    POST.mockResolvedValue(reponseApi(403, { detail: 'Consentement à la dictée requis.' }))
     rendreApplication('/devis/dictees/dem-1', connecte)
     await userEvent.click(await screen.findByRole('button', { name: 'Réessayer' }))
     expect(await screen.findByText('Consentement à la dictée requis.')).toBeInTheDocument()

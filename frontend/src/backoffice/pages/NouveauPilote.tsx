@@ -15,7 +15,6 @@ import { apiBo } from '../api/client'
 import { Logo, PanneauSombre } from '../composants/Trame'
 import {
   type ImportCatalogue,
-  type MetierCatalogueBo,
   type PiloteCreation,
   type ProfilEntreprise,
   type ResultatCatalogueMetierBo,
@@ -69,9 +68,10 @@ export function corpsCreation(v: Valeurs): PiloteCreation {
 export function erreursCreation(erreur: unknown): Partial<Record<Champ, string>> {
   const resultat: Partial<Record<Champ, string>> = {}
   if (typeof erreur !== 'object' || erreur === null || !('detail' in erreur) || !Array.isArray(erreur.detail)) return resultat
-  for (const d of erreur.detail) {
+  for (const d of erreur.detail as unknown[]) {
     if (typeof d !== 'object' || d === null || !('loc' in d) || !('msg' in d) || !Array.isArray(d.loc) || typeof d.msg !== 'string') continue
-    const chemin = d.loc[0] === 'body' ? d.loc.slice(1) : []
+    const loc = d.loc as unknown[]
+    const chemin = loc[0] === 'body' ? loc.slice(1) : []
     const champ = chemin[0] === 'entreprise' ? chemin[1] : chemin[0]
     if (typeof champ === 'string' && estChamp(champ) && !resultat[champ]) resultat[champ] = d.msg
   }
@@ -190,7 +190,7 @@ function Catalogue({ id }: { id: string }) {
     const trouve = metiers.data?.find((m) => m.code === metierChoisi)
     if (!trouve) return
     setResultatMetier(null)
-    chargerMetier.mutate({ id, metier: trouve.code as MetierCatalogueBo }, { onSuccess: setResultatMetier })
+    chargerMetier.mutate({ id, metier: trouve.code }, { onSuccess: setResultatMetier })
   }
 
   return (
@@ -283,7 +283,7 @@ function lireBrouillon(): Partial<Valeurs> | null {
     const brut = localStorage.getItem(CLE_BROUILLON_B02)
     if (!brut) return null
     const parsed: unknown = JSON.parse(brut)
-    return typeof parsed === 'object' && parsed !== null ? (parsed as Partial<Valeurs>) : null
+    return typeof parsed === 'object' && parsed !== null ? (parsed) : null
   } catch {
     return null
   }

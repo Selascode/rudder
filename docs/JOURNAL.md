@@ -366,3 +366,8 @@
 - Vérifié : première exécution verte sur la PR #48 (backend 4 min 43, frontend 1 min 19, image 25 s).
 - Constat : le dépôt GitHub est public.
 - Reste : protéger `main`, fusionner #45 à #48, puis la suite du lot 2 (tests de bout en bout, limite d'essais de connexion, supervision, tri des skills).
+
+## 2026-12-13 — chore/eslint-frontend (audit, lot 2)
+- Fait : ESLint 9 (`npm run lint`, zéro avertissement, joué en CI) ; signalements corrigés (promesses oubliées, valeurs `any`, types inutiles dans les tests), règles sans objet désactivées avec leur raison.
+- Décision : DEC-074.
+- Vérifié : 383 tests Vitest, `tsc -b`, builds PWA et back-office ; un composant volontairement fautif est bien refusé (hooks et accessibilité).

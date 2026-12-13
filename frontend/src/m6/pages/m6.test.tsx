@@ -116,7 +116,7 @@ describe('E12 — aperçu du devis', () => {
 describe('E13 — envoyer le devis', () => {
   it('prérempli par le serveur, envoyé par email avec les valeurs modifiées', async () => {
     simulerApi()
-    POST.mockResolvedValue(reponseApi(200, envoiDe({ destinataire: 'autre@exemple.fr' })) as never)
+    POST.mockResolvedValue(reponseApi(200, envoiDe({ destinataire: 'autre@exemple.fr' })))
     rendreApplication('/devis/d1/envoyer', connecte)
     expect(await screen.findByLabelText('Destinataire')).toHaveValue('jean.martin@exemple.fr')
     expect(screen.getByLabelText('Objet')).toHaveValue(PREREMPLI.objet)
@@ -150,7 +150,7 @@ describe('E13 — envoyer le devis', () => {
 
   it('email refusé par le relais (502) : message de l’API, le formulaire reste', async () => {
     simulerApi()
-    POST.mockResolvedValue(reponseApi(502, { detail: 'L’email n’est pas parti : vérifiez l’adresse puis réessayez.' }) as never)
+    POST.mockResolvedValue(reponseApi(502, { detail: 'L’email n’est pas parti : vérifiez l’adresse puis réessayez.' }))
     rendreApplication('/devis/d1/envoyer', connecte)
     await userEvent.click(await screen.findByRole('button', { name: /Envoyer par e-mail/ }))
     expect(await screen.findByRole('alert')).toHaveTextContent('L’email n’est pas parti')
@@ -159,7 +159,7 @@ describe('E13 — envoyer le devis', () => {
 
   it('erreur 422 de l’API placée sous le champ', async () => {
     simulerApi()
-    POST.mockResolvedValue(reponseApi(422, { detail: [{ loc: ['body', 'destinataire'], msg: 'Adresse refusée par le serveur' }] }) as never)
+    POST.mockResolvedValue(reponseApi(422, { detail: [{ loc: ['body', 'destinataire'], msg: 'Adresse refusée par le serveur' }] }))
     rendreApplication('/devis/d1/envoyer', connecte)
     await userEvent.click(await screen.findByRole('button', { name: /Envoyer par e-mail/ }))
     expect(await screen.findByText('Adresse refusée par le serveur')).toBeInTheDocument()
@@ -167,7 +167,7 @@ describe('E13 — envoyer le devis', () => {
 
   it('copier le lien : confirmation, puis lien créé et copié', async () => {
     simulerApi()
-    POST.mockResolvedValue(reponseApi(200, envoiDe({ canal: 'LIEN_PARTAGE', destinataire: 'Jean Martin' })) as never)
+    POST.mockResolvedValue(reponseApi(200, envoiDe({ canal: 'LIEN_PARTAGE', destinataire: 'Jean Martin' })))
     rendreApplication('/devis/d1/envoyer', connecte)
     await userEvent.click(await screen.findByRole('button', { name: /Copier le lien/ }))
     const dialogue = screen.getByRole('alertdialog', { name: 'Créer le lien' })
@@ -186,7 +186,7 @@ describe('E13 — envoyer le devis', () => {
   it('copie refusée par le navigateur : lien affiché et second geste « Copier le lien »', async () => {
     simulerApi()
     vi.mocked(copierTexte).mockResolvedValue(false)
-    POST.mockResolvedValue(reponseApi(200, envoiDe({ canal: 'LIEN_PARTAGE' })) as never)
+    POST.mockResolvedValue(reponseApi(200, envoiDe({ canal: 'LIEN_PARTAGE' })))
     rendreApplication('/devis/d1/envoyer', connecte)
     await userEvent.click(await screen.findByRole('button', { name: /Copier le lien/ }))
     await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Créer le lien' }))
@@ -199,7 +199,7 @@ describe('E13 — envoyer le devis', () => {
 
   it('partager le PDF : feuille de partage d’abord, envoi compté seulement après', async () => {
     simulerApi()
-    POST.mockResolvedValue(reponseApi(200, envoiDe({ canal: 'MANUEL', destinataire: 'Jean Martin' })) as never)
+    POST.mockResolvedValue(reponseApi(200, envoiDe({ canal: 'MANUEL', destinataire: 'Jean Martin' })))
     rendreApplication('/devis/d1/envoyer', connecte)
     await screen.findByRole('img', { name: 'PDF prêt' })
     await userEvent.click(screen.getByRole('button', { name: /Partager le PDF/ }))
@@ -225,7 +225,7 @@ describe('E13 — envoyer le devis', () => {
   it('sans partage de fichiers (ordinateur) : téléchargement après confirmation', async () => {
     simulerApi()
     vi.mocked(peutPartagerFichier).mockReturnValue(false)
-    POST.mockResolvedValue(reponseApi(200, envoiDe({ canal: 'MANUEL' })) as never)
+    POST.mockResolvedValue(reponseApi(200, envoiDe({ canal: 'MANUEL' })))
     rendreApplication('/devis/d1/envoyer', connecte)
     await screen.findByRole('img', { name: 'PDF prêt' })
     await userEvent.click(screen.getByRole('button', { name: /Partager le PDF/ }))

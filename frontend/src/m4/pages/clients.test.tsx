@@ -129,7 +129,7 @@ describe('E18 — Clients', () => {
   })
 
   it('affiche le chargement puis l’erreur avec « Réessayer »', async () => {
-    GET.mockResolvedValueOnce(reponseApi(500, {}) as never)
+    GET.mockResolvedValueOnce(reponseApi(500, {}))
     rendreApplication('/clients', connecte)
     expect(screen.getByRole('status')).toHaveTextContent('Chargement de vos clients…')
     expect(await screen.findByRole('alert')).toHaveTextContent('Impossible de charger vos clients.')
@@ -142,8 +142,8 @@ describe('E18 — Clients', () => {
 describe('E10 bis 1a — Nouvelle fiche client', () => {
   it('crée le client, son chantier et téléverse une photo de chantier, puis ouvre la fiche', async () => {
     simulerApi()
-    POST.mockResolvedValueOnce(reponseApi(201, fiche) as never)
-    POST.mockResolvedValueOnce(reponseApi(201, { id: 'ph1', type_element: 'PHOTO', client_id: null, chantier_id: 'ch1', chantier_libelle: 'Salle de bain', texte_note: null, taille_octets: 1200, created_at: '2026-11-16T08:00:00Z' }) as never)
+    POST.mockResolvedValueOnce(reponseApi(201, fiche))
+    POST.mockResolvedValueOnce(reponseApi(201, { id: 'ph1', type_element: 'PHOTO', client_id: null, chantier_id: 'ch1', chantier_libelle: 'Salle de bain', texte_note: null, taille_octets: 1200, created_at: '2026-11-16T08:00:00Z' }))
     const { routeur } = rendreApplication('/clients/nouveau', connecte)
     const nom = await screen.findByLabelText('Nom et prénom')
     expect(nom).toHaveAttribute('placeholder', 'DUPONT Jean')
@@ -196,7 +196,7 @@ describe('E10 bis 1a — Nouvelle fiche client', () => {
 
   it('affiche une erreur 422 de l’API sous le champ concerné', async () => {
     simulerApi()
-    POST.mockResolvedValue(reponseApi(422, { detail: [{ loc: ['body', 'email'], msg: 'value is not a valid email address' }] }) as never)
+    POST.mockResolvedValue(reponseApi(422, { detail: [{ loc: ['body', 'email'], msg: 'value is not a valid email address' }] }))
     rendreApplication('/clients/nouveau', connecte)
     await userEvent.type(await screen.findByLabelText('Nom et prénom'), 'DUPONT Jean')
     await userEvent.type(screen.getByLabelText('E-mail'), 'jean@exemple.fr')
@@ -209,8 +209,8 @@ describe('E10 bis 1a — Nouvelle fiche client', () => {
 describe('E19 — Fiche client', () => {
   it('montre coordonnées, chantiers, devis du client, notes/photos et itinéraire multi-services', async () => {
     simulerApi()
-    POST.mockResolvedValue(reponseApi(201, fiche.pieces[0]) as never)
-    DELETE.mockResolvedValue({ data: undefined, error: undefined, response: new Response(null, { status: 204 }) } as never)
+    POST.mockResolvedValue(reponseApi(201, fiche.pieces[0]))
+    DELETE.mockResolvedValue({ data: undefined, error: undefined, response: new Response(null, { status: 204 }) })
     rendreApplication('/clients/c1', connecte)
     expect(await screen.findByText('Particulier · client depuis nov. 2026')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Appeler' })).toHaveAttribute('href', 'tel:0612345678')
@@ -272,7 +272,7 @@ describe('E19 — Fiche client', () => {
 
   it('ajoute un chantier au client', async () => {
     simulerApi()
-    POST.mockResolvedValue(reponseApi(201, fiche.chantiers[0]) as never)
+    POST.mockResolvedValue(reponseApi(201, fiche.chantiers[0]))
     const { routeur } = rendreApplication('/clients/c1/chantiers/nouveau', connecte)
     await userEvent.type(await screen.findByLabelText('Nom du chantier'), 'Cuisine')
     await userEvent.type(screen.getByLabelText('Adresse du chantier'), '3 place Bellecour, 69002 Lyon')

@@ -76,14 +76,14 @@ describe('E27 — Consentement avant la première dictée', () => {
   })
 
   it('affiche un état de chargement, jamais un écran vide', () => {
-    GET.mockReturnValue(new Promise(() => {}) as never)
+    GET.mockReturnValue(new Promise(() => {}))
     rendreApplication('/consentement-dictee', connecte)
     expect(screen.getByRole('status')).toHaveTextContent('Chargement…')
     expect(screen.getByText('Nouveau devis')).toBeInTheDocument()
   })
 
   it('affiche l’erreur et permet de réessayer', async () => {
-    GET.mockResolvedValueOnce(reponseApi(503, { detail: 'Service indisponible' }) as never)
+    GET.mockResolvedValueOnce(reponseApi(503, { detail: 'Service indisponible' }))
     GET.mockImplementation(getParChemin({ '/consentements': signature }) as never)
     rendreApplication('/consentement-dictee', connecte)
     expect(await screen.findByRole('alert')).toBeInTheDocument()
@@ -123,7 +123,7 @@ describe('E29 — Confidentialité et données', () => {
   it('retire le consentement après confirmation ; la dictée renvoie ensuite vers E27 (art. 7.3)', async () => {
     const actif = consentement('TRAITEMENT_VOCAL_IA')
     GET.mockImplementation(getParChemin({ '/me': moi, '/consentements': [actif, ...signature] }) as never)
-    POST.mockResolvedValue(reponseApi(200, [{ ...actif, revoque_le: '2026-12-03T10:00:00Z' }, ...signature]) as never)
+    POST.mockResolvedValue(reponseApi(200, [{ ...actif, revoque_le: '2026-12-03T10:00:00Z' }, ...signature]))
     const { routeur } = rendreApplication('/confidentialite', connecte)
 
     await userEvent.click(await screen.findByRole('button', { name: 'Retirer mon consentement' }))
@@ -147,7 +147,7 @@ describe('E29 — Confidentialité et données', () => {
 
   it('retrait refusé par l’API : message affiché, consentement inchangé', async () => {
     GET.mockImplementation(getParChemin({ '/consentements': [consentement('TRAITEMENT_VOCAL_IA'), ...signature] }) as never)
-    POST.mockResolvedValue(reponseApi(409, { detail: 'Aucun consentement à la dictée en cours : rien à retirer.' }) as never)
+    POST.mockResolvedValue(reponseApi(409, { detail: 'Aucun consentement à la dictée en cours : rien à retirer.' }))
     rendreApplication('/confidentialite', connecte)
     await userEvent.click(await screen.findByRole('button', { name: 'Retirer mon consentement' }))
     await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Retirer' }))
@@ -156,7 +156,7 @@ describe('E29 — Confidentialité et données', () => {
   })
 
   it('affiche l’erreur de chargement et permet de réessayer', async () => {
-    GET.mockResolvedValueOnce(reponseApi(503, { detail: 'Service indisponible' }) as never)
+    GET.mockResolvedValueOnce(reponseApi(503, { detail: 'Service indisponible' }))
     GET.mockImplementation(getParChemin({ '/consentements': signature }) as never)
     rendreApplication('/confidentialite', connecte)
     expect(await screen.findByRole('alert')).toBeInTheDocument()

@@ -57,7 +57,7 @@ export function Connexion() {
       // Profil incomplet (US-04/05/06) : l'onboarding d'abord ; sinon la page demandée.
       const moi = await queryClient.fetchQuery({ queryKey: CLE_MOI, queryFn: chargerMoi }).catch(() => null)
       const depart = (location.state as { depuis?: string } | null)?.depuis
-      navigate(moi && !moi.entreprise.profil_complet ? '/onboarding/entreprise' : (depart ?? '/accueil'), { replace: true })
+      void navigate(moi && !moi.entreprise.profil_complet ? '/onboarding/entreprise' : (depart ?? '/accueil'), { replace: true })
     },
     onError: (e: Echec) => setEchec(e),
   })

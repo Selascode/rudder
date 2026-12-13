@@ -50,7 +50,7 @@ export function Connexion() {
         setOuverture(true)
         try {
           await connecter(j.access_token, j.expires_in)
-          navigate(suite, { replace: true })
+          void navigate(suite, { replace: true })
         } catch (echec) {
           setErreur(echec instanceof Error ? echec.message : messageErreur(echec))
         } finally {

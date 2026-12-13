@@ -101,6 +101,7 @@ function useLecture(audio: Blob | undefined) {
       element.pause()
       setEnLecture(false)
     } else {
+      // eslint-disable-next-line react-hooks/immutability -- lecteur audio du navigateur, pas un état React
       element.currentTime = 0
       void element.play().then(() => setEnLecture(true)).catch(() => setEnLecture(false))
     }
@@ -322,7 +323,7 @@ export function Capture() {
     setEnvoiEnCours(true)
     try {
       const demande = (await synchroniser()).get(aEnvoyer) ?? demandeEnvoyee(aEnvoyer)
-      if (demande) suivre(demande.id)
+      if (demande) void suivre(demande.id)
     } finally {
       setEnvoiEnCours(false)
     }

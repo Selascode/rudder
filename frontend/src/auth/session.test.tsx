@@ -28,7 +28,7 @@ beforeEach(async () => {
 
 describe('FournisseurSession — déconnexion', () => {
   it('révoque la session et efface les dictées restées sur le téléphone (DEC-040)', async () => {
-    POST.mockResolvedValue(reponseApi(204, null) as never)
+    POST.mockResolvedValue(reponseApi(204, null))
     await ajouterCapture({ type_source: 'ECRIT', texte: 'Texte non envoyé' })
     definirJeton('jeton')
     render(
