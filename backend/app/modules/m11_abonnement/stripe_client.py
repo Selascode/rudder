@@ -84,6 +84,7 @@ class SimulateurStripeClient:
         cancel_url: str,
         trial_days: int,
     ) -> SessionCheckoutOut:
+        get_settings().refuser_simulateur("STRIPE_MODE")
         _ = (entreprise_id, email, customer_id, cancel_url, trial_days)
         sid = f"cs_sim_{uuid4().hex[:16]}"
         sep = "&" if "?" in success_url else "?"
@@ -94,6 +95,7 @@ class SimulateurStripeClient:
         )
 
     async def creer_portail(self, *, customer_id: str, return_url: str) -> SessionPortailOut:
+        get_settings().refuser_simulateur("STRIPE_MODE")
         _ = customer_id
         sep = "&" if "?" in return_url else "?"
         return SessionPortailOut(url=f"{return_url}{sep}stripe=sim-portail", mode="simulateur")

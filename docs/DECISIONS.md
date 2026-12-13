@@ -463,3 +463,9 @@
 - **Choix** : migration `0022`. Un code faux renvoie une ligne sans `signature_id`, et l'API répond 400 après le `COMMIT` ; au plus 5 codes par lien et par heure, sinon 429.
 - **Alternatives écartées** : compteur dans une transaction séparée ; limite au proxy seulement.
 - **Impact** : 25 essais par heure et par lien au plus, sur un million de codes.
+
+## DEC-072 — Aucun simulateur hors développement (2026-12-13)
+- **Contexte** : SMS, PDP et Stripe simulaient par défaut, même en production : une facture s'affichait « Déposée » sans être partie.
+- **Choix** : hors `APP_ENV=development`, chaque appel à un simulateur lève `MissingSettingError` (réponse 503 en clair). Le refus a lieu à l'appel et non au démarrage : l'application reste utilisable sans ces services (code de signature par e-mail, envoi du PDF).
+- **Alternatives écartées** : refuser de démarrer (bloquerait un pilote sans SMS ni PDP) ; liste d'environnements interdits (un nom oublié simulerait).
+- **Impact** : en recette, `SMS_*`, `PDP_*` et `STRIPE_*` sont à renseigner pour activer ces fonctions. La simulation d'abonnement et les webhooks Stripe non signés suivent la même règle.

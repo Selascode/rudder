@@ -1,6 +1,6 @@
 """Envoi de SMS transactionnels (OTP signature électronique US-38).
 
-* ``simulateur`` : enregistrement en mémoire pour le développement et les tests (sans réseau).
+* ``simulateur`` : enregistrement en mémoire, refusé hors développement (DEC-072).
 * ``http`` : appel JSON vers une passerelle SMS configurée par ``SMS_API_URL`` / ``SMS_API_KEY``.
 """
 
@@ -32,6 +32,7 @@ class SimulateurSmsSender:
         self.envoyes: list[OutgoingSms] = []
 
     async def send(self, sms: OutgoingSms) -> None:
+        get_settings().refuser_simulateur("SMS_PROVIDER")
         self.envoyes.append(sms)
         logger.info("SMS simulé vers ***%s (%d car.)", sms.to[-2:], len(sms.message))
 

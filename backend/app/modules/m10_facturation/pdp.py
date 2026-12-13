@@ -1,6 +1,7 @@
 """Adaptateur Plateforme de Dématérialisation Partenaire (PDP, US-41).
 
-* ``simulateur`` : dépôt et suivi simulés en local (rejet simulé si SIRET client = 00000000000000).
+* ``simulateur`` : dépôt et suivi simulés en local (rejet simulé si SIRET client =
+  00000000000000), refusés hors développement (DEC-072).
 * ``http`` : client REST générique vers une PDP configurée par ``PDP_BASE_URL`` / ``PDP_API_KEY``.
 """
 
@@ -45,6 +46,7 @@ class SimulateurPdpClient:
         siret_destinataire: str | None,
         identifiant_tiers: str | None,
     ) -> ResultatPdp:
+        get_settings().refuser_simulateur("PDP_PROVIDER")
         _ = (pdf_facturx, xml_facturx, siret_emetteur, identifiant_tiers)
         if siret_destinataire == "00000000000000":
             return ResultatPdp(
@@ -55,6 +57,7 @@ class SimulateurPdpClient:
         return ResultatPdp(statut="DEPOSEE", reference=f"PDP-SIM-{numero}")
 
     async def consulter_statut(self, reference: str) -> ResultatPdp:
+        get_settings().refuser_simulateur("PDP_PROVIDER")
         if reference.startswith("PDP-REJ-"):
             return ResultatPdp(
                 statut="REJETEE_PDP",

@@ -160,6 +160,13 @@ class Settings(BaseSettings):
     def cors_origins_list(self) -> list[str]:
         return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
 
+    def refuser_simulateur(self, reglage: str) -> None:
+        """Un service simulé ne fait que semblant d'envoyer : développement seulement (DEC-072)."""
+        if self.APP_ENV != "development":
+            raise MissingSettingError(
+                f"{reglage} : simulateur interdit hors développement (APP_ENV={self.APP_ENV})."
+            )
+
     def database_url(self, var: DatabaseUrlVar) -> str:
         """URL de connexion du rôle demandé ; erreur explicite si absente du conteneur."""
         value: SecretStr | None = getattr(self, var)
