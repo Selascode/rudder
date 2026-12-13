@@ -457,3 +457,9 @@
 - **Choix** : migration `0021`. La remise du devis est copiée sur la facture ; SOLDE et FINALE portent une ligne négative par facture déjà émise et par taux (quantité −1, car EN 16931 BR-27 interdit un prix négatif), nette des avoirs, avec la TVA exacte de la facture déduite (`tva_deduite`). Émission refusée si le total facturé dépasse le devis ou si les déductions ne sont plus à jour. « En retard » et « Annulée » sont calculés à la lecture, jamais écrits.
 - **Alternatives écartées** : `TotalPrepaidAmount` (la TVA de l'acompte serait facturée deux fois) ; recalculer la TVA déduite par `montant × taux` (écart d'un centime) ; écrire le statut par un job quotidien.
 - **Impact** : acomptes + solde = devis, au centime. Comme la TVA du solde est obtenue par différence, elle peut différer d'un centime de base × taux. **À valider par l'expert-comptable avant tout pilote** (présentation des acomptes et Factur-X). La situation de travaux reprend encore tout le devis.
+
+## DEC-071 — Code de signature : essais comptés et demandes plafonnées (2026-12-13)
+- **Contexte** : dans la `0017`, le `RAISE` sur code faux annulait aussi l'incrément de `tentatives` : les 5 essais n'étaient jamais atteints, et les demandes de code (SMS payants) étaient illimitées.
+- **Choix** : migration `0022`. Un code faux renvoie une ligne sans `signature_id`, et l'API répond 400 après le `COMMIT` ; au plus 5 codes par lien et par heure, sinon 429.
+- **Alternatives écartées** : compteur dans une transaction séparée ; limite au proxy seulement.
+- **Impact** : 25 essais par heure et par lien au plus, sur un million de codes.

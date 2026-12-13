@@ -3,8 +3,10 @@
 import base64
 import io
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
-from httpx import AsyncClient
+import asyncpg
+from httpx import AsyncClient, Response
 from PIL import Image, ImageDraw
 from pypdf import PdfReader
 from sqlalchemy import text
@@ -13,6 +15,7 @@ from app.core.sms import SimulateurSmsSender, get_sms_sender
 from app.main import app
 from app.modules.m8_jobs.relances import executer_passe_relances
 from tests.conftest import OutboxEmailSender, RegistreComptes, owner_transaction
+from tests.outils_migrations import alembic, dsn_asyncpg
 from tests.test_m1_auth import Compte
 from tests.test_m5_devis import LIBRE, _client, _compte_pret, _devis, _liste, _ok
 
@@ -204,3 +207,94 @@ async def test_signature_electronique_ses_otp_email_sms_et_pdf_signe(
         assert pdf_art.content == pdf_pub.content
     finally:
         app.dependency_overrides.pop(get_sms_sender, None)
+
+
+async def _signer(client: AsyncClient, jeton: str, code: str) -> Response:
+    return await client.post(
+        f"/public/devis/{jeton}/signature/signer",
+        json={
+            "signataire_nom": "Jean Martin",
+            "signature_png_data_url": _signature_png_data_url(),
+            "bon_pour_accord": True,
+            "code_otp": code,
+        },
+    )
+
+
+async def test_cinq_codes_faux_bloquent_le_bon_code(
+    client: AsyncClient, outbox: OutboxEmailSender, registre: RegistreComptes
+) -> None:
+    """Chaque essai raté est enregistré : le bon code est refusé après cinq erreurs (DEC-071)."""
+    sms_sim = SimulateurSmsSender()
+    app.dependency_overrides[get_sms_sender] = lambda: sms_sim
+    try:
+        compte, devis_id, jeton, _ = await _devis_envoye_avec_lien(client, outbox, registre)
+        url_otp = f"/public/devis/{jeton}/signature/otp"
+        code = (await _ok(await client.post(url_otp, json={"canal": "SMS"})))["code_dev"]
+        faux = "111111" if code != "111111" else "222222"
+        for _essai in range(5):
+            refus = await _signer(client, jeton, faux)
+            assert refus.status_code == 400
+            assert "incorrect" in refus.json()["detail"]
+
+        bloque = await _signer(client, jeton, code)
+        assert bloque.status_code == 400
+        assert "Trop de tentatives" in bloque.json()["detail"]
+        devis = await _ok(await client.get(f"/devis/{devis_id}", headers=compte.auth))
+        assert devis["statut"] == "ENVOYE"
+
+        # Un nouveau code rouvre la signature.
+        code = (await _ok(await client.post(url_otp, json={"canal": "SMS"})))["code_dev"]
+        assert (await _signer(client, jeton, code)).status_code == 200
+    finally:
+        app.dependency_overrides.pop(get_sms_sender, None)
+
+
+async def test_cinq_codes_par_heure_au_plus(
+    client: AsyncClient, outbox: OutboxEmailSender, registre: RegistreComptes
+) -> None:
+    sms_sim = SimulateurSmsSender()
+    app.dependency_overrides[get_sms_sender] = lambda: sms_sim
+    try:
+        _, devis_id, jeton, _ = await _devis_envoye_avec_lien(client, outbox, registre)
+        url_otp = f"/public/devis/{jeton}/signature/otp"
+        for _envoi in range(5):
+            await _ok(await client.post(url_otp, json={"canal": "SMS"}))
+        refus = await client.post(url_otp, json={"canal": "SMS"})
+        assert refus.status_code == 429
+        assert len(sms_sim.envoyes) == 5
+
+        async with owner_transaction() as s:
+            await s.execute(
+                text(
+                    "UPDATE signature_otp SET created_at = created_at - interval '61 minutes' "
+                    "WHERE devis_id = :d"
+                ),
+                {"d": devis_id},
+            )
+        await _ok(await client.post(url_otp, json={"canal": "SMS"}))
+    finally:
+        app.dependency_overrides.pop(get_sms_sender, None)
+
+
+async def _fonctions_otp(url_owner: str) -> dict[str, tuple[str, str]]:
+    conn = await asyncpg.connect(dsn_asyncpg(url_owner))
+    try:
+        lignes = await conn.fetch(
+            "SELECT proname, pg_get_functiondef(oid) AS f, proacl::text AS d FROM pg_proc "
+            "WHERE proname IN ('creer_otp_signature', 'valider_otp_et_signer_devis')"
+        )
+    finally:
+        await conn.close()
+    return {lg["proname"]: (lg["f"], lg["d"]) for lg in lignes}
+
+
+async def test_migration_0022_aller_retour(base_jetable: str) -> None:
+    await alembic(base_jetable, "upgrade", "0021")
+    avant = await _fonctions_otp(base_jetable)
+    await alembic(base_jetable, "upgrade", "0022")
+    apres = await _fonctions_otp(base_jetable)
+    assert {n: f[1] for n, f in apres.items()} == {n: f[1] for n, f in avant.items()}  # droits
+    assert all(apres[n][0] != avant[n][0] for n in avant)
+    await alembic(base_jetable, "downgrade", "0021")
+    assert await _fonctions_otp(base_jetable) == avant
