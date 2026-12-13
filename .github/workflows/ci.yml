@@ -1,0 +1,97 @@
+# Contrôles joués sur chaque PR et sur `main` (DEC-073). Aucun secret : la configuration vient
+# de `.env.example` (valeurs de développement) et l'IA reste simulée.
+# Actions épinglées par empreinte : une étiquette de version peut être déplacée.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  backend:
+    name: Backend (ruff, mypy, migrations, pytest)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.7" # même version que backend/Dockerfile
+          working-directory: backend
+          enable-cache: true
+          cache-dependency-glob: uv.lock # relatif à working-directory
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run mypy
+      # Mêmes services et mêmes rôles PostgreSQL (RG_06) qu'en local.
+      - name: Démarrer PostgreSQL, MinIO et Mailpit
+        working-directory: .
+        run: |
+          cp .env.example .env
+          docker compose up -d --wait --wait-timeout 120 db minio mailpit
+          docker compose run --rm minio-init
+      - name: Installer les bibliothèques de WeasyPrint (mêmes que backend/Dockerfile)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0
+      - run: uv run alembic upgrade head
+      - run: uv run pytest -q
+      - name: Journaux des services
+        if: failure()
+        working-directory: .
+        run: docker compose logs --tail 100
+
+  frontend:
+    name: Frontend (types, vitest, builds)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      # pytest vérifie openapi*.json ; ici, que les types TypeScript en sont bien issus.
+      - name: Types de l'API à jour
+        run: |
+          npm run api:types
+          npm run api:types:backoffice
+          git diff --exit-code -- src
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm run build:backoffice
+      - run: npm run build:mobile
+
+  image:
+    name: Image Docker du backend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build -t rudder-api:ci backend
+      # Sans le groupe dev : détecte une dépendance oubliée ou une bibliothèque native absente.
+      - run: docker run --rm rudder-api:ci python -c "import app.main, weasyprint"

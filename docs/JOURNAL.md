@@ -359,3 +359,10 @@
 - Vérifié : tests écrits d'abord (19 échecs avant correctif) ; 753 tests pytest, 383 tests Vitest, `ruff`, `mypy`, `tsc -b`, build ; parcours acompte → solde → émission dans Chromium à 400 px contre l'API du dépôt ; PDF du solde et de l'avoir relus.
 - Constats hors lot : la remise de ligne n'est pas traduite dans le XML Factur-X ; un avoir affiche « Net à payer » ; le bouton « Avis bêta » recouvre des montants et des boutons sur mobile ; la situation de travaux reprend tout le devis.
 - Reste : validation de DEC-070 par l'expert-comptable, reconstruction de l'image `api`, lots 2 à 5 de l'audit à arbitrer.
+
+## 2026-12-13 — ci/integration-continue (audit, lot 2)
+- Fait : CI GitHub Actions sur chaque PR (backend, frontend, image Docker) ; noms de services corrigés dans `scripts/partager_demo.sh` ; `frontend/.agents/` (configuration locale) ignoré.
+- Décision : DEC-073.
+- Vérifié : première exécution verte sur la PR #48 (backend 4 min 43, frontend 1 min 19, image 25 s).
+- Constat : le dépôt GitHub est public.
+- Reste : protéger `main`, fusionner #45 à #48, puis la suite du lot 2 (tests de bout en bout, limite d'essais de connexion, supervision, tri des skills).

@@ -51,6 +51,7 @@ minio_data/
 # --- Claude Code (fichiers personnels locaux uniquement) ---
 .claude/settings.local.json
 CLAUDE.local.md
+frontend/.agents/
 
 # --- Tests E2E (Playwright) ---
 test-results/
