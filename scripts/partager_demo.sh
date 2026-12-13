@@ -15,7 +15,7 @@ fi
 
 if ! curl -fsS "http://127.0.0.1:${PORT_API}/health" >/dev/null 2>&1; then
   echo "Attention : l'API backend ne répond pas encore sur http://127.0.0.1:${PORT_API}/health." >&2
-  echo "Démarrez-la d'abord (ex. docker compose up -d api postgres s3 mail)." >&2
+  echo "Démarrez-la d'abord (ex. docker compose up -d api db minio mailpit)." >&2
   exit 1
 fi
 
