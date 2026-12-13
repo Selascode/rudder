@@ -59,4 +59,5 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Job de relances automatiques des devis")
     parser.add_argument("--une-fois", action="store_true")
     args = parser.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     asyncio.run(_main(une_fois=args.une_fois))

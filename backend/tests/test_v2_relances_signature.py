@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import asyncpg
+import yaml
 from httpx import AsyncClient, Response
 from PIL import Image, ImageDraw
 from pypdf import PdfReader
@@ -18,6 +19,7 @@ from tests.conftest import OutboxEmailSender, RegistreComptes, owner_transaction
 from tests.outils_migrations import alembic, dsn_asyncpg
 from tests.test_m1_auth import Compte
 from tests.test_m5_devis import LIBRE, _client, _compte_pret, _devis, _liste, _ok
+from tests.test_socle_roles import COMPOSE_FILE
 
 
 def _signature_png_data_url() -> str:
@@ -298,3 +300,16 @@ async def test_migration_0022_aller_retour(base_jetable: str) -> None:
     assert all(apres[n][0] != avant[n][0] for n in avant)
     await alembic(base_jetable, "downgrade", "0021")
     assert await _fonctions_otp(base_jetable) == avant
+
+
+def test_compose_relances_ne_recoit_que_app_user() -> None:
+    compose = yaml.safe_load(COMPOSE_FILE.read_text(encoding="utf-8"))
+    service: dict[str, Any] = compose["services"]["relances"]
+    assert "env_file" not in service and "ports" not in service
+    assert service["profiles"] == ["jobs"]
+    assert service["command"] == ["python", "-m", "app.modules.m8_jobs.relances"]
+    environnement: dict[str, Any] = service["environment"]
+    assert {c for c in environnement if c.startswith("DATABASE_URL")} == {"DATABASE_URL_APP"}
+    contenu = " ".join(f"{cle}={valeur}" for cle, valeur in environnement.items())
+    for interdit in ("auth_user", "backoffice_user", "rudder_owner", "JWT", "AI_"):
+        assert interdit not in contenu

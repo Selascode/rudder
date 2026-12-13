@@ -75,7 +75,10 @@ IA locale de test (PR #29, DEC-048, DEC-049) fusionnée. Parcours téléphone (`
   - **Partage collègues & feedback bêta** : migration `0020_feedback_beta.py` (`FORCE RLS`), endpoints `POST/GET /feedback` + `GET /admin/feedbacks`, bouton flottant `BoutonFeedbackBeta.tsx`, page back-office `/feedbacks`, script HTTPS instantané `scripts/partager_demo.sh` (`cloudflared`, `allowedHosts: ['.trycloudflare.com']`) et guide `docs/PARTAGE_TESTS_FEEDBACK.md`.
   - Vérification : **731 passed** (`pytest`, 28 skipped IA live, 0 failed), **379 passed** (`vitest`, 41 fichiers), `ruff`, `mypy` strict (171 fichiers), `tsc -b`, `npm audit --omit=dev` (0 vulnérabilité), builds PWA, mobile (`cap:sync`) et back-office verts.
 
+- [x] Audit, lot 1 (`fix/facturation-signature-lot1`) : 9 défauts corrigés avant tout pilote (solde net des acomptes, remise globale, avoirs, retards, code de signature, simulateurs, écran facture, conteneur `relances`). Migrations `0021` et `0022`. 753 tests pytest, 383 tests Vitest. DEC-070 à 072.
+
 ## Prochaine tâche
+0. **Faire valider DEC-070 par l'expert-comptable** (déduction des acomptes par lignes négatives, Factur-X) avant d'émettre une vraie facture de solde.
 1. Fusionner les PR sur `main` puis en recette Scaleway : `alembic upgrade head`, image à reconstruire, conteneurs `purge` et `relances` à lancer, vérification DPA Scaleway Generative APIs et configuration des clés réelles (`STRIPE_*`, `SMS_*`, `PDP_*`).
 2. Partager aux collègues via `./scripts/partager_demo.sh` (test immédiat) puis TestFlight / Google Play Tests internes (`docs/DEPLOIEMENT_MOBILE_STORES.md`, `docs/PARTAGE_TESTS_FEEDBACK.md`).
 
@@ -88,7 +91,7 @@ IA locale de test (PR #29, DEC-048, DEC-049) fusionnée. Parcours téléphone (`
 - **Reportés de 4b** (DEC-039, décision du porteur de projet) : notifications « Prêt » / « Erreur » (US-11) et signalement d'erreur IA (US-12, table `signalement_ia` prête) ; client détecté par l'IA (le brouillon arrive sans client).
 - **Hors ligne & PC** (DEC-040, DEC-042, DEC-060, DEC-069) : l'application s'ouvre sans réseau pour dicter et consulter en lecture seule les devis, clients et prestations en cache Dexie (`rudder-cache-hors-ligne`). D03 (dictée sur PC) et E03 (`forme_juridique` hors liste) désormais faits.
 - **Worker IA et `.env`** : `AI_PROVIDER_BASE_URL` et `AI_API_KEY` ne sont plus lues ; `AI_STT_MODEL` est ignorée par `whisper_cpp` et le simulateur. Une configuration invalide empêche le worker de démarrer (DEC-044).
-- **Worker et purge Docker, et tests** : les services `worker` (profil `ia`) et `purge` (profil `jobs`) travaillent sur la même base que `pytest` ; les arrêter avant les tests (`docker compose --profile ia --profile jobs stop worker purge`).
+- **Worker et purge Docker, et tests** : les services `worker` (profil `ia`), `purge` et `relances` (profil `jobs`) travaillent sur la même base que `pytest` ; les arrêter avant les tests (`docker compose --profile ia --profile jobs stop worker purge relances`).
 - **Logos remplacés ou retirés** (DEC-034) : les objets S3 restent (devis validés) ; leur suppression doit accompagner la clôture du compte (`medias/{entreprise_id}/`), aujourd'hui sans purge S3.
 
 - **Liste des clients limitée à 200** (DEC-023) : la recherche est insensible aux accents (DEC-038) et paginée pour les prestations (DEC-029), pas encore pour les clients.
