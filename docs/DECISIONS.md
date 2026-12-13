@@ -487,3 +487,9 @@
 - **Choix** : compteur en base (`0023`, `m1_auth/tentatives.py`) sur 15 minutes glissantes : 5 échecs par compte et adresse, 20 par compte, 50 par adresse (IPv6 au /64). Essai réservé avant la vérification, effacé en cas de succès ; un essai refusé ne compte pas ; la réinitialisation du mot de passe débloque. Réponse 429 identique pour un compte inconnu. Empreintes HMAC seulement, purgées au fil des connexions.
 - **Alternatives écartées** : proxy seul (ne connaît pas le compte) ; mémoire du processus (faux dès deux processus) ; Redis (service de plus) ; verrouillage du compte (une seule adresse bloquerait un artisan).
 - **Impact** : `alembic upgrade head` ; `FORWARDED_ALLOW_IPS` obligatoire derrière un proxy. Au moins 4 adresses coordonnées peuvent encore bloquer un compte 15 minutes.
+
+## DEC-076 — Le lien envoyé au client ouvre la page de signature (2026-12-13)
+- **Contexte** : le lien public était bâti sur `API_BASE_URL` : il ouvrait le PDF servi par l'API, jamais la page de la PWA où l'on signe ou refuse (US-32, US-38). La signature électronique était donc inaccessible au client.
+- **Choix** : lien bâti sur `FRONTEND_URL` (`/public/devis/{jeton}`), dans l'envoi comme dans les relances ; page exclue des moteurs de recherche, comme le PDF.
+- **Alternatives écartées** : redirection de l'API vers la PWA (le même chemin sert déjà le PDF) ; régler `API_BASE_URL` sur l'adresse de la PWA (nom trompeur, erreur assurée en recette).
+- **Impact** : `API_BASE_URL` supprimée. `FRONTEND_URL` doit être l'adresse publique de la PWA, aussi pour le conteneur `relances`. Les liens déjà envoyés continuent d'ouvrir le PDF.

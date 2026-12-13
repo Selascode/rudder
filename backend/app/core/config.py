@@ -42,7 +42,6 @@ class Settings(BaseSettings):
     APP_NAME: str = "Rudder"
     APP_ENV: str = "development"
     DEBUG: bool = False
-    API_BASE_URL: str | None = None
     FRONTEND_URL: str | None = None
     CORS_ORIGINS: str = ""
 

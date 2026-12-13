@@ -173,9 +173,10 @@ def empreinte_jeton(jeton: str) -> str:
 
 
 def lien_public(jeton: str) -> str:
-    base = get_settings().API_BASE_URL
+    """Page de la PWA où le client lit, signe ou refuse le devis (US-32, US-38, DEC-076)."""
+    base = get_settings().FRONTEND_URL
     if not base:
-        raise MissingSettingError("API_BASE_URL n'est pas défini : lien public impossible")
+        raise MissingSettingError("FRONTEND_URL n'est pas défini : lien public impossible")
     return f"{base.rstrip('/')}/public/devis/{jeton}"
 
 
@@ -244,14 +245,14 @@ def courriel_devis(
         f"{paragraphes}"
         f'<p><a href="{escape(lien, quote=True)}" style="background:#43BFA2;color:#17243A;'
         'padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">'
-        f"Consulter le devis {escape(devis.numero)}</a></p>"
+        f"Consulter et signer le devis {escape(devis.numero)}</a></p>"
         '<p style="color:#657588;font-size:13px">Le devis est aussi joint à cet email (PDF). '
         f"Si le bouton ne fonctionne pas, copiez ce lien : {escape(lien)}</p>"
         '<hr style="border:none;border-top:1px solid #E2E8F0">'
         f'<p style="color:#657588;font-size:12px">{escape(rgpd)}</p></div>'
     )
     texte = (
-        f"{message}\n\nConsulter le devis {devis.numero} : {lien}\n"
+        f"{message}\n\nConsulter et signer le devis {devis.numero} : {lien}\n"
         "(le devis est aussi joint à cet email)\n\n---\n"
         f"{rgpd}\n"
     )
