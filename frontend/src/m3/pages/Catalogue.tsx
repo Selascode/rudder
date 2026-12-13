@@ -143,7 +143,7 @@ export function Catalogue() {
           role="search"
           onSubmit={(e) => {
             e.preventDefault()
-            navigate(`/catalogue/prestations${recherche.trim() ? `?q=${encodeURIComponent(recherche.trim())}` : ''}`)
+            void navigate(`/catalogue/prestations${recherche.trim() ? `?q=${encodeURIComponent(recherche.trim())}` : ''}`)
           }}
         >
           <ChampRecherche libelle="Rechercher une prestation" placeholder="Rechercher une prestation ou un alias…" value={recherche} onChange={(e) => setRecherche(e.target.value)} />

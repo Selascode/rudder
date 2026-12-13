@@ -204,7 +204,7 @@ export function CarteClient({ cites, clientId, choisir, retour, objet }: {
 
 function Formulaire({ devis, cites }: { devis: Devis; cites: Cites | null }) {
   const navigate = useNavigate()
-  const etat = useLocation().state
+  const etat: unknown = useLocation().state
   const retour = `/devis/${devis.id}/client`
   const clientCree = idCree(etat, 'clientCree')
   const [objet, setObjet] = useState(devis.objet ?? '')

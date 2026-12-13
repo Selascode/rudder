@@ -158,7 +158,7 @@ function ActionSuppressionCompte() {
         onSuccess: async () => {
           setOuvert(false)
           await deconnecter()
-          navigate('/connexion', { replace: true })
+          void navigate('/connexion', { replace: true })
         },
       },
     )

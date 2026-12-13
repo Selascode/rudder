@@ -18,7 +18,7 @@ describe('E01 — lien « Mot de passe oublié ? »', () => {
 
 describe('E25 — Mot de passe oublié', () => {
   it('affiche la réponse neutre de l’API', async () => {
-    POST.mockResolvedValue(reponseApi(200, { message: 'Si un compte existe pour cet email, un lien de réinitialisation a été envoyé.' }) as never)
+    POST.mockResolvedValue(reponseApi(200, { message: 'Si un compte existe pour cet email, un lien de réinitialisation a été envoyé.' }))
     rendreApplication('/mot-de-passe-oublie')
     await userEvent.type(screen.getByLabelText('Email'), 'camille@exemple.fr')
     await userEvent.click(screen.getByRole('button', { name: 'Recevoir le lien' }))
@@ -38,7 +38,7 @@ describe('E26 — Nouveau mot de passe', () => {
   })
 
   it('envoie le jeton et le nouveau mot de passe, puis confirme', async () => {
-    POST.mockResolvedValue(reponseApi(200, { message: 'ok' }) as never)
+    POST.mockResolvedValue(reponseApi(200, { message: 'ok' }))
     rendreApplication('/reinitialisation-mot-de-passe?token=abc')
     await userEvent.type(screen.getByLabelText('Nouveau mot de passe'), 'une-phrase-de-passe-solide')
     await userEvent.type(screen.getByLabelText('Confirmer le mot de passe'), 'une-phrase-de-passe-solide')
@@ -48,7 +48,7 @@ describe('E26 — Nouveau mot de passe', () => {
   })
 
   it('propose un nouveau lien si le jeton est expiré (400)', async () => {
-    POST.mockResolvedValue(reponseApi(400, { detail: 'Lien expiré ou invalide' }) as never)
+    POST.mockResolvedValue(reponseApi(400, { detail: 'Lien expiré ou invalide' }))
     rendreApplication('/reinitialisation-mot-de-passe?token=perime')
     await userEvent.type(screen.getByLabelText('Nouveau mot de passe'), 'une-phrase-de-passe-solide')
     await userEvent.type(screen.getByLabelText('Confirmer le mot de passe'), 'une-phrase-de-passe-solide')

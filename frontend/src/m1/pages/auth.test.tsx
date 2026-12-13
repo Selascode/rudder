@@ -26,7 +26,7 @@ describe('E02 — Inscription', () => {
   })
 
   it('envoie les deux acceptations et mène à E23', async () => {
-    POST.mockResolvedValue(reponseApi(201, { message: 'ok' }) as never)
+    POST.mockResolvedValue(reponseApi(201, { message: 'ok' }))
     const { routeur } = rendreApplication('/inscription')
     await userEvent.type(screen.getByLabelText('Prénom'), 'Camille')
     await userEvent.type(screen.getByLabelText('Email professionnel'), 'camille@exemple.fr')
@@ -48,7 +48,7 @@ describe('E02 — Inscription', () => {
   })
 
   it('affiche la robustesse en texte, sans bloquer un mot de passe faible mais assez long', async () => {
-    POST.mockResolvedValue(reponseApi(201, { message: 'ok' }) as never)
+    POST.mockResolvedValue(reponseApi(201, { message: 'ok' }))
     const { routeur } = rendreApplication('/inscription')
     await userEvent.type(screen.getByLabelText('Email professionnel'), 'camille@exemple.fr')
     await userEvent.type(screen.getByLabelText('Mot de passe'), 'password123')
@@ -61,7 +61,7 @@ describe('E02 — Inscription', () => {
   })
 
   it('affiche l’erreur 409 sous le champ email', async () => {
-    POST.mockResolvedValue(reponseApi(409, { detail: 'Un compte existe déjà pour cet email' }) as never)
+    POST.mockResolvedValue(reponseApi(409, { detail: 'Un compte existe déjà pour cet email' }))
     rendreApplication('/inscription')
     await userEvent.type(screen.getByLabelText('Email professionnel'), 'camille@exemple.fr')
     await userEvent.type(screen.getByLabelText('Mot de passe'), 'motdepasse-solide-1')
@@ -73,7 +73,7 @@ describe('E02 — Inscription', () => {
 
 describe('E01 — Connexion', () => {
   it('enregistre le jeton et ouvre l’accueil', async () => {
-    POST.mockResolvedValue(reponseApi(200, { access_token: 'jeton', token_type: 'bearer' }) as never)
+    POST.mockResolvedValue(reponseApi(200, { access_token: 'jeton', token_type: 'bearer' }))
     GET.mockImplementation(getParChemin({ '/me': { utilisateur: { prenom: 'Camille' }, entreprise: { nom_commercial: 'Atelier', profil_complet: true } }, '/consentements': conditionsSignees }) as never)
     // Session déjà « connectée » : la fausse session ne change pas d'état à l'appel de connecter().
     const { routeur, session } = rendreApplication('/connexion', { statut: 'connecte' })
@@ -86,7 +86,7 @@ describe('E01 — Connexion', () => {
   })
 
   it('propose un nouveau lien si l’email n’est pas vérifié (403)', async () => {
-    POST.mockResolvedValue(reponseApi(403, { detail: 'Adresse email non vérifiée' }) as never)
+    POST.mockResolvedValue(reponseApi(403, { detail: 'Adresse email non vérifiée' }))
     rendreApplication('/connexion')
     await userEvent.type(screen.getByLabelText('Email'), 'camille@exemple.fr')
     await userEvent.type(screen.getByLabelText('Mot de passe'), 'motdepasse-solide-1')
@@ -96,7 +96,7 @@ describe('E01 — Connexion', () => {
   })
 
   it('reste générique sur des identifiants faux (401)', async () => {
-    POST.mockResolvedValue(reponseApi(401, { detail: 'Identifiants invalides' }) as never)
+    POST.mockResolvedValue(reponseApi(401, { detail: 'Identifiants invalides' }))
     rendreApplication('/connexion')
     await userEvent.type(screen.getByLabelText('Email'), 'camille@exemple.fr')
     await userEvent.type(screen.getByLabelText('Mot de passe'), 'mauvais')
@@ -107,7 +107,7 @@ describe('E01 — Connexion', () => {
 
 describe('Vérification de l’email', () => {
   it('n’envoie le jeton qu’une seule fois, même en StrictMode', async () => {
-    POST.mockResolvedValue(reponseApi(200, { message: 'ok' }) as never)
+    POST.mockResolvedValue(reponseApi(200, { message: 'ok' }))
     rendreApplication('/verification-email?token=abc')
     expect(await screen.findByRole('link', { name: 'Se connecter' })).toBeInTheDocument()
     expect(POST).toHaveBeenCalledTimes(1)
@@ -115,7 +115,7 @@ describe('Vérification de l’email', () => {
   })
 
   it('renvoie vers E24 si le lien est expiré', async () => {
-    POST.mockResolvedValue(reponseApi(400, { detail: 'Lien expiré ou invalide' }) as never)
+    POST.mockResolvedValue(reponseApi(400, { detail: 'Lien expiré ou invalide' }))
     const { routeur } = rendreApplication('/verification-email?token=perime')
     await waitFor(() => expect(routeur.state.location.pathname).toBe('/lien-expire'))
   })
@@ -123,7 +123,7 @@ describe('Vérification de l’email', () => {
 
 describe('E24 — Lien expiré', () => {
   it('affiche la réponse neutre de l’API après le renvoi', async () => {
-    POST.mockResolvedValue(reponseApi(200, { message: 'Si un compte en attente de vérification existe pour cet email, un nouveau lien a été envoyé.' }) as never)
+    POST.mockResolvedValue(reponseApi(200, { message: 'Si un compte en attente de vérification existe pour cet email, un nouveau lien a été envoyé.' }))
     rendreApplication('/lien-expire?email=camille%40exemple.fr')
     expect(screen.getByLabelText('Adresse du compte')).toHaveValue('camille@exemple.fr')
     await userEvent.click(screen.getByRole('button', { name: 'Recevoir un nouveau lien' }))

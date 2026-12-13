@@ -101,7 +101,7 @@ describe('B02 — Nouveau pilote', () => {
   })
 
   it('erreur 422 sur le profil : retour à l’étape 1, message sous le champ', async () => {
-    POST.mockResolvedValue(reponseApi(422, { detail: [{ loc: ['body', 'entreprise', 'code_ape'], msg: 'Code APE inconnu', type: 'value_error' }] }) as never)
+    POST.mockResolvedValue(reponseApi(422, { detail: [{ loc: ['body', 'entreprise', 'code_ape'], msg: 'Code APE inconnu', type: 'value_error' }] }))
     rendreBackoffice('/pilotes/nouveau')
     await remplirEtape1()
     await userEvent.click(screen.getByRole('button', { name: 'Continuer' }))
@@ -112,7 +112,7 @@ describe('B02 — Nouveau pilote', () => {
   })
 
   it('email déjà utilisé (409) : message sous l’email, aucune étape 3', async () => {
-    POST.mockResolvedValue(reponseApi(409, { detail: 'Cet email a déjà un compte Rudder' }) as never)
+    POST.mockResolvedValue(reponseApi(409, { detail: 'Cet email a déjà un compte Rudder' }))
     rendreBackoffice('/pilotes/nouveau')
     await remplirEtape1()
     await userEvent.click(screen.getByRole('button', { name: 'Continuer' }))

@@ -51,7 +51,7 @@ describe('accès au back-office', () => {
   })
 
   it('connexion : mot de passe et code TOTP, puis ouverture de la session', async () => {
-    POST.mockResolvedValue(reponseApi(200, { access_token: 'jeton', token_type: 'bearer', expires_in: 1800 }) as never)
+    POST.mockResolvedValue(reponseApi(200, { access_token: 'jeton', token_type: 'bearer', expires_in: 1800 }))
     const { session } = rendreBackoffice('/connexion', { membre: null })
     await userEvent.type(screen.getByLabelText('Email'), 'lea@rudder.fr')
     await userEvent.type(screen.getByLabelText('Mot de passe'), 'secret-tres-long')
@@ -62,7 +62,7 @@ describe('accès au back-office', () => {
   })
 
   it('connexion refusée : message unique et code à ressaisir', async () => {
-    POST.mockResolvedValue(reponseApi(401, { detail: 'Identifiants invalides' }) as never)
+    POST.mockResolvedValue(reponseApi(401, { detail: 'Identifiants invalides' }))
     const { session } = rendreBackoffice('/connexion', { membre: null })
     await userEvent.type(screen.getByLabelText('Email'), 'lea@rudder.fr')
     await userEvent.type(screen.getByLabelText('Mot de passe'), 'faux')
@@ -118,7 +118,7 @@ describe('B01 — Pilotes', () => {
 
   it('clôture et anonymise un pilote avec un motif obligatoire (US-46)', async () => {
     simuler()
-    POST.mockResolvedValue(reponseApi(200, { ...pilote(1), statut_abonnement: 'CLOTURE', cloture_le: '2026-12-06T12:00:00Z' }) as never)
+    POST.mockResolvedValue(reponseApi(200, { ...pilote(1), statut_abonnement: 'CLOTURE', cloture_le: '2026-12-06T12:00:00Z' }))
     rendreBackoffice('/pilotes?pilote=ent-1')
     await userEvent.click(await screen.findByRole('button', { name: /Clôturer et anonymiser/ }))
     const confirmer = screen.getByRole('button', { name: 'Clôturer définitivement' })
@@ -178,7 +178,7 @@ describe('B01 — Pilotes', () => {
 
   it('compte en attente d’activation : renvoi de l’invitation', async () => {
     simuler([pilote(1, { en_attente_activation: true })], { 'ent-1': detail(1, { en_attente_activation: true }) })
-    POST.mockResolvedValue(reponseApi(200, { invitation_envoyee_a: 'pilote1@exemple.fr' }) as never)
+    POST.mockResolvedValue(reponseApi(200, { invitation_envoyee_a: 'pilote1@exemple.fr' }))
     rendreBackoffice('/pilotes')
     expect(await screen.findByText('Invitation en attente')).toBeInTheDocument()
     await userEvent.click(await screen.findByRole('button', { name: /Renvoyer l’invitation/ }))

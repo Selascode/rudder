@@ -39,7 +39,7 @@ beforeEach(() => {
 
 describe('redirection après connexion', () => {
   it('mène à l’onboarding quand le profil est incomplet', async () => {
-    POST.mockResolvedValue(reponseApi(200, { access_token: 'jeton', token_type: 'bearer' }) as never)
+    POST.mockResolvedValue(reponseApi(200, { access_token: 'jeton', token_type: 'bearer' }))
     avecMoi(entrepriseVide())
     const { routeur } = rendreApplication('/connexion', connecte)
     await userEvent.type(screen.getByLabelText('Email'), 'camille@exemple.fr')
@@ -227,7 +227,7 @@ describe('E03 — Logo (US-04)', () => {
 
   it('« Retirer » efface le logo du profil et revient à la carte d’ajout', async () => {
     avecLogo(new Blob(['png'], { type: 'image/png' }))
-    DELETE.mockResolvedValue(reponseApi(200, entrepriseVide()) as never)
+    DELETE.mockResolvedValue(reponseApi(200, entrepriseVide()))
     rendreApplication('/onboarding/entreprise', connecte)
     await userEvent.click(await screen.findByRole('button', { name: /Retirer/ }))
     expect(DELETE).toHaveBeenCalledWith('/entreprise/logo')
@@ -401,7 +401,7 @@ describe('E05 — Paiement et TVA', () => {
         iban_rib: 'FR7630006000011234567890189',
         iban_valide: true,
         source: 'simulateur',
-      }) as never,
+      }),
     )
     rendreApplication('/onboarding/paiement', connecte)
     const groupeAcompte = await screen.findByRole('radiogroup', { name: 'Acompte par défaut' })
@@ -423,7 +423,7 @@ describe('E05 — Paiement et TVA', () => {
         decennale_zone: 'France métropolitaine',
         decennale_date_validite: '2027-12-31',
         source: 'simulateur',
-      }) as never,
+      }),
     )
     rendreApplication('/onboarding/assurance', connecte)
     const fichier = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'attestation.png', { type: 'image/png' })

@@ -43,8 +43,8 @@ describe('US-11 — BandeauNotifications', () => {
       devis_id: 'dev-1',
       notification_vue_le: null,
     }
-    GET.mockResolvedValue(reponseApi(200, [demande]) as never)
-    POST.mockResolvedValue(reponseApi(200, { ...demande, notification_vue_le: '2026-12-06T12:01:00Z' }) as never)
+    GET.mockResolvedValue(reponseApi(200, [demande]))
+    POST.mockResolvedValue(reponseApi(200, { ...demande, notification_vue_le: '2026-12-06T12:01:00Z' }))
 
     enveloppe(<BandeauNotifications />)
     expect(await screen.findByText(/Votre devis dicté est prêt à vérifier/i)).toBeInTheDocument()
@@ -74,7 +74,7 @@ describe('US-11 — BandeauNotifications', () => {
           devis_id: null,
           notification_vue_le: '2026-12-06T12:05:00Z',
         },
-      ]) as never,
+      ]),
     )
 
     enveloppe(<BandeauNotifications />)
@@ -93,7 +93,7 @@ describe('US-12 — BoutonSignalement', () => {
         objet: 'QUANTITE',
         commentaire: '20 m² au lieu de 2 m²',
         created_at: '2026-12-06T12:10:00Z',
-      }) as never,
+      }),
     )
 
     enveloppe(<BoutonSignalement demandeId="dem-9" />)

@@ -157,7 +157,7 @@ describe('V1.5 & V2 — Paramètres, Équipe, SES eIDAS, Factures, Stripe et Hor
         role: 'COLLABORATEUR',
         email_verifie: false,
         created_at: '2026-12-01T00:00:00Z',
-      }) as never,
+      }),
     )
 
     rendreApplication('/parametres/equipe', connecte)
@@ -169,7 +169,7 @@ describe('V1.5 & V2 — Paramètres, Équipe, SES eIDAS, Factures, Stripe et Hor
     expect(await screen.findByText(/Invitation envoyée à luc@lemoine\.fr/)).toBeInTheDocument()
 
     // Page publique d'acceptation
-    POST.mockResolvedValue(reponseApi(200, { message: 'Compte activé !' }) as never)
+    POST.mockResolvedValue(reponseApi(200, { message: 'Compte activé !' }))
     rendreApplication('/invitation-collaborateur?token=jeton-invite-test')
     await userEvent.type(screen.getByLabelText(/Nouveau mot de passe/), 'MotDePasseSolide2026!')
     await userEvent.type(screen.getByLabelText(/Confirmer le mot de passe/), 'MotDePasseSolide2026!')
@@ -445,7 +445,7 @@ describe('V1.5 & V2 — Paramètres, Équipe, SES eIDAS, Factures, Stripe et Hor
         '/prestations': [],
       }) as never,
     )
-    POST.mockResolvedValue(reponseApi(200, { url: 'http://localhost:5173/mon-compte?stripe=sim-checkout', session_id: 'cs_1', mode: 'simulateur' }) as never)
+    POST.mockResolvedValue(reponseApi(200, { url: 'http://localhost:5173/mon-compte?stripe=sim-checkout', session_id: 'cs_1', mode: 'simulateur' }))
 
     rendreApplication('/mon-compte', connecte)
     expect(await screen.findByText(/19,99 € HT\/mois \(23,99 € TTC\)/)).toBeInTheDocument()

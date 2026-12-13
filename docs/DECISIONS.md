@@ -475,3 +475,9 @@
 - **Choix** : `.github/workflows/ci.yml`, sur chaque PR et sur `main` : backend (`ruff`, `mypy`, migrations sur base vide, `pytest` contre les services du `docker-compose.yml`), frontend (types conformes à l'OpenAPI, `tsc`, Vitest, trois builds), image Docker. Configuration issue de `.env.example`, aucun secret, jeton en lecture seule, actions épinglées par empreinte.
 - **Alternatives écartées** : services déclarés dans le workflow (dupliqueraient `docker-compose.yml` et la création des rôles RG_06) ; filtres par dossier (un contrôle obligatoire jamais lancé bloquerait la PR).
 - **Impact** : environ 5 minutes par PR. Les tests d'IA réels restent manuels. `main` n'est pas encore protégée : les contrôles informent mais ne bloquent pas la fusion.
+
+## DEC-074 — ESLint sur le frontend (2026-12-13)
+- **Contexte** : `tsc` ne voit ni les erreurs de hooks React, ni l'accessibilité, ni les promesses oubliées ; aucun linter côté frontend.
+- **Choix** : `npm run lint` (`eslint.config.js`), zéro avertissement toléré, joué en CI. Règles recommandées de `typescript-eslint` (avec types), `react-hooks` et `jsx-a11y`. ESLint 9, car `jsx-a11y` ne prend pas encore en charge la version 10.
+- **Alternatives écartées** : Biome ou Oxlint (pas d'équivalent complet à `jsx-a11y` et aux règles typées) ; Prettier (reformaterait tout le code sans gain immédiat).
+- **Impact** : les règles désactivées le sont dans la configuration, avec leur raison. Dépendances de développement seulement.

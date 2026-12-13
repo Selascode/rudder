@@ -142,7 +142,7 @@ async function passe(): Promise<Envois> {
   return recues
 }
 
-let derniere: Promise<Envois> = Promise.resolve(new Map())
+let derniere: Promise<Envois> = Promise.resolve<Envois>(new Map())
 
 /**
  * Envoie les captures en attente, une à une, dans l'ordre. Les appels sont mis à la suite :

@@ -88,7 +88,7 @@ describe('import CSV (US-23)', () => {
   it('envoie le fichier en multipart, affiche les compteurs et les lignes refusées, puis télécharge le rapport', async () => {
     simulerApi()
     POST.mockResolvedValue(
-      reponseApi(200, { nb_importees: 3, nb_mises_a_jour: 1, erreurs: [{ numero_ligne: 4, motif_rejet: 'Unité inconnue « litre »' }] }) as never,
+      reponseApi(200, { nb_importees: 3, nb_mises_a_jour: 1, erreurs: [{ numero_ligne: 4, motif_rejet: 'Unité inconnue « litre »' }] }),
     )
     rendreApplication('/catalogue/import', connecte)
     await importer()
@@ -132,7 +132,7 @@ describe('import CSV (US-23)', () => {
 
   it('n’active pas le rapport quand le dernier import n’avait aucune erreur', async () => {
     simulerApi()
-    POST.mockResolvedValue(reponseApi(200, { nb_importees: 2, nb_mises_a_jour: 0, erreurs: [] }) as never)
+    POST.mockResolvedValue(reponseApi(200, { nb_importees: 2, nb_mises_a_jour: 0, erreurs: [] }))
     rendreApplication('/catalogue/import', connecte)
     await importer()
     expect(await screen.findByText(/2 prestations ajoutées, 0 mise à jour\. Aucune ligne refusée\./)).toBeInTheDocument()
@@ -142,7 +142,7 @@ describe('import CSV (US-23)', () => {
 
   it('accepte les classeurs Excel et nomme leur rapport en .csv', async () => {
     simulerApi()
-    POST.mockResolvedValue(reponseApi(200, { nb_importees: 0, nb_mises_a_jour: 0, erreurs: [{ numero_ligne: 2, motif_rejet: 'Désignation vide' }] }) as never)
+    POST.mockResolvedValue(reponseApi(200, { nb_importees: 0, nb_mises_a_jour: 0, erreurs: [{ numero_ligne: 2, motif_rejet: 'Désignation vide' }] }))
     rendreApplication('/catalogue/import', connecte)
     expect(await screen.findByLabelText('Choisir un fichier Excel ou CSV')).toHaveAttribute('accept', expect.stringContaining('.xlsx'))
     await importer('tarifs.xlsx')
@@ -152,7 +152,7 @@ describe('import CSV (US-23)', () => {
 
   it('affiche le motif d’un fichier refusé en entier, sans rien garder', async () => {
     simulerApi()
-    POST.mockResolvedValue(reponseApi(422, { detail: 'Ancien format Excel (.xls) : enregistrez le fichier en .xlsx ou en CSV.' }) as never)
+    POST.mockResolvedValue(reponseApi(422, { detail: 'Ancien format Excel (.xls) : enregistrez le fichier en .xlsx ou en CSV.' }))
     rendreApplication('/catalogue/import', connecte)
     await importer('tarifs.xls')
     expect(await screen.findByRole('alert')).toHaveTextContent('Ancien format Excel (.xls)')

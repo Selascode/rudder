@@ -27,7 +27,7 @@ describe('BoutonFeedbackBeta', () => {
         viewport: '1024x768',
         message: 'Le bouton PDF pourrait être plus visible.',
         created_at: '2026-12-11T12:00:00Z',
-      }) as never,
+      }),
     )
 
     render(

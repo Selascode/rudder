@@ -119,7 +119,7 @@ describe('ouverture sans réseau', () => {
 
   it('les écrans qui ont besoin du serveur le disent et proposent la dictée', async () => {
     sansReseau()
-    GET.mockReturnValue(new Promise(() => {}) as never) // requête en suspens, comme sans réseau
+    GET.mockReturnValue(new Promise(() => {})) // requête en suspens, comme sans réseau
     sessionDejaOuverte()
     const { routeur } = ouvrir('/planning')
     expect(await screen.findByRole('heading', { name: 'Indisponible hors ligne' })).toBeInTheDocument()
@@ -198,7 +198,7 @@ describe('session connectée', () => {
     await screen.findByRole('heading', { name: 'Capture vocale' })
     await vi.waitFor(() => expect(lireSessionConnue()).toMatchObject({ utilisateur_id: 'u-camille', dictee: true }))
 
-    act(() => queryClient.setQueryData(CLE_CONSENTEMENTS, [consentement('TRAITEMENT_VOCAL_IA', '2026-12-03T10:00:00Z'), ...conditionsSignees]))
+    act(() => void queryClient.setQueryData(CLE_CONSENTEMENTS, [consentement('TRAITEMENT_VOCAL_IA', '2026-12-03T10:00:00Z'), ...conditionsSignees]))
     await vi.waitFor(() => expect(lireSessionConnue()?.dictee).toBe(false))
 
     await act(() => routeur.navigate('/accueil')) // l'accueil lit GET /me
@@ -207,7 +207,7 @@ describe('session connectée', () => {
 
   it('la déconnexion oublie le compte : plus d’ouverture hors ligne', async () => {
     accepte()
-    POST.mockResolvedValue(reponseApi(204, null) as never)
+    POST.mockResolvedValue(reponseApi(204, null))
     GET.mockImplementation(getParChemin({ '/me': { utilisateur: { prenom: 'Camille' }, entreprise: { nom_commercial: 'Atelier', profil_complet: true } } }) as never)
     ouvrir('/accueil')
     await userEvent.click(await screen.findByRole('button', { name: 'Menu' }))

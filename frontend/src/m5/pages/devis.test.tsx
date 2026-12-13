@@ -111,7 +111,7 @@ beforeEach(() => {
 describe('E30 — nouveau devis depuis le catalogue (US-16)', () => {
   it('crée le brouillon avec les prestations choisies, quantités en texte', async () => {
     simulerApi({ prestations: [prestation({}), prestation({ id: 'p2', designation: 'Carrelage 60×60', type_ligne: 'FOURNITURE', prix_unitaire_ht: null })] })
-    POST.mockResolvedValue(reponseApi(201, devisDe()) as never)
+    POST.mockResolvedValue(reponseApi(201, devisDe()))
     const { routeur } = rendreApplication('/devis/catalogue', connecte)
     const continuer = await screen.findByRole('button', { name: /Continuer \(0 ligne\)/ })
     expect(continuer).toBeDisabled()
@@ -127,7 +127,7 @@ describe('E30 — nouveau devis depuis le catalogue (US-16)', () => {
 
   it('depuis une fiche client, crée le devis pour ce client ; « ligne libre » ouvre une ligne vide', async () => {
     simulerApi()
-    POST.mockResolvedValue(reponseApi(201, devisDe()) as never)
+    POST.mockResolvedValue(reponseApi(201, devisDe()))
     const { routeur } = rendreApplication('/devis/catalogue?client=c1', connecte)
     expect(await screen.findByText(/Votre catalogue est vide/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /Ajouter une ligne libre/ }))
@@ -137,7 +137,7 @@ describe('E30 — nouveau devis depuis le catalogue (US-16)', () => {
 
   it('complète un devis existant, une ligne après l’autre', async () => {
     simulerApi({ prestations: [prestation({}), prestation({ id: 'p2', designation: 'Plinthes' })] })
-    POST.mockResolvedValue(reponseApi(201, devisDe()) as never)
+    POST.mockResolvedValue(reponseApi(201, devisDe()))
     const { routeur } = rendreApplication('/devis/d1/catalogue', connecte)
     await userEvent.click(await screen.findByRole('checkbox', { name: /Plinthes/ }))
     await userEvent.click(screen.getByRole('checkbox', { name: /Pose de faïence/ }))
@@ -176,7 +176,7 @@ describe('E10 — révision du devis', () => {
 
   it('supprime un brouillon après confirmation seulement', async () => {
     simulerApi()
-    DELETE.mockResolvedValue(reponseApi(204, undefined) as never)
+    DELETE.mockResolvedValue(reponseApi(204, undefined))
     const { routeur } = rendreApplication('/devis/d1', connecte)
     await userEvent.click(await screen.findByRole('button', { name: 'Plus d’actions' }))
     await userEvent.click(screen.getByRole('menuitem', { name: 'Supprimer le brouillon' }))
@@ -188,7 +188,7 @@ describe('E10 — révision du devis', () => {
 
   it('validé : lecture seule, aperçu et envoi, nouvelle version (RG_05)', async () => {
     simulerApi({ devis: valide })
-    POST.mockResolvedValue(reponseApi(201, devisDe({ id: 'd2', numero_version: 2 })) as never)
+    POST.mockResolvedValue(reponseApi(201, devisDe({ id: 'd2', numero_version: 2 })))
     const { routeur } = rendreApplication('/devis/d1', connecte)
     expect(await screen.findByText(/il ne se modifie plus/)).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Modifier la ligne/ })).not.toBeInTheDocument()
@@ -202,7 +202,7 @@ describe('E10 — révision du devis', () => {
 
   it('envoyé : enregistre la réponse du client puis ouvre le suivi (US-18)', async () => {
     simulerApi({ devis: devisDe({ ...valide, statut: 'ENVOYE', envoye_le: '2026-11-22T10:00:00Z' }) })
-    POST.mockResolvedValue(reponseApi(200, devisDe({ ...valide, statut: 'ACCEPTE' })) as never)
+    POST.mockResolvedValue(reponseApi(200, devisDe({ ...valide, statut: 'ACCEPTE' })))
     const { routeur } = rendreApplication('/devis/d1', connecte)
     await userEvent.click(await screen.findByRole('button', { name: 'Accepté' }))
     await waitFor(() => expect(routeur.state.location.pathname).toBe('/devis/d1/retour'))
@@ -214,7 +214,7 @@ describe('E10 bis — ligne du devis (US-13, US-17)', () => {
   it('complète un prix « À renseigner » en texte et l’enregistre au catalogue', async () => {
     simulerApi()
     PATCH.mockResolvedValue(reponseApi(200, devisDe()) as never)
-    POST.mockResolvedValue(reponseApi(201, devisDe()) as never)
+    POST.mockResolvedValue(reponseApi(201, devisDe()))
     const { routeur } = rendreApplication('/devis/d1/lignes/l2', connecte)
     expect(await screen.findByText(/Rudder n’invente jamais de prix/)).toBeInTheDocument()
     expect(screen.getByText('Ligne 2 sur 3')).toBeInTheDocument()
@@ -237,7 +237,7 @@ describe('E10 bis — ligne du devis (US-13, US-17)', () => {
 
   it('ligne libre : prix laissé vide envoyé à null, taux par défaut du profil', async () => {
     simulerApi()
-    POST.mockResolvedValue(reponseApi(201, devisDe()) as never)
+    POST.mockResolvedValue(reponseApi(201, devisDe()))
     rendreApplication('/devis/d1/lignes/nouvelle', connecte)
     await userEvent.type(await screen.findByLabelText('Désignation'), 'Protection des sols')
     await userEvent.click(within(screen.getByRole('radiogroup', { name: 'Type de ligne' })).getByRole('radio', { name: 'Forfait' }))
@@ -265,7 +265,7 @@ describe('E10 bis — ligne du devis (US-13, US-17)', () => {
   it('refus du catalogue : la ligne reste enregistrée, l’avertissement s’affiche sur le devis', async () => {
     simulerApi()
     PATCH.mockResolvedValue(reponseApi(200, devisDe()) as never)
-    POST.mockResolvedValue(reponseApi(409, { detail: 'Une prestation active porte déjà cette désignation.' }) as never)
+    POST.mockResolvedValue(reponseApi(409, { detail: 'Une prestation active porte déjà cette désignation.' }))
     const { routeur } = rendreApplication('/devis/d1/lignes/l2', connecte)
     await userEvent.type(await screen.findByLabelText('Prix unitaire HT'), '185')
     await userEvent.click(screen.getByLabelText('Enregistrer ce prix dans mon catalogue'))
@@ -286,7 +286,7 @@ describe('E10 bis — ligne du devis (US-13, US-17)', () => {
 
   it('supprime une ligne après confirmation', async () => {
     simulerApi()
-    DELETE.mockResolvedValue(reponseApi(200, devisDe()) as never)
+    DELETE.mockResolvedValue(reponseApi(200, devisDe()))
     const { routeur } = rendreApplication('/devis/d1/lignes/l3', connecte)
     await userEvent.click(await screen.findByRole('button', { name: 'Supprimer la ligne' }))
     await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Supprimer' }))
@@ -330,7 +330,7 @@ describe('E11 — récapitulatif et validation (US-14, RG_01)', () => {
 
   it('affiche le refus de l’API sans quitter l’écran', async () => {
     simulerApi()
-    POST.mockResolvedValue(reponseApi(409, { detail: 'Abonnement suspendu : contactez Rudder pour le réactiver.' }) as never)
+    POST.mockResolvedValue(reponseApi(409, { detail: 'Abonnement suspendu : contactez Rudder pour le réactiver.' }))
     rendreApplication('/devis/d1/recapitulatif', connecte)
     await userEvent.click(await screen.findByRole('button', { name: /Valider le devis/ }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Abonnement suspendu')
@@ -653,7 +653,7 @@ describe('E15 et E15 bis — retour du client (US-18)', () => {
 
   it('refusé : motif affiché, rectifier crée la version suivante ; clore archive après confirmation', async () => {
     simulerApi({ devis: devisDe({ ...envoye, statut: 'REFUSE', motif_refus: 'Délai trop long' }) })
-    POST.mockResolvedValue(reponseApi(201, devisDe({ id: 'd2', numero_version: 2 })) as never)
+    POST.mockResolvedValue(reponseApi(201, devisDe({ id: 'd2', numero_version: 2 })))
     const { routeur } = rendreApplication('/devis/d1/retour', connecte)
     expect(await screen.findByRole('heading', { name: 'Devis non accepté' })).toBeInTheDocument()
     expect(screen.getByText('Motif indiqué par le client')).toBeInTheDocument()

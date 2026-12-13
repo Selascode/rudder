@@ -43,7 +43,7 @@ describe('US-46 — E29 export ZIP et suppression de compte', () => {
 
   it('exige le mot de passe et SUPPRIMER puis clôture et déconnecte', async () => {
     GET.mockImplementation(getParChemin({ '/consentements': conditionsSignees }) as never)
-    POST.mockResolvedValue(reponseApi(200, { message: 'Compte clôturé' }) as never)
+    POST.mockResolvedValue(reponseApi(200, { message: 'Compte clôturé' }))
 
     const { routeur } = rendreApplication('/confidentialite', connecte)
     await userEvent.click(await screen.findByRole('button', { name: /Supprimer mon compte/ }))

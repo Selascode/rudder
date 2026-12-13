@@ -68,6 +68,7 @@ export function ExtraitDictee({
         )}
       </div>
       {urlAudio && (
+        // eslint-disable-next-line jsx-a11y/media-has-caption -- dictée de l'artisan, sa transcription est affichée à côté
         <audio controls src={urlAudio} className="h-10 w-full">
           Votre navigateur ne prend pas en charge la lecture audio.
         </audio>

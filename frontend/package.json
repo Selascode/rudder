@@ -21,7 +21,8 @@
     "test:watch": "vitest",
     "api:types": "openapi-typescript ../backend/openapi.json -o src/api/schema.d.ts",
     "api:types:backoffice": "openapi-typescript ../backend/openapi-backoffice.json -o src/backoffice/api/schema.d.ts",
-    "telephone": "vite --config vite.telephone.config.ts"
+    "telephone": "vite --config vite.telephone.config.ts",
+    "lint": "eslint . --max-warnings 0"
   },
   "dependencies": {
     "@capacitor/app": "^9.0.2",
@@ -50,6 +51,7 @@
     "@capacitor/android": "^9.2.0",
     "@capacitor/cli": "^9.2.0",
     "@capacitor/ios": "^9.2.0",
+    "@eslint/js": "^9.39.5",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
@@ -59,11 +61,15 @@
     "@types/react-dom": "^19.3.0",
     "@vite-pwa/assets-generator": "^2.0.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "fake-indexeddb": "^6.2.8",
     "jsdom": "^31.0.1",
     "openapi-typescript": "^7.13.0",
     "tailwindcss": "^4.3.5",
     "typescript": "~5.9.3",
+    "typescript-eslint": "^8.75.0",
     "vite": "^8.4.0",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2"

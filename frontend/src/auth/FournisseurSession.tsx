@@ -49,7 +49,7 @@ export function FournisseurSession({ children }: { children: ReactNode }) {
     () =>
       queryClient.getQueryCache().subscribe((evenement) => {
         if (evenement.type !== 'updated' || evenement.query.state.status !== 'success') return
-        const [cle] = evenement.query.queryKey
+        const [cle] = evenement.query.queryKey as readonly unknown[]
         if (cle === CLE_MOI[0]) completerSessionConnue({ prenom: queryClient.getQueryData<Moi>(CLE_MOI)?.utilisateur.prenom ?? null })
         if (cle === CLE_CONSENTEMENTS[0]) {
           const liste = queryClient.getQueryData<Consentement[]>(CLE_CONSENTEMENTS)

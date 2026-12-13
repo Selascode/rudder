@@ -77,7 +77,7 @@ export function NouveauChantier() {
   const navigate = useNavigate()
   // Depuis un devis (E10 bis 2) : retour au choix du chantier, chantier créé présélectionné ;
   // adresse citée dans la dictée préremplie (DEC-049).
-  const etat = useLocation().state
+  const etat: unknown = useLocation().state
   const retour = retourDemande(etat)
   const ajouter = useAjouterChantier(id)
   return (

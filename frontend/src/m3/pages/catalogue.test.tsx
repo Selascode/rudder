@@ -115,7 +115,7 @@ describe('navigation', () => {
 describe('E16 — Catalogue de prix', () => {
   it('compte les prestations réelles, regroupe par métier, ouvre le catalogue type et l’import PDF', async () => {
     simulerApi()
-    POST.mockResolvedValue(reponseApi(200, { metier: 'PLOMBERIE', libelle: 'Plomberie / Chauffage', nb_ajoutees: 10, nb_deja_presentes: 0 }) as never)
+    POST.mockResolvedValue(reponseApi(200, { metier: 'PLOMBERIE', libelle: 'Plomberie / Chauffage', nb_ajoutees: 10, nb_deja_presentes: 0 }))
     rendreApplication('/catalogue', connecte)
     expect(await screen.findByText('2 prestations actives')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Importer un fichier Excel / CSV' })).toHaveAttribute('href', '/catalogue/import')
@@ -135,7 +135,7 @@ describe('E16 — Catalogue de prix', () => {
   })
 
   it('affiche un état de chargement puis une erreur avec « Réessayer »', async () => {
-    GET.mockResolvedValueOnce(reponseApi(503, { detail: 'Service indisponible' }) as never)
+    GET.mockResolvedValueOnce(reponseApi(503, { detail: 'Service indisponible' }))
     rendreApplication('/catalogue', connecte)
     expect(screen.getByRole('status')).toHaveTextContent('Chargement du catalogue…')
     expect(await screen.findByRole('alert')).toHaveTextContent('Service indisponible')
@@ -210,7 +210,7 @@ describe('Fiche prestation', () => {
 
   it('crée la prestation avec prix, métier et alias vocaux, puis revient à la liste', async () => {
     simulerApi()
-    POST.mockResolvedValue(reponseApi(201, prestation({ id: 'p9' })) as never)
+    POST.mockResolvedValue(reponseApi(201, prestation({ id: 'p9' })))
     const { routeur } = rendreApplication('/catalogue/prestations/nouvelle', connecte)
     await remplir('32,5')
     await userEvent.selectOptions(screen.getByLabelText('Métier (facultatif)'), 'PLATRERIE')
@@ -233,7 +233,7 @@ describe('Fiche prestation', () => {
 
   it('crée une prestation sans prix : null, jamais 0', async () => {
     simulerApi()
-    POST.mockResolvedValue(reponseApi(201, forfait) as never)
+    POST.mockResolvedValue(reponseApi(201, forfait))
     rendreApplication('/catalogue/prestations/nouvelle', connecte)
     await remplir('')
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
@@ -242,14 +242,14 @@ describe('Fiche prestation', () => {
 
   it('affiche le doublon (409) sous la désignation ou sous les alias vocaux', async () => {
     simulerApi()
-    POST.mockResolvedValueOnce(reponseApi(409, { detail: 'Une prestation active porte déjà cette désignation' }) as never)
+    POST.mockResolvedValueOnce(reponseApi(409, { detail: 'Une prestation active porte déjà cette désignation' }))
     rendreApplication('/catalogue/prestations/nouvelle', connecte)
     await remplir('10')
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
     expect(await screen.findByText('Une prestation active porte déjà cette désignation')).toBeInTheDocument()
     expect(screen.getByLabelText('Désignation')).toHaveAttribute('aria-invalid', 'true')
 
-    POST.mockResolvedValueOnce(reponseApi(409, { detail: 'Un de ces alias vocaux est déjà utilisé par une autre prestation' }) as never)
+    POST.mockResolvedValueOnce(reponseApi(409, { detail: 'Un de ces alias vocaux est déjà utilisé par une autre prestation' }))
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
     expect(await screen.findByText('Un de ces alias vocaux est déjà utilisé par une autre prestation')).toBeInTheDocument()
   })
