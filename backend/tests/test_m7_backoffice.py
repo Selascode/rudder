@@ -38,7 +38,7 @@ from app.modules.m7_backoffice import membres, securite, totp
 from app.modules.m7_backoffice import repository as repo
 from app.modules.m7_backoffice.app import app as app_backoffice
 from app.modules.m7_backoffice.service import _mediane_minutes, _ratio
-from tests.conftest import OutboxEmailSender, RegistreComptes, owner_transaction
+from tests.conftest import OutboxEmailSender, RegistreComptes, ip_aleatoire, owner_transaction
 from tests.test_m1_auth import (
     NOUVEAU_MOT_DE_PASSE,
     Compte,
@@ -116,7 +116,8 @@ async def bo(outbox: OutboxEmailSender) -> AsyncIterator[AsyncClient]:
     app_backoffice.dependency_overrides[get_email_sender] = lambda: outbox
     try:
         async with AsyncClient(
-            transport=ASGITransport(app=app_backoffice), base_url="http://backoffice.test"
+            transport=ASGITransport(app=app_backoffice, client=(ip_aleatoire(), 4242)),
+            base_url="http://backoffice.test",
         ) as c:
             yield c
     finally:

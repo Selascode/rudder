@@ -96,8 +96,8 @@ async def verify_email(data: VerifyEmailRequest) -> MessageResponse:
 
 
 @router.post("/login", response_model=TokenResponse)
-async def login(data: LoginRequest, response: Response) -> TokenResponse:
-    access, expires_in, refresh = await service.login(data)
+async def login(data: LoginRequest, request: Request, response: Response) -> TokenResponse:
+    access, expires_in, refresh = await service.login(data, ip=_client_ip(request))
     return _token_response(response, access, expires_in, refresh)
 
 

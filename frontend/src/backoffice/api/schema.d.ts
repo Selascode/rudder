@@ -36,7 +36,7 @@ export interface paths {
         /**
          * Connexion
          * @description Mot de passe + code TOTP (MFA obligatoire). Réponse 401 unique quel que soit le
-         *     facteur en échec ; un code déjà utilisé est refusé.
+         *     facteur en échec ; un code déjà utilisé est refusé ; 429 après trop d'essais (DEC-075).
          */
         post: operations["connexion_admin_connexion_post"];
         delete?: never;

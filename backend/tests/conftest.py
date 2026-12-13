@@ -11,6 +11,7 @@ os.environ.setdefault(
     "BACKOFFICE_JWT_SECRET", "secret-back-office-de-test-ne-jamais-utiliser-en-prod"
 )
 
+import random  # noqa: E402
 from collections.abc import AsyncIterator, Iterable, Iterator  # noqa: E402
 from contextlib import asynccontextmanager  # noqa: E402
 from dataclasses import dataclass, field  # noqa: E402
@@ -174,9 +175,16 @@ def outbox() -> Iterator[OutboxEmailSender]:
     app.dependency_overrides.pop(get_email_sender, None)
 
 
+def ip_aleatoire() -> str:
+    """Adresse propre à chaque test : les essais de connexion (DEC-075) ne s'additionnent ni
+    d'un test à l'autre, ni d'une exécution à l'autre."""
+    return f"10.{random.randrange(256)}.{random.randrange(256)}.{random.randrange(1, 255)}"
+
+
 @pytest.fixture
 async def client() -> AsyncIterator[AsyncClient]:
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+    transport = ASGITransport(app=app, client=(ip_aleatoire(), 4242))
+    async with AsyncClient(transport=transport, base_url="http://test") as c:
         yield c
 
 

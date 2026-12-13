@@ -83,6 +83,9 @@ services:
       APP_NAME: ${APP_NAME:-Rudder}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      # Proxy de confiance : sans lui, tous les clients partagent l'adresse du proxy et le seuil
+      # de connexion par adresse (DEC-075) les bloquerait ensemble.
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1}
       # --- PostgreSQL (RG_06) : app_user et auth_user uniquement ---
       DATABASE_URL_APP: postgresql+asyncpg://app_user:${POSTGRES_APP_PASSWORD}@db:5432/${POSTGRES_DB:-rudder}
       DATABASE_URL_AUTH: postgresql+asyncpg://auth_user:${POSTGRES_AUTH_PASSWORD}@db:5432/${POSTGRES_DB:-rudder}
@@ -265,6 +268,7 @@ services:
       # Liens d'invitation : ils ouvrent la PWA des artisans.
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
       BACKOFFICE_CORS_ORIGINS: ${BACKOFFICE_CORS_ORIGINS:-}
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1}
       DATABASE_URL_BACKOFFICE: postgresql+asyncpg://backoffice_user:${POSTGRES_BACKOFFICE_PASSWORD:?définir POSTGRES_BACKOFFICE_PASSWORD dans .env}@db:5432/${POSTGRES_DB:-rudder}
       BACKOFFICE_JWT_SECRET: ${BACKOFFICE_JWT_SECRET:-}
       BACKOFFICE_JWT_EXPIRE_MINUTES: ${BACKOFFICE_JWT_EXPIRE_MINUTES:-30}

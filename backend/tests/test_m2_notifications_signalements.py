@@ -14,7 +14,7 @@ from app.modules.m2_ia.fournisseurs import (
     SimulateurExtraction,
     SimulateurTranscription,
 )
-from tests.conftest import OutboxEmailSender, RegistreComptes
+from tests.conftest import OutboxEmailSender, RegistreComptes, ip_aleatoire
 from tests.test_m1_auth import Compte
 from tests.test_m2_ia import _compte_ia, _ecrit
 
@@ -293,7 +293,8 @@ async def test_signalements_visibles_en_backoffice(
         secret_bo = await membres.creer(email_bo, "Équipe Test", "MotDePasse!Equipe2026")
         try:
             async with AsyncClient(
-                transport=ASGITransport(app=bo_module.app), base_url="http://backoffice"
+                transport=ASGITransport(app=bo_module.app, client=(ip_aleatoire(), 4242)),
+                base_url="http://backoffice",
             ) as bo:
                 login = await bo.post(
                     "/admin/connexion",

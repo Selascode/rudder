@@ -77,6 +77,7 @@ IA locale de test (PR #29, DEC-048, DEC-049) fusionnée. Parcours téléphone (`
 
 - [x] Audit, lot 1 (`fix/facturation-signature-lot1`) : 9 défauts corrigés avant tout pilote (solde net des acomptes, remise globale, avoirs, retards, code de signature, simulateurs, écran facture, conteneur `relances`). Migrations `0021` et `0022`. 753 tests pytest, 383 tests Vitest. DEC-070 à 072.
 - [x] Audit, lot 2 : intégration continue (`ci/integration-continue`, PR #48) et ESLint sur le frontend (`chore/eslint-frontend`). DEC-073, DEC-074.
+- [x] Audit, lot 2 : limite d'essais de connexion (`fix/m1-limite-connexion`), artisans et back-office, migration `0023`. DEC-075.
 
 ## Prochaine tâche
 0. **Faire valider DEC-070 par l'expert-comptable** (déduction des acomptes par lignes négatives, Factur-X) avant d'émettre une vraie facture de solde.
@@ -97,7 +98,8 @@ IA locale de test (PR #29, DEC-048, DEC-049) fusionnée. Parcours téléphone (`
 
 - **Liste des clients limitée à 200** (DEC-023) : la recherche est insensible aux accents (DEC-038) et paginée pour les prestations (DEC-029), pas encore pour les clients.
 - **Taille des requêtes au proxy** (DEC-028, DEC-034) : le fichier d'import et le logo sont reçus en entier avant le contrôle de leur taille (1 Mo, 2 Mo) ; limiter la taille du corps des requêtes en recette Scaleway.
-- **Back-office** (DEC-046) : ajouter `BACKOFFICE_JWT_SECRET` (32 caractères au moins, différent de `JWT_SECRET_KEY`) au `.env` avant `docker compose --profile backoffice up -d backoffice` ; créer les membres par `python -m app.modules.m7_backoffice.membres creer`. Aucune limite d'essais de connexion dans l'application : à poser au proxy en recette.
+- **Back-office** (DEC-046) : ajouter `BACKOFFICE_JWT_SECRET` (32 caractères au moins, différent de `JWT_SECRET_KEY`) au `.env` avant `docker compose --profile backoffice up -d backoffice` ; créer les membres par `python -m app.modules.m7_backoffice.membres creer`. Essais de connexion limités dans l'application (DEC-075).
+- **Proxy en recette** (DEC-075) : renseigner `FORWARDED_ALLOW_IPS` avec l'adresse du proxy HTTPS. Sans cela, tous les clients partagent son adresse et 50 échecs en 15 minutes bloquent la connexion de tout le monde.
 - **Migrations `0005` à `0010` à appliquer** sur toute base existante (`alembic upgrade head`) : sans elles, « Nouvelle version » (DEC-032), toute consultation d'un lien public (DEC-036), toute recherche (DEC-038), le worker IA (DEC-039) et la purge (DEC-041) échouent. Appliquées sur la base Docker locale.
 - **Image Docker `api` à reconstruire** : nouvelles dépendances `python-multipart`, `openpyxl`, `defusedxml`, `pillow` (3c), `weasyprint` et `jinja2` avec Pango / HarfBuzz (3d) (`docker compose up -d --build api`). Le service `api` exige désormais les variables S3 et `PUBLIC_LINK_TOKEN_PEPPER` dans `.env`. Ne jamais définir `OPENPYXL_DEFUSEDXML=False` : l'API refuse alors de démarrer.
 - **Type OpenAPI & montants texte (`RG_03`, DEC-069)** : résolu — `PrixHT`, `Quantite`, `TauxTva`, `MontantTexte` (`capital_social`), `PourcentageTexte` et `PourcentageStrictPositifTexte` refusent tous les nombres JSON (`422`) et s'exportent en `string` strict dans `openapi.json` / `schema.d.ts`.

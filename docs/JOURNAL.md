@@ -371,3 +371,10 @@
 - Fait : ESLint 9 (`npm run lint`, zéro avertissement, joué en CI) ; signalements corrigés (promesses oubliées, valeurs `any`, types inutiles dans les tests), règles sans objet désactivées avec leur raison.
 - Décision : DEC-074.
 - Vérifié : 383 tests Vitest, `tsc -b`, builds PWA et back-office ; un composant volontairement fautif est bien refusé (hooks et accessibilité).
+
+## 2026-12-13 — fix/m1-limite-connexion (audit, lot 2)
+- Fait : essais de connexion limités pour les artisans et pour l'équipe du back-office, code TOTP compris (migration `0023`, `m1_auth/tentatives.py`) ; réponse 429 avec délai d'attente, affichée telle quelle par les deux écrans ; `FORWARDED_ALLOW_IPS` transmis aux services `api` et `backoffice`.
+- Décision : DEC-075.
+- Vérifié : tests écrits d'abord (10 échecs sans le branchement), rafale simultanée comprise ; 774 tests pytest, 385 tests Vitest, `ruff`, `mypy`, `tsc -b`, ESLint, builds ; essai sur un vrai serveur (`X-Forwarded-For` cru seulement s'il vient du proxy déclaré).
+- Constat : `/auth/forgot-password` n'a aucun plafond d'envoi d'emails.
+- Reste : renseigner `FORWARDED_ALLOW_IPS` en recette ; suite du lot 2 (protection de `main`, tests de bout en bout, supervision, tri des skills).

@@ -481,3 +481,9 @@
 - **Choix** : `npm run lint` (`eslint.config.js`), zéro avertissement toléré, joué en CI. Règles recommandées de `typescript-eslint` (avec types), `react-hooks` et `jsx-a11y`. ESLint 9, car `jsx-a11y` ne prend pas encore en charge la version 10.
 - **Alternatives écartées** : Biome ou Oxlint (pas d'équivalent complet à `jsx-a11y` et aux règles typées) ; Prettier (reformaterait tout le code sans gain immédiat).
 - **Impact** : les règles désactivées le sont dans la configuration, avec leur raison. Dépendances de développement seulement.
+
+## DEC-075 — Limite d'essais de connexion, artisans et équipe (2026-12-13)
+- **Contexte** : aucun plafond dans l'application (DEC-046 le renvoyait au proxy) ; un mot de passe ou un code TOTP se devinait sans frein.
+- **Choix** : compteur en base (`0023`, `m1_auth/tentatives.py`) sur 15 minutes glissantes : 5 échecs par compte et adresse, 20 par compte, 50 par adresse (IPv6 au /64). Essai réservé avant la vérification, effacé en cas de succès ; un essai refusé ne compte pas ; la réinitialisation du mot de passe débloque. Réponse 429 identique pour un compte inconnu. Empreintes HMAC seulement, purgées au fil des connexions.
+- **Alternatives écartées** : proxy seul (ne connaît pas le compte) ; mémoire du processus (faux dès deux processus) ; Redis (service de plus) ; verrouillage du compte (une seule adresse bloquerait un artisan).
+- **Impact** : `alembic upgrade head` ; `FORWARDED_ALLOW_IPS` obligatoire derrière un proxy. Au moins 4 adresses coordonnées peuvent encore bloquer un compte 15 minutes.

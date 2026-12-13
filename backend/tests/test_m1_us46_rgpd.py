@@ -17,7 +17,7 @@ from app.core.database import DbRole, backoffice_transaction, get_sessionmaker, 
 from app.core.storage import deposer_objet, lister_objets
 from app.modules.m7_backoffice import app as bo_module
 from app.modules.m7_backoffice import membres, totp
-from tests.conftest import OutboxEmailSender, RegistreComptes, owner_transaction
+from tests.conftest import OutboxEmailSender, RegistreComptes, ip_aleatoire, owner_transaction
 from tests.test_m1_auth import Compte
 from tests.test_m2_ia import WEBM, _compte_ia, _ecrit, _vocal
 
@@ -335,7 +335,8 @@ async def test_cloture_backoffice_journalisee_et_isolation_roles(
         await deposer_objet(f"{reglages.S3_PREFIX_MEDIAS}{eid}/logo/bo.png", b"logo", "image/png")
 
         async with AsyncClient(
-            transport=ASGITransport(app=bo_module.app), base_url="http://backoffice"
+            transport=ASGITransport(app=bo_module.app, client=(ip_aleatoire(), 4242)),
+            base_url="http://backoffice",
         ) as bo:
             login = await bo.post(
                 "/admin/connexion",

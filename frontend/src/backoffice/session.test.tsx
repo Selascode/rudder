@@ -1,8 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiBo, jetonEquipe } from './api/client'
+import { Connexion } from './pages/Connexion'
 import { FournisseurEquipe, useSessionEquipe } from './session'
 
 const BASE = 'http://bo.test/bo-api'
@@ -90,5 +92,25 @@ describe('FournisseurEquipe', () => {
     expect(screen.getByText('déconnecté')).toBeInTheDocument()
     expect(screen.queryByText('expirée')).not.toBeInTheDocument()
     expect(jetonEquipe.lire()).toBeNull()
+  })
+})
+
+describe('Connexion de l’équipe', () => {
+  it('affiche le délai d’attente après trop d’essais (429)', async () => {
+    const detail = 'Trop de tentatives de connexion. Réessayez dans 12 minutes.'
+    vi.spyOn(apiBo, 'POST').mockResolvedValue({ data: undefined, error: { detail }, response: new Response(null, { status: 429 }) })
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <FournisseurEquipe>
+          <MemoryRouter>
+            <Connexion />
+          </MemoryRouter>
+        </FournisseurEquipe>
+      </QueryClientProvider>,
+    )
+    await userEvent.type(screen.getByLabelText('Email'), 'lea@rudder.example')
+    await userEvent.type(screen.getByLabelText('Mot de passe'), 'motdepasse-solide-1')
+    await userEvent.click(screen.getByRole('button', { name: 'Se connecter' }))
+    expect(await screen.findByText(detail)).toBeInTheDocument()
   })
 })

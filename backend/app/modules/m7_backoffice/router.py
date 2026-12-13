@@ -4,7 +4,6 @@ conteneur back-office (`app.modules.m7_backoffice.app`), jamais par l'API publiq
 import csv
 import io
 import json
-from collections.abc import AsyncIterator
 from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
@@ -16,11 +15,11 @@ from fastapi import (
     File,
     HTTPException,
     Query,
+    Request,
     Response,
     UploadFile,
     status,
 )
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import backoffice_transaction
 from app.core.mail import EmailSender, get_email_sender, invitation_pilote_email, send_safely
@@ -71,20 +70,16 @@ Sender = Annotated[EmailSender, Depends(get_email_sender)]
 StatutFiltre = Literal["ACTIF", "SUSPENDU", "CLOTURE"]
 
 
-async def _transaction_connexion() -> AsyncIterator[AsyncSession]:
-    async with backoffice_transaction() as s:
-        yield s
-
-
 @router.post("/connexion", response_model=JetonEquipe)
-async def connexion(
-    data: ConnexionEquipe,
-    s: Annotated[AsyncSession, Depends(_transaction_connexion, scope="function")],
-    response: Response,
-) -> JetonEquipe:
+async def connexion(data: ConnexionEquipe, request: Request, response: Response) -> JetonEquipe:
     """Mot de passe + code TOTP (MFA obligatoire). Réponse 401 unique quel que soit le
-    facteur en échec ; un code déjà utilisé est refusé."""
-    membre_id = await service.connecter(s, data)
+    facteur en échec ; un code déjà utilisé est refusé ; 429 après trop d'essais (DEC-075)."""
+    ip = request.client.host if request.client else None
+    async with backoffice_transaction() as s:
+        await comptes_bo.reserver_tentative_equipe(s, data.email, ip)
+    async with backoffice_transaction() as s:
+        membre_id = await service.connecter(s, data)
+        await comptes_bo.effacer_tentatives_equipe(s, data.email, ip)
     jeton, duree = securite.creer_jeton(membre_id)
     response.headers["Cache-Control"] = "no-store"
     return JetonEquipe(access_token=jeton, expires_in=duree)

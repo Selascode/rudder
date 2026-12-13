@@ -43,6 +43,7 @@ from app.core.storage import (
     supprimer_objet,
 )
 from app.modules.m1_auth import repository as repo
+from app.modules.m1_auth import tentatives
 from app.modules.m1_auth.constants import (
     CGU_VERSION,
     INVITATION_COLLABORATEUR_DUREE,
@@ -176,10 +177,14 @@ async def verify_email(token: str) -> None:
 # ---------------------------------------------------------------------------
 
 
-async def login(data: LoginRequest) -> tuple[str, int, str]:
+async def login(data: LoginRequest, *, ip: str | None) -> tuple[str, int, str]:
     """Retourne ``(access_token, expires_in, refresh_token_brut)``."""
     async with auth_transaction() as s:
         user = await repo.utilisateur_par_email(s, data.email)
+        # Essai compté AVANT la vérification, existant ou non (429 au-delà des seuils, DEC-075).
+        await tentatives.reserver(
+            s, tentatives.ARTISAN, data.email, ip, user["id"] if user else None
+        )
 
     # Toujours un hash Argon2 vérifié, même pour un email inconnu (temps de réponse constant).
     password_ok = await verify_password(
@@ -187,6 +192,8 @@ async def login(data: LoginRequest) -> tuple[str, int, str]:
     )
     if user is None or not password_ok:
         raise _http(status.HTTP_401_UNAUTHORIZED, "Identifiants invalides", bearer=True)
+    async with auth_transaction() as s:
+        await tentatives.effacer(s, tentatives.ARTISAN, data.email, ip)
     # États vérifiés APRÈS le mot de passe : ils ne sont révélés qu'au titulaire du compte.
     if not user["email_verifie"]:
         raise _http(status.HTTP_403_FORBIDDEN, "Adresse email non vérifiée")
@@ -288,6 +295,7 @@ async def reset_password(token: str, nouveau_mot_de_passe: str) -> None:
             )
             # Un nouveau mot de passe coupe toutes les sessions existantes.
             await repo.revoquer_sessions_utilisateur(s, utilisateur_id)
+            await repo.effacer_tentatives_utilisateur(s, utilisateur_id)
     except IntegrityError as exc:
         if repo.sqlstate(exc) == repo.CHECK_VIOLATION:
             raise _http(status.HTTP_400_BAD_REQUEST, "Lien expiré ou invalide") from None
