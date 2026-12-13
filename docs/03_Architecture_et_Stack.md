@@ -47,7 +47,10 @@
 | **M6. PDF, Envoi & Partage** | `m6_documents` | Génération et figeage PDF conforme sur S3 (`US-29`), envoi par email, création de lien public sécurisé (`/public/devis/{token}` avec `token_hash` SHA-256), consultation client en lecture seule (`US-32`) et notifications (`US-11`). | API Métier (`app_user` / `auth_user`) | **V1 Must** |
 | **M7. Administration & Onboarding** | `m7_backoffice` | Onboarding assisté des pilotes (`US-47`), gestion manuelle des abonnements `ACTIF`/`SUSPENDU` (`US-49`), métriques d’usage agrégées sans contenu métier (`US-48`). | Conteneur Back-office (`backoffice_user`) | **V1 Must** / **Should** (métriques) |
 | **M8. Jobs Planifiés RGPD & Queue** | `m8_jobs` | Purge planifiée des audios/transcriptions $\le 7$ jours (`US-45`), clôture/anonymisation (`US-46`) et rattrapage de file IA (`ix_demande_queue`). | Conteneur Jobs / Cron (`backoffice_user`) | **V1 Must** |
-| **Extensions V2 (prévues)** | *(Futurs modules)* | Facturation (acompte, finale, avenants, facturation électronique `US-41`), signature électronique, suivi chantier complet (`US-36`), paiement abonnement en ligne, import PDF de tarifs (`US-28`). | Nouveaux modules dans le même monolithe | **V2** |
+| **M9. Planning** | `m9_planning` | Interventions planifiées de l'artisan (table `intervention`), compteur du jour affiché sur l'accueil (DEC-058). | API Métier (`app_user`) | **Livré** (E22, aucune US) |
+| **M10. Facturation** | `m10_facturation` | Factures d'acompte, de situation, de solde et finales, avoirs, numérotation continue `F-AAAA-NNN` / `AV-AAAA-NNN`, règlements, Factur-X EN 16931 et transmission à une PDP partenaire (`US-39`, `US-41`, DEC-064). | API Métier (`app_user`) | **V2** |
+| **M11. Abonnement en ligne** | `m11_abonnement` | Abonnement Stripe Billing (carte et SEPA, essai de 14 jours), Checkout, portail client, webhooks signés et idempotents (`US-49` V2, DEC-065). | API Métier (`app_user`) ; webhook Stripe sous `auth_user` | **V2** |
+| **Extensions V2 des modules existants** | `m1_auth`, `m3_catalogue`, `m4_clients`, `m5_devis`, `m6_documents`, `m8_jobs` | Équipe (`US-03`), import PDF de tarifs (`US-28`), dossier client complet (`US-36`), avenants (`US-22`), relances (`US-37`), signature électronique simple (`US-38`). | Rôles de chaque module | **V2** |
 
 ---
 
@@ -335,6 +338,8 @@ CI_MIG --> PG : SQL direct (owner)\n[Uniquement lors des releases]
 ```text
 btp-assist/
 ├── CLAUDE.md                   # Règles permanentes du projet
+├── .graphifyignore             # Exclusions du graphe de connaissances (DEC-066)
+├── graphify-out/               # Graphe du code et des docs : local, non versionné, régénérable
 ├── docker-compose.yml          # PostgreSQL 15+ + MinIO (S3 local) + Mailpit (Emails locaux)
 ├── frontend/                   # React + TypeScript + Vite (PWA, Portail Public, Back-office)
 └── backend/                    # Python 3.12 + FastAPI
@@ -350,7 +355,10 @@ btp-assist/
             ├── m5_devis/       # Moteur de calcul HT/TVA/TTC, validation, versions
             ├── m6_documents/   # Génération PDF, envoi email, lien public sécurisé
             ├── m7_backoffice/  # Onboarding pilotes, abonnements manuels
-            └── m8_jobs/        # Purge RGPD <= 7 jours, rattrapage de file
+            ├── m8_jobs/        # Purge RGPD <= 7 jours, rattrapage de file, relances
+            ├── m9_planning/    # Interventions planifiées
+            ├── m10_facturation/ # Factures, avoirs, Factur-X, PDP
+            └── m11_abonnement/ # Abonnement Stripe Billing
 ```
 
 ### Méthode des « tranches verticales » (Ordre d'implémentation V1)

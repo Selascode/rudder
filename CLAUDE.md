@@ -28,6 +28,9 @@ Le backend est découpé dans `backend/app/modules/` :
 - `m6_documents` : Génération PDF figé sur S3, envoi email, lien public `/public/devis/{token}`.
 - `m7_backoffice` : Onboarding pilotes, abonnements manuels (`ACTIF`/`SUSPENDU`), métriques agrégées sans contenu métier.
 - `m8_jobs` : Purge RGPD audios/transcriptions (≤ 7 jours), rattrapage de file.
+- `m9_planning` : Interventions planifiées de l'artisan (table `intervention`), compteur du jour.
+- `m10_facturation` : Factures (acompte, situation, solde, finale) et avoirs, numérotation sans trou, règlements, Factur-X EN 16931, transmission à une PDP partenaire.
+- `m11_abonnement` : Abonnement Stripe Billing (Checkout, portail client, webhooks signés HMAC et idempotents).
 
 **Isolation des modules** : un module ne doit JAMAIS écrire directement dans les tables SQL d'un autre module. Il passe uniquement par les services/contrats exposés par le module propriétaire.
 
@@ -45,6 +48,10 @@ Ne charge pas tout le dossier `docs/` d'office. Lis uniquement le fichier requis
 - `docs/02_MPD_Base_De_Donnees.sql` : Schéma initial FIGÉ (tables, rôles, triggers, fonctions, politiques RLS), appliqué par la migration `0001`. **Ne jamais le modifier.**
 - `backend/alembic/versions/` : **source de vérité vivante du schéma**. Toute évolution (table, fonction, GRANT, RLS) passe par une migration `0002+`, jamais par une édition du MPD ; lire le MPD **puis** les migrations postérieures à `0001`.
 - `docs/01_User_Stories_V1.md`, `docs/03_Architecture_et_Stack.md`, `docs/04_Diagrammes_Flux.md`, `docs/05_Identite_Visuelle_Rudder.md`, `docs/06_Conformite_Legale_RGPD.md`.
+- **Graphe graphify** (DEC-066, règles d'usage dans la section `## graphify` en fin de fichier) : sert à trouver quel fichier ou quelle section lire. Il est local (`graphify-out/`, non versionné) ; s'il est absent, travailler normalement ou le créer avec `graphify update .`. Limites à connaître :
+  - **SQL des migrations `0002+` absent** (écrit dans des chaînes Python) : pour une table, une fonction, un GRANT ou une politique RLS, chercher dans `backend/alembic/versions/`. Le graphe ne voit que le schéma initial `0001`.
+  - **`graphify importers` sur un contrat** : donner le module pointé (`app.modules.m5_devis.contrat`), jamais le chemin, qui mélange tous les `contrat.py`.
+  - Le graphe oriente, il ne prouve rien : un audit RLS ou de conformité se fait sur le code source.
 
 ## 6. Règles de travail & Traçabilité
 - **Plan avant action** : Toujours proposer un plan court (fichiers touchés, arbitrages) avant de modifier plus de 2 fichiers.
@@ -62,3 +69,14 @@ Ne charge pas tout le dossier `docs/` d'office. Lis uniquement le fichier requis
 - En début de session : lire docs/AVANCEMENT.md et les 3 dernières entrées de docs/JOURNAL.md, puis résumer où on en est avant toute action.
 - En fin de tâche (avant la PR) : mettre à jour docs/AVANCEMENT.md et ajouter une entrée datée dans docs/JOURNAL.md, dans le même commit que le code.
 - Toute décision technique ou métier non triviale est consignée (journal ou fichier de décisions).
+
+## graphify
+
+This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+
+Rules:
+- When graphify-out/graph.json exists, use the graph before your first grep, search or source-file read for a codebase question, and put this rule in every subagent prompt that explores code. For a precise structural lookup, run a terse `file:line` command — `graphify def NAME`, `graphify callers NAME` / `graphify callees NAME` (add `--depth 3` for callers of callers), `graphify chain FROM TO`, `graphify importers FILE`, `graphify tests NAME`, or `graphify outline FILE`; `callers` already cross-checks with rg, so do not grep again to confirm. Use `graphify query "<question>"` for a broad question about how a feature spans files. Read raw files only for the lines these commands point to. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. When the answer is under a Markdown heading, `graphify section "<heading>"` prints that section's text, so the .md need not be opened. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
+- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
+- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
+- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
+- A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.

@@ -1,0 +1,23 @@
+# Exclusions du graphe de connaissances graphify (DEC-066).
+# S'ajoute à .gitignore, que graphify applique déjà (.env, dist/, node_modules/...).
+
+# --- Skills tierces et outillage d'agents : hors du produit Rudder ---
+.claude/
+.agents/
+frontend/.agents/
+
+# --- Configuration locale contenant des identifiants de développement ---
+.mcp.json
+
+# --- Fichiers générés (la source est le code, pas l'export) ---
+backend/openapi.json
+backend/openapi-backoffice.json
+frontend/src/api/schema.d.ts
+frontend/src/backoffice/api/schema.d.ts
+package-lock.json
+uv.lock
+
+# --- Binaires et jeux d'essai sans structure utile ---
+frontend/public/
+backend/tests/fichiers/
+backend/app/modules/m6_documents/polices/

@@ -3,6 +3,8 @@ import { Link, Navigate, useLocation } from 'react-router'
 import { conditionsAcceptees, useConsentements } from '../m1/requetes'
 import { BandeauNotifications } from '../m2/BandeauNotifications'
 import { SynchroDictees } from '../m2/SynchroDictees'
+import { SynchroHorsLigne } from '../horsLigne/SynchroHorsLigne'
+import { GabaritApplication } from '../ui/GabaritApplication'
 import { Icone } from '../ui/Icone'
 import { useSession } from './contexte'
 
@@ -21,7 +23,7 @@ function EcranHorsLigne() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-[480px] flex-col gap-4 px-6 pt-16">
       <h1 className="text-ecran font-extrabold">Indisponible hors ligne</h1>
-      <p className="text-corps text-secondary">Cet écran a besoin du réseau. La dictée, elle, fonctionne hors ligne.</p>
+      <p className="text-corps text-secondary">Cet écran a besoin du réseau. La dictée et vos listes synchronisées restent accessibles.</p>
       <Link
         to="/devis/nouveau"
         className="flex h-14 items-center justify-center rounded-cta bg-primary text-[17px] font-bold text-text shadow-[0_8px_20px_rgb(67_191_162/0.4)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus"
@@ -30,6 +32,9 @@ function EcranHorsLigne() {
       </Link>
       <Link to="/devis/dictees" className="flex h-12 items-center justify-center text-corps font-bold text-accent">
         Mes dictées
+      </Link>
+      <Link to="/devis" className="flex h-12 items-center justify-center text-corps font-bold text-accent">
+        Mes devis (hors ligne)
       </Link>
       <Link to="/accueil" className="flex h-12 items-center justify-center text-corps font-bold text-accent">
         Accueil
@@ -85,16 +90,17 @@ export function RouteProtegee({
   if (statut === 'deconnecte') return <Navigate to="/connexion" replace state={{ depuis: location.pathname }} />
   if (statut === 'hors-ligne') {
     return (
-      <>
+      <GabaritApplication>
         <BandeauHorsLigne />
         {horsLigne ? children : <EcranHorsLigne />}
-      </>
+      </GabaritApplication>
     )
   }
   return (
-    <>
+    <GabaritApplication>
       <SynchroDictees />
+      <SynchroHorsLigne />
       {sansPorte ? children : <PorteConditions>{children}</PorteConditions>}
-    </>
+    </GabaritApplication>
   )
 }

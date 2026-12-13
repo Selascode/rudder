@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { BandeauLectureHorsLigne } from '../../horsLigne/SynchroHorsLigne'
 import { nombreEnTexte } from '../../listes'
 import { BandeauDictees } from '../../m2/suivi'
 import { formaterEuros } from '../../montants'
@@ -12,7 +13,7 @@ import { Icone } from '../../ui/Icone'
 import { useDiffere } from '../../useDiffere'
 import { dateCourte, type ResumeDevis } from '../devis'
 import { type FiltreDevis, useCompteursDevis, usePagesDevis } from '../requetes'
-import { BadgeStatut } from './commun'
+import { BadgeAvenant, BadgeStatut } from './commun'
 
 /** Filtres de D06, plus « Validés » (validés, pas encore envoyés : DEC-033). */
 const FILTRES: Array<{ valeur: FiltreDevis; libelle: string }> = [
@@ -46,7 +47,7 @@ export function ListeDevis() {
   const taux = compteurs?.taux_acceptation != null ? `${compteurs.taux_acceptation.replace('.', ',')} %` : '—'
 
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg">
+    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg lg:max-w-5xl">
       <EnTeteEcran
         titre="Devis"
         retour="/accueil"
@@ -54,6 +55,7 @@ export function ListeDevis() {
         sousTitre={affiches === undefined ? '…' : nombreEnTexte(affiches.length, 'devis', 'devis', liste.hasNextPage)}
       />
       <main className="flex flex-col gap-4 px-6 py-5">
+        <BandeauLectureHorsLigne />
         <BandeauDictees />
         <ChampRecherche libelle="Rechercher un devis" placeholder="Rechercher un client, un devis…" value={recherche} onChange={(e) => setRecherche(e.target.value)} />
         <div role="group" aria-label="Filtres" className="-mx-6 flex gap-2 overflow-x-auto px-6 pb-1">
@@ -108,8 +110,9 @@ export function ListeDevis() {
                     <span className="block text-meta text-secondary">
                       {[referenceDevis(d), d.client_nom ?? 'Client à choisir'].join(' · ')}
                     </span>
-                    <span className="mt-1 flex items-center gap-2">
+                    <span className="mt-1 flex flex-wrap items-center gap-2">
                       <BadgeStatut devis={d} />
+                      {d.type_devis === 'AVENANT' && <BadgeAvenant />}
                       <span className="text-meta text-secondary">{dateUtile(d)}</span>
                     </span>
                   </span>

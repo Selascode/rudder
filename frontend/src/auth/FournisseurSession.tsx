@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { api } from '../api/client'
+import { viderCacheHorsLigne } from '../horsLigne/cacheLocal'
 import { CLE_CONSENTEMENTS, CLE_MOI, type Consentement, consentementActif, type Moi } from '../m1/requetes'
 import { viderCaptures } from '../m2/file'
 import { ContexteSession, type Session, type StatutSession } from './contexte'
@@ -68,7 +69,10 @@ export function FournisseurSession({ children }: { children: ReactNode }) {
         oublierSessionConnue()
         definirJeton(null)
         queryClient.clear()
-        await viderCaptures().catch(() => undefined)
+        await Promise.all([
+          viderCaptures().catch(() => undefined),
+          viderCacheHorsLigne().catch(() => undefined),
+        ])
       },
     }),
     [statut, queryClient],

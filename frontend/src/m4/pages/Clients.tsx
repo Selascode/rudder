@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { BandeauLectureHorsLigne } from '../../horsLigne/SynchroHorsLigne'
 import { nombreEnTexte } from '../../listes'
 import { Badge } from '../../ui/Badge'
 import { Bouton } from '../../ui/Bouton'
@@ -50,7 +51,7 @@ export function Clients() {
   const liste = clients.data?.pages.flat()
 
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg">
+    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg lg:max-w-5xl">
       <EnTeteEcran
         titre="Clients"
         retour="/accueil"
@@ -58,6 +59,7 @@ export function Clients() {
         sousTitre={liste === undefined ? '…' : nombreEnTexte(liste.length, 'client', 'clients', clients.hasNextPage)}
       />
       <main className="flex flex-col gap-4 px-6 py-5">
+        <BandeauLectureHorsLigne />
         <ChampRecherche libelle="Rechercher un client" placeholder="Nom du client…" value={recherche} onChange={(e) => setRecherche(e.target.value)} />
         <div role="group" aria-label="Filtres" className="-mx-6 flex gap-2 overflow-x-auto px-6 pb-1">
           {FILTRES.map((f) => (

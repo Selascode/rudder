@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from 'react'
 import { useParams } from 'react-router'
+import { BandeauLectureHorsLigne } from '../../horsLigne/SynchroHorsLigne'
 import { formaterEuros } from '../../montants'
 import { Badge } from '../../ui/Badge'
 import { Bouton } from '../../ui/Bouton'
@@ -19,6 +20,10 @@ export function BadgeStatut({ devis }: { devis: Pick<Devis, 'statut' | 'archive_
   return <Badge ton={ton}>{libelleStatut(devis)}</Badge>
 }
 
+export function BadgeAvenant() {
+  return <Badge ton="accent">Avenant</Badge>
+}
+
 /** En-tête d'un devis (E10, E10 bis, E11) : titre « objet — client », statut et numéro. */
 export function EnTeteDevis({ devis, retour, statut, action }: { devis: Devis; retour: string; statut?: string; action?: ReactNode }) {
   return <EnTeteCompact titre={titreDevis(devis)} statut={statut ?? `${libelleStatut(devis)} · ${numeroDevis(devis)}`} retour={retour} action={action} />
@@ -32,7 +37,8 @@ export function GabaritDevis({ retour, contenu }: { retour: (id: string) => stri
   const { id = '' } = useParams()
   const devis = useDevis(id)
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg">
+    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg lg:max-w-5xl">
+      <BandeauLectureHorsLigne />
       {devis.data ? (
         contenu(devis.data)
       ) : (

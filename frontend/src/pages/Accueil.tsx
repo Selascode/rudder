@@ -33,9 +33,9 @@ export function Accueil() {
   const navigate = useNavigate()
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col bg-bg">
+    <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col bg-bg lg:max-w-none">
       <EnTete prenom={prenom} entreprise={moi.data?.entreprise} />
-      <div className="relative z-10 -mt-12 grid grid-cols-2 gap-3 px-6">
+      <div className="relative z-10 -mt-12 grid grid-cols-2 gap-3 px-6 lg:px-8">
         <CarteChiffre
           vers="/devis"
           icone="document"
@@ -51,7 +51,7 @@ export function Accueil() {
           detail={compteurs?.a_valider != null ? (compteurs.a_valider > 0 ? `${compteurs.a_valider} à valider` : 'en suivi') : undefined}
         />
       </div>
-      <main className="flex flex-1 flex-col gap-6 px-6 pt-6 pb-28">
+      <main className="flex flex-1 flex-col gap-6 px-6 pt-6 pb-28 lg:px-8">
         {moi.isPending && !horsLigne && <p className="text-corps text-secondary">Chargement…</p>}
         {profilComplet && <Alerte ton="succes">Profil complet : vos devis porteront toutes les mentions de votre entreprise.</Alerte>}
         {moi.data && !moi.data.entreprise.profil_complet && (
@@ -75,7 +75,7 @@ export function Accueil() {
         {!horsLigne && <BandeauPrix />}
       </main>
       {/* /devis/nouveau décide : E27 sans consentement, dictée sinon. */}
-      <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-[480px] bg-linear-to-t from-bg via-bg to-transparent px-6 pt-6 pb-6">
+      <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-[480px] bg-linear-to-t from-bg via-bg to-transparent px-6 pt-6 pb-6 lg:static lg:mx-0 lg:max-w-none lg:bg-none lg:px-8 lg:pt-0 lg:pb-8">
         <Bouton pleineLargeur onClick={() => navigate('/devis/nouveau')}>
           <Icone nom="plus" className="size-5 text-text" />
           Nouveau devis
@@ -91,8 +91,11 @@ function profilCompletAnnonce(etat: unknown): boolean {
 }
 
 const STATUTS_ABONNEMENT: Record<string, { libelle: string; pastille: string; texte: string }> = {
+  ESSAI: { libelle: 'Essai gratuit (14 j)', pastille: 'bg-primary', texte: 'text-primary' },
   ACTIF: { libelle: 'Abonnement actif', pastille: 'bg-primary', texte: 'text-primary' },
+  IMPAYE: { libelle: 'Paiement en attente', pastille: 'bg-warning', texte: 'text-warning' },
   SUSPENDU: { libelle: 'Abonnement suspendu', pastille: 'bg-warning', texte: 'text-warning' },
+  ANNULE: { libelle: 'Abonnement résilié', pastille: 'bg-error', texte: 'text-error' },
   CLOTURE: { libelle: 'Compte clôturé', pastille: 'bg-error', texte: 'text-error' },
 }
 
@@ -171,8 +174,10 @@ function Menu({ id, onFermer }: { id: string; onFermer: () => void }) {
     <FenetreFlottante id={id} titre="Menu" onFermer={onFermer}>
       <nav aria-label="Menu">
         <ul className="flex flex-col gap-1">
+          {lien('/factures', 'document', 'Factures', 'Acomptes, solde, Factur-X et règlements')}
           {lien('/catalogue', 'liste', 'Catalogue de prix', 'Prestations, unités et prix')}
           {lien('/devis/dictees', 'micro', 'Mes dictées', 'Envoi et traitement par l’IA')}
+          {lien('/parametres', 'parametres', 'Paramètres', 'Entreprise, équipe, relances et PDP')}
           {lien('/onboarding/entreprise', 'entreprise', 'Profil de l’entreprise', 'Mentions légales, assurance, paiement')}
           {lien('/confidentialite', 'bouclier', 'Confidentialité et données', 'Consentements et données personnelles')}
         </ul>
@@ -225,12 +230,15 @@ function AccesRapides({ horsLigne }: { horsLigne: boolean }) {
       <h2 id="titre-acces-rapides" className="text-section font-extrabold">
         Accès rapides
       </h2>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Raccourci vers="/clients" icone="repertoire" titre="Clients">
           {nombreClients === undefined ? 'Coordonnées et chantiers' : pluriel(nombreClients, 'contact', 'Aucun contact')}
         </Raccourci>
         <Raccourci vers="/devis" icone="documentValide" titre="Devis">
           {aValider === undefined ? 'Brouillons et suivi' : aValider > 0 ? <Badge ton="alerte">{aValider} à valider</Badge> : 'Rien à valider'}
+        </Raccourci>
+        <Raccourci vers="/factures" icone="document" titre="Factures">
+          Factur-X &amp; paiements
         </Raccourci>
         <Raccourci vers="/planning" icone="calendrier" titre="Planning">
           {interventionsJour === undefined

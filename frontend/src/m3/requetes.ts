@@ -2,6 +2,8 @@ import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClie
 import { api } from '../api/client'
 import { type EchecApi, messageErreur } from '../api/erreurs'
 import type { components } from '../api/schema'
+import { lirePrestationsCache, sauvegarderPrestationsCache } from '../horsLigne/cacheLocal'
+import { useStatutSession } from '../horsLigne/useStatutSession'
 import { LIMITE_LISTE } from '../listes'
 import type { Metier, MetierCatalogue, Prestation, ResultatCatalogueMetier } from './catalogue'
 import { NOM_MODELE, type ResultatImport, telecharger } from './importCsv'
@@ -11,14 +13,38 @@ type MiseAJour = components['schemas']['PrestationUpdate']
 
 const CLE = ['prestations'] as const
 
+function filtrerPrestationsLocales(
+  liste: Prestation[],
+  { q, actif, metier }: { q: string; actif?: boolean; metier?: Metier },
+) {
+  const terme = q.trim().toLowerCase()
+  return liste.filter((p) => {
+    if (actif !== undefined && p.actif !== actif) return false
+    if (metier && p.metier !== metier) return false
+    if (!terme) return true
+    return (
+      p.designation.toLowerCase().includes(terme) ||
+      p.unite.toLowerCase().includes(terme) ||
+      p.alias.some((a) => a.toLowerCase().includes(terme))
+    )
+  })
+}
+
 /** GET /prestations : première page (200 au plus), actives par défaut (E16). */
 export function usePrestations({ q = '', inclureInactives = false }: { q?: string; inclureInactives?: boolean } = {}) {
+  const statutSession = useStatutSession()
+  const horsLigne = statutSession === 'hors-ligne'
   return useQuery({
-    queryKey: [...CLE, 'liste', { q, inclureInactives }],
+    queryKey: [...CLE, 'liste', { q, inclureInactives, horsLigne }],
     placeholderData: keepPreviousData, // pas d'écran vide entre deux frappes
     queryFn: async () => {
+      if (horsLigne) {
+        const cache = await lirePrestationsCache()
+        return filtrerPrestationsLocales(cache, { q, actif: inclureInactives ? undefined : true })
+      }
       const { data, error } = await api.GET('/prestations', { params: { query: { q: q || undefined, inclure_inactives: inclureInactives } } })
       if (!data) throw new Error(messageErreur(error, 'Impossible de charger le catalogue.'))
+      if (q === '' && !inclureInactives) void sauvegarderPrestationsCache(data)
       return data
     },
   })
@@ -29,15 +55,23 @@ export function usePrestations({ q = '', inclureInactives = false }: { q?: strin
  * `actif` filtre exactement (actives ou désactivées), `metier` filtre par métier (US-26).
  */
 export function usePagesPrestations({ q, actif, metier }: { q: string; actif: boolean; metier?: Metier }) {
+  const statutSession = useStatutSession()
+  const horsLigne = statutSession === 'hors-ligne'
   return useInfiniteQuery({
-    queryKey: [...CLE, 'liste', 'pages', { q, actif, metier }],
+    queryKey: [...CLE, 'liste', 'pages', { q, actif, metier, horsLigne }],
     placeholderData: keepPreviousData,
     initialPageParam: 0,
     queryFn: async ({ pageParam }) => {
+      if (horsLigne) {
+        if (pageParam > 0) return []
+        const cache = await lirePrestationsCache()
+        return filtrerPrestationsLocales(cache, { q, actif, metier })
+      }
       const { data, error } = await api.GET('/prestations', {
         params: { query: { q: q || undefined, actif, metier: metier || undefined, decalage: pageParam } },
       })
       if (!data) throw new Error(messageErreur(error, 'Impossible de charger le catalogue.'))
+      if (pageParam === 0 && q === '' && actif && !metier) void sauvegarderPrestationsCache(data)
       return data
     },
     // Page pleine : il peut en rester (une page suivante vide se termine simplement).

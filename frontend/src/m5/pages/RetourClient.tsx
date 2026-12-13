@@ -1,19 +1,28 @@
 import { type FormEvent, useId, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
 import { messageErreur } from '../../api/erreurs'
+import { useCreerFactureDepuisDevis } from '../../m10/requetes'
+import { telechargerFichier } from '../../m6/partage'
 import { formaterEuros } from '../../montants'
 import { useCreerIntervention } from '../../planning/requetes'
 import { Alerte } from '../../ui/Alerte'
 import { BarreActions } from '../../ui/BarreActions'
 import { Bouton } from '../../ui/Bouton'
+import { Carte } from '../../ui/Carte'
 import { ChampTexte } from '../../ui/ChampTexte'
 import { cx } from '../../ui/classes'
 import { FenetreFlottante } from '../../ui/FenetreFlottante'
 import { Icone } from '../../ui/Icone'
 import { ZoneTexte } from '../../ui/ZoneTexte'
 import { dateCourte, type Devis, numeroDevis, titreDevis } from '../devis'
-import { useActionDevis, useEnvoyerCopieAcceptee } from '../requetes'
+import {
+  useActionDevis,
+  useEnvoyerCopieAcceptee,
+  useSignatureDevis,
+  useTelechargerPdfSigneDevis,
+} from '../requetes'
 import { ActionSuite, BadgeStatut, Confirmation, GabaritDevis } from './commun'
+import { PanneauRelancesDevis } from './PanneauRelancesDevis'
 
 /** Frise Créé → Validé → Envoyé → Accepté / Refusé : étapes franchies, dates de l'API. */
 function Frise({ devis }: { devis: Devis }) {
@@ -170,6 +179,32 @@ function Contenu({ devis }: { devis: Devis }) {
   const accepte = devis.statut === 'ACCEPTE'
   const archive = devis.archive_le !== null
   const derniere = devis.versions.at(-1)?.id === devis.id
+  const signature = useSignatureDevis(devis.id, accepte)
+  const pdfSigne = useTelechargerPdfSigneDevis(devis.id)
+  const creerFacture = useCreerFactureDepuisDevis(devis.id)
+  const [erreurFacture, setErreurFacture] = useState<string | null>(null)
+
+  function lancerFacture(type_facture: 'ACOMPTE' | 'FINALE') {
+    setErreurFacture(null)
+    creerFacture.mutate(
+      {
+        type_facture,
+        pourcentage_acompte: type_facture === 'ACOMPTE' ? (devis.acompte_pourcentage ?? '30') : null,
+      },
+      {
+        onSuccess: (f) => navigate(`/factures/${f.id}`),
+        onError: (err) => setErreurFacture(messageErreur(err.erreur, 'Impossible de préparer la facture.')),
+      },
+    )
+  }
+
+  function telechargerAttestationSignee() {
+    pdfSigne.mutate(undefined, {
+      onSuccess: (blob) => {
+        telechargerFichier(new File([blob], `Devis-signe-${numeroDevis(devis)}.pdf`, { type: 'application/pdf' }))
+      },
+    })
+  }
 
   if (!accepte && devis.statut !== 'REFUSE') return <Navigate to={`/devis/${devis.id}`} replace />
 
@@ -266,6 +301,47 @@ function Contenu({ devis }: { devis: Devis }) {
                   sousTitre="Copie PDF horodatée par e-mail au client"
                   onClick={() => setCopieOuverte(true)}
                 />
+                {signature.data && (
+                  <Carte titre="Signature électronique eIDAS">
+                    <p className="text-corps font-bold text-text">
+                      Signé par {signature.data.signataire_nom} le {dateCourte(signature.data.signe_le)}
+                    </p>
+                    <p className="text-meta text-secondary">
+                      Canal OTP : {signature.data.canal_otp === 'SMS' ? 'SMS' : 'E-mail'} · Mention : « {signature.data.mention_accord} »
+                    </p>
+                    <p className="truncate font-mono text-[11px] text-secondary">
+                      Empreinte SHA-256 : {signature.data.hash_pdf_signe ?? signature.data.hash_pdf_original}
+                    </p>
+                    {signature.data.pdf_signe_disponible && (
+                      <Bouton variante="secondaire" enCours={pdfSigne.isPending} onClick={telechargerAttestationSignee}>
+                        Télécharger le PDF signé
+                      </Bouton>
+                    )}
+                  </Carte>
+                )}
+                <Carte titre="Facturation">
+                  <p className="text-meta text-secondary">Générez directement une facture d’acompte ou finale (Factur-X) à partir de ce devis accepté.</p>
+                  {erreurFacture && <Alerte ton="erreur">{erreurFacture}</Alerte>}
+                  <div className="flex flex-wrap gap-3">
+                    {devis.acompte_pourcentage && (
+                      <Bouton
+                        variante="secondaire"
+                        className="flex-1"
+                        disabled={creerFacture.isPending}
+                        onClick={() => lancerFacture('ACOMPTE')}
+                      >
+                        Facture d’acompte
+                      </Bouton>
+                    )}
+                    <Bouton
+                      className="flex-1"
+                      disabled={creerFacture.isPending}
+                      onClick={() => lancerFacture('FINALE')}
+                    >
+                      Créer la facture finale
+                    </Bouton>
+                  </div>
+                </Carte>
               </>
             ) : (
               <>
@@ -293,6 +369,7 @@ function Contenu({ devis }: { devis: Devis }) {
             )}
           </>
         )}
+        <PanneauRelancesDevis devis={devis} permettreEnvoi={false} />
         {action.error && <Alerte ton="erreur">{messageErreur(action.error.erreur)}</Alerte>}
       </main>
       <BarreActions>

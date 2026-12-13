@@ -2,20 +2,25 @@ import type { ReactNode } from 'react'
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
 import { RouteProtegee } from './auth/RouteProtegee'
 import { AccepterConditions } from './m1/pages/AccepterConditions'
+import { AccepterInvitation } from './m1/pages/AccepterInvitation'
 import { Confidentialite } from './m1/pages/Confidentialite'
 import { Connexion } from './m1/pages/Connexion'
 import { ConsentementDictee } from './m1/pages/ConsentementDictee'
 import { DicteeRefusee } from './m1/pages/DicteeRefusee'
+import { Equipe } from './m1/pages/Equipe'
 import { Inscription } from './m1/pages/Inscription'
 import { LienExpire } from './m1/pages/LienExpire'
 import { MonCompte } from './m1/pages/MonCompte'
 import { MotDePasseOublie } from './m1/pages/MotDePasseOublie'
 import { NouveauMotDePasse } from './m1/pages/NouveauMotDePasse'
+import { Parametres } from './m1/pages/Parametres'
 import { VerificationEmail } from './m1/pages/VerificationEmail'
 import { VerificationEnvoyee } from './m1/pages/VerificationEnvoyee'
 import { EtapeAssurance } from './m1/onboarding/EtapeAssurance'
 import { EtapeIdentite } from './m1/onboarding/EtapeIdentite'
 import { EtapePaiement } from './m1/onboarding/EtapePaiement'
+import { EditionFacture } from './m10/pages/EditionFacture'
+import { ListeFactures } from './m10/pages/ListeFactures'
 import { Catalogue } from './m3/pages/Catalogue'
 import { FichePrestation, NouvellePrestation } from './m3/pages/FichePrestation'
 import { ImportCatalogue } from './m3/pages/ImportCatalogue'
@@ -57,6 +62,7 @@ export const routesPubliques: RouteObject[] = [
   { path: '/comment-ca-marche', element: <PageCommentCaMarche /> },
   { path: '/tarifs', element: <PageTarifs /> },
   { path: '/public/devis/:jeton', element: <ReponsePublique /> },
+  { path: '/invitation-collaborateur', element: <AccepterInvitation /> },
 ]
 
 /**
@@ -67,12 +73,12 @@ export const routesPubliques: RouteObject[] = [
 const ecransProteges: Array<{ path: string; element: ReactNode; horsLigne?: boolean; sansPorte?: boolean }> = [
   { path: 'conditions', element: <AccepterConditions />, sansPorte: true },
   { path: 'accueil', element: <Accueil />, horsLigne: true },
-  { path: 'devis', element: <ListeDevis /> },
+  { path: 'devis', element: <ListeDevis />, horsLigne: true },
   { path: 'devis/nouveau', element: <NouveauDevis />, horsLigne: true },
   { path: 'devis/catalogue', element: <ChoixPrestations /> },
   { path: 'devis/dictees', element: <Dictees />, horsLigne: true },
   { path: 'devis/dictees/:id', element: <SuiviDictee /> },
-  { path: 'devis/:id', element: <EditionDevis /> },
+  { path: 'devis/:id', element: <EditionDevis />, horsLigne: true },
   { path: 'devis/:id/client', element: <ClientDevis /> },
   { path: 'devis/:id/revision', element: <Revision /> },
   { path: 'devis/:id/revision/:etape', element: <Revision /> },
@@ -84,20 +90,25 @@ const ecransProteges: Array<{ path: string; element: ReactNode; horsLigne?: bool
   { path: 'devis/:id/retour', element: <RetourClient /> },
   { path: 'devis/:id/apercu', element: <ApercuDevis /> },
   { path: 'devis/:id/envoyer', element: <EnvoiDevis /> },
+  { path: 'factures', element: <ListeFactures /> },
+  { path: 'factures/nouvelle', element: <EditionFacture /> },
+  { path: 'factures/:id', element: <EditionFacture /> },
   { path: 'consentement-dictee', element: <ConsentementDictee /> },
   { path: 'consentement-dictee/refus', element: <DicteeRefusee /> },
   { path: 'confidentialite', element: <Confidentialite /> },
   { path: 'mon-compte', element: <MonCompte /> },
+  { path: 'parametres', element: <Parametres /> },
+  { path: 'parametres/equipe', element: <Equipe /> },
   { path: 'planning', element: <Planning /> },
-  { path: 'catalogue', element: <Catalogue /> },
+  { path: 'catalogue', element: <Catalogue />, horsLigne: true },
   { path: 'catalogue/import', element: <ImportCatalogue /> },
   { path: 'catalogue/import-pdf', element: <ImportPdfCatalogue /> },
-  { path: 'catalogue/prestations', element: <Prestations /> },
+  { path: 'catalogue/prestations', element: <Prestations />, horsLigne: true },
   { path: 'catalogue/prestations/nouvelle', element: <NouvellePrestation /> },
   { path: 'catalogue/prestations/:id', element: <FichePrestation /> },
-  { path: 'clients', element: <Clients /> },
+  { path: 'clients', element: <Clients />, horsLigne: true },
   { path: 'clients/nouveau', element: <NouveauClient /> },
-  { path: 'clients/:id', element: <FicheClient /> },
+  { path: 'clients/:id', element: <FicheClient />, horsLigne: true },
   { path: 'clients/:id/modifier', element: <ModifierClient /> },
   { path: 'clients/:id/chantiers/nouveau', element: <NouveauChantier /> },
   { path: 'clients/:id/chantiers/:chantierId', element: <ModifierChantier /> },

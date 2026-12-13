@@ -60,3 +60,6 @@ playwright/.cache/
 Thumbs.db
 *.log
 *.tmp
+
+# --- Graphe de connaissances graphify (régénérable : graphify update .) ---
+graphify-out/

@@ -1,6 +1,7 @@
 import { type ChangeEvent, type ReactNode, useEffect, useId, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { messageErreur } from '../../api/erreurs'
+import { BandeauLectureHorsLigne } from '../../horsLigne/SynchroHorsLigne'
 import { formaterEuros } from '../../montants'
 import { dateCourte, STATUTS } from '../../m5/devis'
 import { Alerte } from '../../ui/Alerte'
@@ -9,11 +10,20 @@ import { BarreActions } from '../../ui/BarreActions'
 import { Bouton } from '../../ui/Bouton'
 import { Carte } from '../../ui/Carte'
 import { ChampSelection } from '../../ui/ChampSelection'
+import { cx } from '../../ui/classes'
 import { Chargement, EchecChargement } from '../../ui/Etats'
 import { type DestinationItineraire, FenetreItineraire } from '../../ui/FenetreItineraire'
 import { Icone, type NomIcone } from '../../ui/Icone'
 import { type FicheClient as Fiche, libelleTypeClient, type PieceDossier } from '../clients'
-import { useAjouterNote, useAjouterPhoto, useClient, usePhotoBlob, useSupprimerPiece } from '../requetes'
+import {
+  type DossierClientComplet,
+  useAjouterNote,
+  useAjouterPhoto,
+  useClient,
+  useDossierClientComplet,
+  usePhotoBlob,
+  useSupprimerPiece,
+} from '../requetes'
 import { Avatar } from './Clients'
 
 const PHOTO_TYPES = ['image/png', 'image/jpeg']
@@ -274,10 +284,47 @@ function destinationsClient(fiche: Fiche): DestinationItineraire[] {
   return liste
 }
 
-function Contenu({ fiche }: { fiche: Fiche }) {
+type OngletDossier = 'TOUT' | 'DEVIS' | 'FACTURES' | 'CHANTIERS' | 'PIECES' | 'CHRONOLOGIE'
+
+const ONGLETS_DOSSIER: Array<{ id: OngletDossier; libelle: string }> = [
+  { id: 'TOUT', libelle: 'Tout voir' },
+  { id: 'DEVIS', libelle: 'Devis & Avenants' },
+  { id: 'FACTURES', libelle: 'Factures' },
+  { id: 'CHANTIERS', libelle: 'Chantiers & Planning' },
+  { id: 'PIECES', libelle: 'Photos & Notes' },
+  { id: 'CHRONOLOGIE', libelle: 'Chronologie' },
+]
+
+function CarteIndicateurs({ dossier }: { dossier: DossierClientComplet }) {
+  const kpi = dossier.indicateurs
+  return (
+    <section aria-label="Indicateurs financiers du client" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="rounded-card border border-border bg-surface p-3.5">
+        <p className="text-meta font-semibold text-label">Devis acceptés TTC</p>
+        <p className="mt-1 text-section font-extrabold text-text">{formaterEuros(kpi.total_devis_acceptes_ttc)}</p>
+      </div>
+      <div className="rounded-card border border-border bg-surface p-3.5">
+        <p className="text-meta font-semibold text-label">Facturé TTC</p>
+        <p className="mt-1 text-section font-extrabold text-text">{formaterEuros(kpi.total_facture_ttc)}</p>
+      </div>
+      <div className="rounded-card border border-border bg-surface p-3.5">
+        <p className="text-meta font-semibold text-label">Encaissé TTC</p>
+        <p className="mt-1 text-section font-extrabold text-success">{formaterEuros(kpi.total_encaisse_ttc)}</p>
+      </div>
+      <div className="rounded-card border border-border bg-surface p-3.5">
+        <p className="text-meta font-semibold text-label">Reste à encaisser</p>
+        <p className="mt-1 text-section font-extrabold text-text">{formaterEuros(kpi.reste_a_encaisser_ttc)}</p>
+      </div>
+    </section>
+  )
+}
+
+function Contenu({ fiche, dossier }: { fiche: Fiche; dossier?: DossierClientComplet }) {
   const [itineraireOuvert, setItineraireOuvert] = useState(false)
+  const [onglet, setOnglet] = useState<OngletDossier>('TOUT')
   const destinations = destinationsClient(fiche)
   const classesRaccourci = 'flex h-20 flex-col items-center justify-center gap-1 rounded-cta border-[1.5px] text-libelle font-bold'
+  const afficher = (cible: Exclude<OngletDossier, 'TOUT'>) => onglet === 'TOUT' || onglet === cible
 
   return (
     <>
@@ -303,6 +350,26 @@ function Contenu({ fiche }: { fiche: Fiche }) {
       </div>
       {itineraireOuvert && <FenetreItineraire destinations={destinations} onFermer={() => setItineraireOuvert(false)} />}
 
+      {dossier && <CarteIndicateurs dossier={dossier} />}
+
+      <div role="tablist" aria-label="Sections du dossier client" className="-mx-6 flex gap-2 overflow-x-auto px-6 pb-1 lg:mx-0 lg:px-0">
+        {ONGLETS_DOSSIER.map((o) => (
+          <button
+            key={o.id}
+            type="button"
+            role="tab"
+            aria-selected={onglet === o.id}
+            onClick={() => setOnglet(o.id)}
+            className={cx(
+              'h-10 shrink-0 rounded-pill px-4 text-meta font-bold focus-visible:outline-2 focus-visible:outline-border-focus',
+              onglet === o.id ? 'bg-ink text-on-ink' : 'border border-border-control bg-surface text-text',
+            )}
+          >
+            {o.libelle}
+          </button>
+        ))}
+      </div>
+
       <Carte titre="Coordonnées" action={<Link to={`/clients/${fiche.id}/modifier`} className="flex h-12 items-center text-libelle font-bold text-accent">Modifier</Link>}>
         <Ligne libelle="Adresse">{fiche.adresse_facturation ?? 'Non renseignée'}</Ligne>
         <Ligne libelle="Téléphone">{fiche.telephone ?? 'Non renseigné'}</Ligne>
@@ -310,48 +377,124 @@ function Contenu({ fiche }: { fiche: Fiche }) {
         {fiche.type_client === 'PRO' && <Ligne libelle="SIRET">{fiche.siret ?? 'Non renseigné'}</Ligne>}
       </Carte>
 
-      <Carte titre="Chantiers" action={<Link to={`/clients/${fiche.id}/chantiers/nouveau`} className="flex h-12 items-center text-libelle font-bold text-accent">Ajouter</Link>}>
-        {fiche.chantiers.length === 0 ? (
-          <p className="text-corps text-secondary">Aucun chantier : ajoutez l’adresse des travaux.</p>
-        ) : (
-          <ul aria-label="Chantiers" className="-my-2 divide-y divide-border">
-            {fiche.chantiers.map((c) => (
-              <li key={c.id}>
-                <Link to={`/clients/${fiche.id}/chantiers/${c.id}`} className="flex min-h-16 items-center gap-3 py-2">
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-primary-soft">
-                    <Icone nom="repere" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-corps font-bold">{c.libelle}</span>
-                    <span className="block text-meta text-secondary">{c.adresse_chantier}</span>
-                    {c.notes_acces && <span className="block text-meta text-label">{c.notes_acces}</span>}
-                  </span>
-                  <Icone nom="chevron" className="size-5 shrink-0 text-secondary" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Carte>
+      {afficher('CHANTIERS') && (
+        <>
+          <Carte titre="Chantiers" action={<Link to={`/clients/${fiche.id}/chantiers/nouveau`} className="flex h-12 items-center text-libelle font-bold text-accent">Ajouter</Link>}>
+            {fiche.chantiers.length === 0 ? (
+              <p className="text-corps text-secondary">Aucun chantier : ajoutez l’adresse des travaux.</p>
+            ) : (
+              <ul aria-label="Chantiers" className="-my-2 divide-y divide-border">
+                {fiche.chantiers.map((c) => (
+                  <li key={c.id}>
+                    <Link to={`/clients/${fiche.id}/chantiers/${c.id}`} className="flex min-h-16 items-center gap-3 py-2">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-primary-soft">
+                        <Icone nom="repere" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-corps font-bold">{c.libelle}</span>
+                        <span className="block text-meta text-secondary">{c.adresse_chantier}</span>
+                        {c.notes_acces && <span className="block text-meta text-label">{c.notes_acces}</span>}
+                      </span>
+                      <Icone nom="chevron" className="size-5 shrink-0 text-secondary" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Carte>
 
-      <CartePieces fiche={fiche} />
-      <CarteDevisClient fiche={fiche} />
+          {dossier && (
+            <Carte titre={`Interventions planifiées (${dossier.interventions.length})`} action={<Link to="/planning" className="flex h-12 items-center text-libelle font-bold text-accent">Planning</Link>}>
+              {dossier.interventions.length === 0 ? (
+                <p className="text-corps text-secondary">Aucune intervention planifiée pour ce client.</p>
+              ) : (
+                <ul className="-my-2 divide-y divide-border">
+                  {dossier.interventions.map((i) => (
+                    <li key={i.id} className="flex items-center justify-between gap-3 py-2.5">
+                      <div className="min-w-0">
+                        <p className="truncate text-corps font-bold">{i.titre}</p>
+                        <p className="text-meta text-secondary">{dateCourte(i.date_debut)}</p>
+                      </div>
+                      <Badge ton="neutre">{i.statut}</Badge>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Carte>
+          )}
+        </>
+      )}
+
+      {afficher('PIECES') && <CartePieces fiche={fiche} />}
+      {afficher('DEVIS') && <CarteDevisClient fiche={fiche} />}
+
+      {afficher('FACTURES') && dossier && (
+        <Carte
+          titre={`Factures (${dossier.factures.length})`}
+          action={<Link to={`/factures/nouvelle?client_id=${fiche.id}`} className="flex h-12 items-center text-libelle font-bold text-accent">Facturer</Link>}
+        >
+          {dossier.factures.length === 0 ? (
+            <p className="text-corps text-secondary">Aucune facture pour ce client.</p>
+          ) : (
+            <ul className="-my-2 divide-y divide-border">
+              {dossier.factures.map((fac) => (
+                <li key={fac.id}>
+                  <Link to={`/factures/${fac.id}`} className="flex min-h-16 items-center justify-between gap-3 py-2">
+                    <span className="min-w-0">
+                      <span className="block text-corps font-bold">{fac.numero ?? 'Brouillon'} · {fac.objet ?? fac.type_facture}</span>
+                      <span className="block text-meta text-secondary">
+                        Réglé : {formaterEuros(fac.montant_regle_ttc)}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-right">
+                      <span className="block text-corps font-extrabold">{formaterEuros(fac.total_ttc)}</span>
+                      <Badge ton={fac.statut === 'PAYEE' ? 'succes' : fac.statut === 'EN_RETARD' ? 'erreur' : 'accent'}>{fac.statut}</Badge>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Carte>
+      )}
+
+      {afficher('CHRONOLOGIE') && dossier && (
+        <Carte titre="Chronologie du dossier">
+          {dossier.chronologie.length === 0 ? (
+            <p className="text-corps text-secondary">Aucun événement enregistré.</p>
+          ) : (
+            <ol className="-my-2 divide-y divide-border">
+              {dossier.chronologie.map((ev, index) => (
+                <li key={`${ev.reference_id}-${index}`} className="flex items-start justify-between gap-3 py-2.5">
+                  <div className="min-w-0">
+                    <p className="text-corps font-bold text-text">{ev.titre}</p>
+                    {ev.sous_titre && <p className="text-meta text-secondary">{ev.sous_titre}</p>}
+                    <p className="text-[11px] text-secondary">{dateCourte(ev.horodatage)}</p>
+                  </div>
+                  {ev.montant_ttc && <span className="shrink-0 text-libelle font-extrabold text-text">{formaterEuros(ev.montant_ttc)}</span>}
+                </li>
+              ))}
+            </ol>
+          )}
+        </Carte>
+      )}
     </>
   )
 }
 
 /**
- * E19 — Fiche client (US-15, US-34, US-35) : coordonnées, chantiers, photos et notes,
- * devis rattachés. « Nouveau devis » ouvre E30 pour ce client.
+ * E19 — Fiche client (US-15, US-34, US-35, US-36) : coordonnées, chantiers, photos et notes,
+ * devis rattachés, factures, interventions, indicateurs financiers et chronologie unifiée.
  */
 export function FicheClient() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
   const fiche = useClient(id)
+  const dossier = useDossierClientComplet(id)
   const f = fiche.data
 
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg">
+    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg lg:max-w-5xl">
       <header className="bg-ink px-6 pt-12 pb-7 text-on-ink">
         <div className="flex items-center justify-between">
           <Link to="/clients" aria-label="Retour" className="flex size-12 items-center justify-center rounded-field bg-on-ink-surface">
@@ -379,11 +522,15 @@ export function FicheClient() {
         )}
       </header>
       <main className="flex flex-col gap-4 px-6 pt-5 pb-36">
+        <BandeauLectureHorsLigne />
         {fiche.isPending && <Chargement libelle="Chargement de la fiche…" />}
         {fiche.isError && <EchecChargement message={fiche.error.message} onReessayer={() => void fiche.refetch()} />}
-        {f && <Contenu fiche={f} />}
+        {f && <Contenu fiche={f} dossier={dossier.data} />}
       </main>
       <BarreActions>
+        <Bouton variante="secondaire" disabled={!f} onClick={() => navigate(`/factures/nouvelle?client_id=${id}`)}>
+          Nouvelle facture
+        </Bouton>
         <Bouton className="flex-1" disabled={!f} onClick={() => navigate(`/devis/catalogue?client=${id}`)}>
           Nouveau devis
         </Bouton>
