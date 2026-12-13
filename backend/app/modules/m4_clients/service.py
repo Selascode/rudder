@@ -227,9 +227,7 @@ async def lister_pieces(s: AsyncSession, client_id: UUID) -> list[PieceDossierOu
     return [PieceDossierOut.model_validate(r) for r in lignes]
 
 
-async def ajouter_note(
-    s: AsyncSession, client_id: UUID, data: NoteCreate
-) -> PieceDossierOut:
+async def ajouter_note(s: AsyncSession, client_id: UUID, data: NoteCreate) -> PieceDossierOut:
     cible_client, cible_chantier = await _resoudre_parent(s, client_id, data.chantier_id)
     piece_id = await repo.inserer_note_dossier(
         s,
@@ -333,9 +331,9 @@ async def dossier_complet(s: AsyncSession, client_id: UUID) -> DossierClientComp
         for f in factures
         if f.statut not in ("BROUILLON", "ANNULEE") and f.type_facture != "AVOIR"
     ]
-    total_facture = sum((f.total_ttc for f in factures_actives), Decimal("0.00")).quantize(
-        centime, rounding=ROUND_HALF_UP
-    )
+    total_facture = sum(
+        (f.total_ttc - f.montant_avoirs_ttc for f in factures_actives), Decimal("0.00")
+    ).quantize(centime, rounding=ROUND_HALF_UP)
     total_encaisse = sum((f.montant_regle_ttc for f in factures_actives), Decimal("0.00")).quantize(
         centime, rounding=ROUND_HALF_UP
     )

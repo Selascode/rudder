@@ -528,11 +528,12 @@ async def demander_otp_signature(
     except DBAPIError as exc:
         if sqlstate(exc) == CHECK_VIOLATION:
             msg = message_pg(exc)
-            code_http = (
-                status.HTTP_409_CONFLICT
-                if "déjà reçu" in msg
-                else status.HTTP_422_UNPROCESSABLE_CONTENT
-            )
+            if "déjà reçu" in msg:
+                code_http = status.HTTP_409_CONFLICT
+            elif "Trop de codes" in msg:
+                code_http = status.HTTP_429_TOO_MANY_REQUESTS
+            else:
+                code_http = status.HTTP_422_UNPROCESSABLE_CONTENT
             raise _http(code_http, msg) from None
         raise
     if row is None:
@@ -575,6 +576,11 @@ async def demander_otp_signature(
         )
         try:
             await sms_sender.send(sms)
+        except MissingSettingError:
+            raise _http(
+                status.HTTP_503_SERVICE_UNAVAILABLE,
+                "Envoi par SMS indisponible : choisissez le code par e-mail.",
+            ) from None
         except Exception:
             logger.exception("Échec envoi OTP SMS pour devis %s", numero)
             raise _http(status.HTTP_502_BAD_GATEWAY, "Envoi du code SMS impossible.") from None
@@ -651,6 +657,10 @@ async def signer_devis_public(
             raise
         if sig is None:
             raise _http(status.HTTP_404_NOT_FOUND, _LIEN_INVALIDE)
+
+    if sig["signature_id"] is None:
+        # Levée hors de la transaction : l'essai raté reste compté (DEC-071).
+        raise _http(status.HTTP_400_BAD_REQUEST, "Code de vérification incorrect.")
 
     entreprise_id = UUID(str(sig["entreprise_id"]))
     devis_id = UUID(str(sig["devis_id"]))

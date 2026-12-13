@@ -12,21 +12,42 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.recherche import LIMITE_LISTE, motif_contient
 from app.modules.m10_facturation.calcul import Totaux
 
-_COLONNES_RESUME = """
-  f.id, f.devis_id, f.facture_origine_id, f.type_facture, f.numero, f.statut,
+# Avoirs émis sur la facture `f`.
+JOINTURE_AVOIRS = """
+  CROSS JOIN LATERAL (
+    SELECT COALESCE(sum(a.total_ttc), 0) AS ttc FROM facture a
+     WHERE a.facture_origine_id = f.id AND a.type_facture = 'AVOIR' AND a.statut <> 'BROUILLON'
+  ) av
+"""
+# Statut affiché, filtré et compté : « en retard » dépend du jour et « annulée » des avoirs, ils
+# ne sont donc jamais écrits en base (DEC-070).
+STATUT = """
+  CASE
+    WHEN f.statut IN ('BROUILLON', 'ANNULEE') OR f.type_facture = 'AVOIR' THEN f.statut
+    WHEN av.ttc > 0 AND av.ttc >= f.total_ttc THEN 'ANNULEE'
+    WHEN f.montant_regle_ttc + av.ttc > 0
+     AND f.montant_regle_ttc + av.ttc >= f.total_ttc THEN 'PAYEE'
+    WHEN f.date_echeance < (now() AT TIME ZONE 'Europe/Paris')::date THEN 'EN_RETARD'
+    ELSE f.statut
+  END
+"""
+_COLONNES_RESUME = f"""
+  f.id, f.devis_id, f.facture_origine_id, f.type_facture, f.numero, {STATUT} AS statut,
   f.objet, f.client_id, c.nom_ou_raison_sociale AS client_nom,
   f.date_emission, f.date_echeance, f.total_ht, f.total_tva, f.total_ttc,
-  f.montant_regle_ttc, f.pdp_statut, f.pdp_reference, f.created_at
+  f.montant_regle_ttc, av.ttc AS montant_avoirs_ttc, f.pdp_statut, f.pdp_reference, f.created_at
 """
 _COLONNES_DETAIL = """,
   f.chantier_id, ch.libelle AS chantier_libelle, f.conditions_paiement,
   f.penalites_retard, f.mention_escompte, f.pourcentage_acompte,
+  f.remise_globale_type, f.remise_globale_valeur, f.remise_globale_ht,
   f.pdf_url, f.facturx_xml_url, f.pdp_transmise_le, f.pdp_erreur,
   f.emise_le, f.envoyee_le, f.payee_le, f.snapshot_legal
 """
-_JOINTURES = """
+_JOINTURES = f"""
   FROM facture f
   LEFT JOIN client c ON c.id = f.client_id
+  {JOINTURE_AVOIRS}
 """
 _MODIFIABLES = frozenset(
     {
@@ -72,7 +93,7 @@ async def lister(
     conditions = ["f.entreprise_id = app_entreprise_id()"]
     params: dict[str, Any] = {"limite": LIMITE_LISTE, "decalage": decalage}
     if statut is not None:
-        conditions.append("f.statut = :statut")
+        conditions.append(f"{STATUT} = :statut")
         params["statut"] = statut
     if type_facture is not None:
         conditions.append("f.type_facture = :tf")
@@ -98,20 +119,18 @@ async def lister(
 async def compteurs(s: AsyncSession) -> RowMapping:
     sql = text(
         "SELECT "
-        "COALESCE(sum(total_ttc) FILTER (WHERE statut <> 'BROUILLON' AND statut <> 'ANNULEE' "
-        "AND type_facture <> 'AVOIR'), 0) AS ca_facture_ttc, "
-        "COALESCE(sum(montant_regle_ttc) FILTER "
-        "(WHERE statut <> 'BROUILLON' AND statut <> 'ANNULEE'), 0) "
-        "AS ca_encaisse_ttc, "
-        "COALESCE(sum(GREATEST(total_ttc - montant_regle_ttc, 0)) FILTER ("
-        "WHERE statut IN ('EMISE', 'ENVOYEE', 'PAYEE_PARTIELLEMENT', 'EN_RETARD') "
-        "AND type_facture <> 'AVOIR'), 0) AS reste_a_encaisser_ttc, "
-        "count(*) FILTER (WHERE statut IN "
-        "('EMISE', 'ENVOYEE', 'PAYEE_PARTIELLEMENT', 'EN_RETARD'))::int AS nb_emises, "
-        "count(*) FILTER (WHERE statut = 'EN_RETARD' OR ("
-        "statut IN ('EMISE', 'ENVOYEE', 'PAYEE_PARTIELLEMENT') "
-        "AND date_echeance < (now() AT TIME ZONE 'Europe/Paris')::date))::int AS nb_en_retard "
-        "FROM facture WHERE entreprise_id = app_entreprise_id()"
+        "COALESCE(sum(total_ttc - avoirs) FILTER (WHERE due), 0) AS ca_facture_ttc, "
+        "COALESCE(sum(montant_regle_ttc) FILTER (WHERE due), 0) AS ca_encaisse_ttc, "
+        "COALESCE(sum(GREATEST(total_ttc - avoirs - montant_regle_ttc, 0)) FILTER (WHERE due), 0) "
+        "AS reste_a_encaisser_ttc, "
+        "count(*) FILTER (WHERE statut_brut IN ('EMISE', 'ENVOYEE', 'PAYEE_PARTIELLEMENT'))::int "
+        "AS nb_emises, "
+        "count(*) FILTER (WHERE statut = 'EN_RETARD')::int AS nb_en_retard "
+        "FROM (SELECT f.total_ttc, f.montant_regle_ttc, av.ttc AS avoirs, "
+        f"f.statut AS statut_brut, {STATUT} AS statut, "
+        "f.statut <> 'BROUILLON' AND f.type_facture <> 'AVOIR' AS due "
+        f"FROM facture f {JOINTURE_AVOIRS} "
+        "WHERE f.entreprise_id = app_entreprise_id()) x"
     )
     return (await s.execute(sql)).mappings().one()
 
@@ -130,7 +149,8 @@ async def lire(
 async def lignes(s: AsyncSession, facture_id: UUID) -> list[RowMapping]:
     sql = text(
         "SELECT id, ordre, designation, type_ligne, unite, quantite, prix_unitaire_ht, "
-        "taux_tva, remise_ligne_type, remise_ligne_valeur, total_ligne_ht "
+        "taux_tva, remise_ligne_type, remise_ligne_valeur, total_ligne_ht, facture_deduite_id, "
+        "tva_deduite "
         "FROM ligne_facture WHERE facture_id = :f ORDER BY ordre, id"
     )
     return list((await s.execute(sql, {"f": facture_id})).mappings().all())
@@ -142,6 +162,27 @@ async def totaux_tva(s: AsyncSession, facture_id: UUID) -> list[RowMapping]:
         "WHERE facture_id = :f ORDER BY taux_tva"
     )
     return list((await s.execute(sql, {"f": facture_id})).mappings().all())
+
+
+async def deja_facture(
+    s: AsyncSession, devis_ids: Sequence[UUID], *, sauf: UUID | None = None
+) -> list[RowMapping]:
+    """Factures émises sur ces devis, par taux de TVA et nettes de leurs avoirs (DEC-070)."""
+    sql = text(
+        "SELECT o.id AS facture_id, o.numero, o.type_facture, t.taux_tva, "
+        "sum(CASE WHEN f.type_facture = 'AVOIR' THEN -t.base_ht ELSE t.base_ht END) AS base_ht, "
+        "sum(CASE WHEN f.type_facture = 'AVOIR' THEN -t.montant_tva ELSE t.montant_tva END) "
+        "AS montant_tva "
+        "FROM facture f "
+        "JOIN facture o ON o.id = COALESCE(f.facture_origine_id, f.id) "
+        "JOIN facture_total_tva t ON t.facture_id = f.id "
+        "WHERE f.devis_id = ANY(CAST(:ids AS uuid[])) AND f.statut <> 'BROUILLON' "
+        "AND f.id IS DISTINCT FROM CAST(:sauf AS uuid) "
+        "GROUP BY o.id, o.numero, o.type_facture, o.emise_le, t.taux_tva "
+        "HAVING sum(CASE WHEN f.type_facture = 'AVOIR' THEN -t.base_ht ELSE t.base_ht END) <> 0 "
+        "ORDER BY o.emise_le, o.numero, t.taux_tva"
+    )
+    return list((await s.execute(sql, {"ids": list(devis_ids), "sauf": sauf})).mappings().all())
 
 
 async def reglements(s: AsyncSession, facture_id: UUID) -> list[RowMapping]:
@@ -156,10 +197,11 @@ async def creer(s: AsyncSession, champs: Mapping[str, Any]) -> UUID:
     sql = text(
         "INSERT INTO facture (entreprise_id, devis_id, facture_origine_id, client_id, chantier_id, "
         "type_facture, objet, date_echeance, conditions_paiement, penalites_retard, "
-        "mention_escompte, pourcentage_acompte) "
+        "mention_escompte, pourcentage_acompte, remise_globale_type, remise_globale_valeur) "
         "VALUES (app_entreprise_id(), :devis_id, :facture_origine_id, :client_id, :chantier_id, "
         ":type_facture, :objet, :date_echeance, :conditions_paiement, :penalites_retard, "
-        ":mention_escompte, :pourcentage_acompte) RETURNING id"
+        ":mention_escompte, :pourcentage_acompte, :remise_globale_type, :remise_globale_valeur) "
+        "RETURNING id"
     )
     valeurs = {
         "devis_id": None,
@@ -173,6 +215,8 @@ async def creer(s: AsyncSession, champs: Mapping[str, Any]) -> UUID:
         "penalites_retard": None,
         "mention_escompte": None,
         "pourcentage_acompte": None,
+        "remise_globale_type": None,
+        "remise_globale_valeur": None,
         **champs,
     }
     res: UUID = (await s.execute(sql, valeurs)).scalar_one()
@@ -191,13 +235,16 @@ async def supprimer(s: AsyncSession, facture_id: UUID) -> None:
 async def inserer_ligne(s: AsyncSession, facture_id: UUID, champs: Mapping[str, Any]) -> UUID:
     sql = text(
         "INSERT INTO ligne_facture (entreprise_id, facture_id, ordre, designation, type_ligne, "
-        "unite, quantite, prix_unitaire_ht, taux_tva, remise_ligne_type, remise_ligne_valeur) "
+        "unite, quantite, prix_unitaire_ht, taux_tva, remise_ligne_type, remise_ligne_valeur, "
+        "facture_deduite_id, tva_deduite) "
         "SELECT app_entreprise_id(), :facture_id, COALESCE(max(ordre), 0) + 1, "
         ":designation, :type_ligne, :unite, :quantite, :prix_unitaire_ht, :taux_tva, "
-        ":remise_ligne_type, :remise_ligne_valeur "
+        ":remise_ligne_type, :remise_ligne_valeur, :facture_deduite_id, "
+        ":tva_deduite "
         "FROM ligne_facture WHERE facture_id = :facture_id RETURNING id"
     )
-    res: UUID = (await s.execute(sql, {**champs, "facture_id": facture_id})).scalar_one()
+    valeurs = {"facture_deduite_id": None, "tva_deduite": None, **champs, "facture_id": facture_id}
+    res: UUID = (await s.execute(sql, valeurs)).scalar_one()
     return res
 
 
@@ -238,9 +285,16 @@ async def ecrire_totaux(
         )
     await s.execute(
         text(
-            "UPDATE facture SET total_ht = :ht, total_tva = :tva, total_ttc = :ttc WHERE id = :id"
+            "UPDATE facture SET total_ht = :ht, total_tva = :tva, total_ttc = :ttc, "
+            "remise_globale_ht = :remise WHERE id = :id"
         ),
-        {"id": facture_id, "ht": totaux.total_ht, "tva": totaux.total_tva, "ttc": totaux.total_ttc},
+        {
+            "id": facture_id,
+            "ht": totaux.total_ht,
+            "tva": totaux.total_tva,
+            "ttc": totaux.total_ttc,
+            "remise": totaux.remise_globale_ht,
+        },
     )
 
 

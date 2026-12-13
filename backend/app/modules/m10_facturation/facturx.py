@@ -71,6 +71,7 @@ class FactureDoc:
     penalites_retard: str | None
     mention_escompte: str | None
     pourcentage_acompte: Decimal | None
+    remise_globale_ht: Decimal
     total_ht: Decimal
     total_tva: Decimal
     total_ttc: Decimal
@@ -78,6 +79,17 @@ class FactureDoc:
     lignes: tuple[LigneFactureDoc, ...]
     totaux_tva: tuple[TvaFactureDoc, ...]
     snapshot: Mapping[str, Any]
+
+    def total_lignes_ht(self, taux_tva: Decimal | None = None) -> Decimal:
+        """Somme des lignes avant remise globale, toutes ou pour un seul taux de TVA."""
+        return sum(
+            (
+                lg.total_ligne_ht
+                for lg in self.lignes
+                if taux_tva is None or lg.taux_tva == taux_tva
+            ),
+            Decimal("0.00"),
+        )
 
 
 def _fmt_montant(val: Decimal) -> str:
@@ -201,6 +213,21 @@ def generer_xml_facturx(facture: FactureDoc) -> bytes:
             _sub(t, _NS_RAM, "CategoryCode", "E" if tva.taux_tva == 0 else "S")
             _sub(t, _NS_RAM, "RateApplicablePercent", _fmt_montant(tva.taux_tva))
 
+    # Remise globale (BG-20) : une par taux, écart entre les lignes et la base taxable du taux.
+    for tva in facture.totaux_tva if facture.remise_globale_ht else ():
+        part = facture.total_lignes_ht(tva.taux_tva) - tva.base_ht
+        if part == 0:
+            continue
+        remise = _sub(hdr_settle, _NS_RAM, "SpecifiedTradeAllowanceCharge")
+        indicateur = _sub(remise, _NS_RAM, "ChargeIndicator")
+        _sub(indicateur, _NS_UDT, "Indicator", "false")
+        _sub(remise, _NS_RAM, "ActualAmount", _fmt_montant(part))
+        _sub(remise, _NS_RAM, "Reason", "Remise globale")
+        categorie = _sub(remise, _NS_RAM, "CategoryTradeTax")
+        _sub(categorie, _NS_RAM, "TypeCode", "VAT")
+        _sub(categorie, _NS_RAM, "CategoryCode", "E" if franchise or tva.taux_tva == 0 else "S")
+        _sub(categorie, _NS_RAM, "RateApplicablePercent", _fmt_montant(tva.taux_tva))
+
     terms = _sub(hdr_settle, _NS_RAM, "SpecifiedTradePaymentTerms")
     if facture.conditions_paiement:
         _sub(terms, _NS_RAM, "Description", facture.conditions_paiement)
@@ -209,7 +236,9 @@ def generer_xml_facturx(facture: FactureDoc) -> bytes:
 
     reste = max(Decimal("0.00"), facture.total_ttc - facture.montant_regle_ttc)
     totals = _sub(hdr_settle, _NS_RAM, "SpecifiedTradeSettlementHeaderMonetarySummation")
-    _sub(totals, _NS_RAM, "LineTotalAmount", _fmt_montant(facture.total_ht))
+    _sub(totals, _NS_RAM, "LineTotalAmount", _fmt_montant(facture.total_lignes_ht()))
+    if facture.remise_globale_ht:
+        _sub(totals, _NS_RAM, "AllowanceTotalAmount", _fmt_montant(facture.remise_globale_ht))
     _sub(totals, _NS_RAM, "TaxBasisTotalAmount", _fmt_montant(facture.total_ht))
     _sub(totals, _NS_RAM, "TaxTotalAmount", _fmt_montant(facture.total_tva), currencyID="EUR")
     _sub(totals, _NS_RAM, "GrandTotalAmount", _fmt_montant(facture.total_ttc))

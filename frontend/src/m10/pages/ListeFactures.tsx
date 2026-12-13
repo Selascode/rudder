@@ -8,13 +8,8 @@ import { ActionEnTete, EnTeteEcran } from '../../ui/EnTeteEcran'
 import { Chargement, EchecChargement } from '../../ui/Etats'
 import { Icone } from '../../ui/Icone'
 import { useDiffere } from '../../useDiffere'
-import {
-  type FactureResume,
-  type PdpStatut,
-  type StatutFacture,
-  useCompteursFactures,
-  useFactures,
-} from '../requetes'
+import { LIBELLES_PDP, LIBELLES_STATUT, LIBELLES_TYPE } from '../libelles'
+import { type StatutFacture, useCompteursFactures, useFactures } from '../requetes'
 
 const FILTRES: Array<{ valeur: StatutFacture | 'TOUTES'; libelle: string }> = [
   { valeur: 'TOUTES', libelle: 'Toutes' },
@@ -25,32 +20,6 @@ const FILTRES: Array<{ valeur: StatutFacture | 'TOUTES'; libelle: string }> = [
   { valeur: 'EN_RETARD', libelle: 'En retard' },
   { valeur: 'PAYEE', libelle: 'Payées' },
 ]
-
-const LIBELLES_STATUT: Record<StatutFacture, { libelle: string; ton: 'neutre' | 'accent' | 'succes' | 'alerte' | 'erreur' }> = {
-  BROUILLON: { libelle: 'Brouillon', ton: 'neutre' },
-  EMISE: { libelle: 'Émise', ton: 'accent' },
-  ENVOYEE: { libelle: 'Envoyée', ton: 'accent' },
-  PAYEE_PARTIELLEMENT: { libelle: 'Payée partiellement', ton: 'alerte' },
-  PAYEE: { libelle: 'Payée', ton: 'succes' },
-  EN_RETARD: { libelle: 'En retard', ton: 'erreur' },
-  ANNULEE: { libelle: 'Annulée', ton: 'neutre' },
-}
-
-const LIBELLES_PDP: Record<PdpStatut, { libelle: string; ton: 'neutre' | 'accent' | 'succes' | 'alerte' | 'erreur' }> = {
-  NON_TRANSMISE: { libelle: 'PDP non transmise', ton: 'neutre' },
-  DEPOSEE: { libelle: 'PDP déposée', ton: 'accent' },
-  ACCEPTEE_PDP: { libelle: 'PDP acceptée', ton: 'succes' },
-  REJETEE_PDP: { libelle: 'PDP rejetée', ton: 'erreur' },
-  ENCAISSEE: { libelle: 'PDP encaissée', ton: 'succes' },
-}
-
-const LIBELLES_TYPE: Record<FactureResume['type_facture'], string> = {
-  ACOMPTE: 'Acompte',
-  INTERMEDIAIRE: 'Situation',
-  SOLDE: 'Solde',
-  FINALE: 'Finale',
-  AVOIR: 'Avoir',
-}
 
 export function ListeFactures() {
   const [recherche, setRecherche] = useState('')

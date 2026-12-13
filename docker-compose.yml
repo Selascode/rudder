@@ -211,6 +211,42 @@ services:
       minio:
         condition: service_healthy
 
+  # Relances automatiques des devis (M8, US-37) : une passe par heure, sous app_user SEUL.
+  # Profil « jobs », comme la purge (`docker compose --profile jobs up -d relances`) ; envoie de
+  # vrais e-mails aux clients en recette : à arrêter avant `pytest`.
+  relances:
+    build: ./backend
+    image: rudder-api:local
+    profiles: ["jobs"]
+    restart: unless-stopped
+    command: ["python", "-m", "app.modules.m8_jobs.relances"]
+    healthcheck:
+      disable: true
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      DATABASE_URL_APP: postgresql+asyncpg://app_user:${POSTGRES_APP_PASSWORD}@db:5432/${POSTGRES_DB:-rudder}
+      # Lien public joint à la relance : mêmes réglages que l'API, sinon le lien est invalide.
+      API_BASE_URL: ${API_BASE_URL:-http://localhost:8000}
+      PUBLIC_LINK_TOKEN_PEPPER: ${PUBLIC_LINK_TOKEN_PEPPER:?définir PUBLIC_LINK_TOKEN_PEPPER dans .env}
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_USER: ${SMTP_USER?définir SMTP_USER dans .env (vide = sans authentification)}
+      SMTP_PASSWORD: ${SMTP_PASSWORD?définir SMTP_PASSWORD dans .env (vide = sans authentification)}
+      MAIL_FROM_EMAIL: ${MAIL_FROM_EMAIL:-no-reply@rudder.local}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Rudder}
+      S3_ENDPOINT_URL: http://minio:9000
+      S3_REGION: ${S3_REGION:-fr-par}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?définir S3_ACCESS_KEY dans .env}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?définir S3_SECRET_KEY dans .env}
+      S3_BUCKET_NAME: ${S3_BUCKET_NAME:?définir S3_BUCKET_NAME dans .env}
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+
   # Back-office M7 (US-47, US-48, US-49, DEC-046) : application distincte de l'API publique,
   # sous backoffice_user SEUL (ni app_user, ni auth_user, ni owner), jetons de l'équipe signés
   # par un secret propre (exigé au démarrage par l'application). Profil « backoffice » :

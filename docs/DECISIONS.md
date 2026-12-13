@@ -452,3 +452,20 @@
 - **Alternatives écartées** : outil SaaS tiers de feedback (coût, fuite potentielle d'URL/contexte hors infra UE) ; contournement `RG_03` en tolérant des nombres flottants dans `EntrepriseUpdate`.
 - **Impact** : `openapi.json`, `openapi-backoffice.json` et types TS stricts régénérés ; `alembic upgrade head` requis pour `0020`.
 
+## DEC-070 — Solde, remise globale, avoirs et retard des factures (2026-12-13)
+- **Contexte** : une facture de solde reprenait tout le devis sans déduire les acomptes, perdait la remise globale, et un avoir ne réduisait pas l'encours.
+- **Choix** : migration `0021`. La remise du devis est copiée sur la facture ; SOLDE et FINALE portent une ligne négative par facture déjà émise et par taux (quantité −1, car EN 16931 BR-27 interdit un prix négatif), nette des avoirs, avec la TVA exacte de la facture déduite (`tva_deduite`). Émission refusée si le total facturé dépasse le devis ou si les déductions ne sont plus à jour. « En retard » et « Annulée » sont calculés à la lecture, jamais écrits.
+- **Alternatives écartées** : `TotalPrepaidAmount` (la TVA de l'acompte serait facturée deux fois) ; recalculer la TVA déduite par `montant × taux` (écart d'un centime) ; écrire le statut par un job quotidien.
+- **Impact** : acomptes + solde = devis, au centime. Comme la TVA du solde est obtenue par différence, elle peut différer d'un centime de base × taux. **À valider par l'expert-comptable avant tout pilote** (présentation des acomptes et Factur-X). La situation de travaux reprend encore tout le devis.
+
+## DEC-071 — Code de signature : essais comptés et demandes plafonnées (2026-12-13)
+- **Contexte** : dans la `0017`, le `RAISE` sur code faux annulait aussi l'incrément de `tentatives` : les 5 essais n'étaient jamais atteints, et les demandes de code (SMS payants) étaient illimitées.
+- **Choix** : migration `0022`. Un code faux renvoie une ligne sans `signature_id`, et l'API répond 400 après le `COMMIT` ; au plus 5 codes par lien et par heure, sinon 429.
+- **Alternatives écartées** : compteur dans une transaction séparée ; limite au proxy seulement.
+- **Impact** : 25 essais par heure et par lien au plus, sur un million de codes.
+
+## DEC-072 — Aucun simulateur hors développement (2026-12-13)
+- **Contexte** : SMS, PDP et Stripe simulaient par défaut, même en production : une facture s'affichait « Déposée » sans être partie.
+- **Choix** : hors `APP_ENV=development`, chaque appel à un simulateur lève `MissingSettingError` (réponse 503 en clair). Le refus a lieu à l'appel et non au démarrage : l'application reste utilisable sans ces services (code de signature par e-mail, envoi du PDF).
+- **Alternatives écartées** : refuser de démarrer (bloquerait un pilote sans SMS ni PDP) ; liste d'environnements interdits (un nom oublié simulerait).
+- **Impact** : en recette, `SMS_*`, `PDP_*` et `STRIPE_*` sont à renseigner pour activer ces fonctions. La simulation d'abonnement et les webhooks Stripe non signés suivent la même règle.

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { messageErreur } from '../../api/erreurs'
 import { useClients } from '../../m4/requetes'
+import { Confirmation } from '../../m5/pages/commun'
 import { telechargerFichier } from '../../m6/partage'
 import { formaterEuros } from '../../montants'
 import { Alerte } from '../../ui/Alerte'
@@ -12,6 +13,7 @@ import { ChampSelection } from '../../ui/ChampSelection'
 import { ChampTexte } from '../../ui/ChampTexte'
 import { EnTeteEcran } from '../../ui/EnTeteEcran'
 import { Chargement, EchecChargement } from '../../ui/Etats'
+import { LIBELLES_PDP, LIBELLES_REGLEMENT, LIBELLES_STATUT, LIBELLES_TYPE } from '../libelles'
 import {
   type FactureDetail,
   type ModeReglement,
@@ -38,13 +40,7 @@ const TYPES_CREATION: Array<{ valeur: Exclude<TypeFacture, 'AVOIR'>; libelle: st
   { valeur: 'SOLDE', libelle: 'Facture de solde' },
 ]
 
-const MODES_REGLEMENT: Array<{ valeur: ModeReglement; libelle: string }> = [
-  { valeur: 'VIREMENT', libelle: 'Virement bancaire' },
-  { valeur: 'CB', libelle: 'Carte bancaire' },
-  { valeur: 'CHEQUE', libelle: 'Chèque' },
-  { valeur: 'PRELEVEMENT', libelle: 'Prélèvement' },
-  { valeur: 'ESPECES', libelle: 'Espèces' },
-]
+const MODES_REGLEMENT = Object.entries(LIBELLES_REGLEMENT).map(([valeur, libelle]) => ({ valeur, libelle }))
 
 function FormulaireCreationFacture() {
   const navigate = useNavigate()
@@ -57,9 +53,9 @@ function FormulaireCreationFacture() {
   const [typeFacture, setTypeFacture] = useState<Exclude<TypeFacture, 'AVOIR'>>('FINALE')
   const [objet, setObjet] = useState('')
   const [dateEcheance, setDateEcheance] = useState('')
-  const [designation, setDesignation] = useState('Prestation de travaux')
+  const [designation, setDesignation] = useState('')
   const [quantite, setQuantite] = useState('1')
-  const [prixHt, setPrixHt] = useState('500')
+  const [prixHt, setPrixHt] = useState('')
   const [tauxTva, setTauxTva] = useState('20')
   const [erreur, setErreur] = useState<string | null>(null)
 
@@ -68,6 +64,11 @@ function FormulaireCreationFacture() {
     setErreur(null)
     if (!clientId) {
       setErreur('Sélectionnez un client pour préparer la facture.')
+      return
+    }
+    // Ligne facultative, mais jamais à moitié remplie : aucun prix n'est supposé (RG_02).
+    if (Boolean(designation.trim()) !== Boolean(prixHt.trim())) {
+      setErreur('Première ligne : indiquez la désignation et le prix, ou laissez les deux vides.')
       return
     }
     creer.mutate(
@@ -83,7 +84,7 @@ function FormulaireCreationFacture() {
                 type_ligne: 'FORFAIT',
                 unite: 'FORFAIT',
                 quantite: quantite || '1',
-                prix_unitaire_ht: prixHt || '0',
+                prix_unitaire_ht: prixHt,
                 taux_tva: tauxTva || '20',
               },
             ]
@@ -128,12 +129,13 @@ function FormulaireCreationFacture() {
               onChange={(e) => setDateEcheance(e.target.value)}
             />
             <div className="border-t border-border pt-3">
-              <p className="mb-2 text-libelle font-bold text-text">Première ligne</p>
+              <p className="mb-2 text-libelle font-bold text-text">Première ligne (optionnel)</p>
               <div className="flex flex-col gap-3">
                 <ChampTexte
                   libelle="Désignation"
                   value={designation}
                   onChange={(e) => setDesignation(e.target.value)}
+                  placeholder="Ex. Pose de carrelage"
                 />
                 <div className="grid grid-cols-3 gap-2">
                   <ChampTexte libelle="Qté" value={quantite} onChange={(e) => setQuantite(e.target.value)} />
@@ -177,7 +179,11 @@ function DetailFacture({ facture }: { facture: FactureDetail }) {
   const [referenceReglement, setReferenceReglement] = useState('')
   const [feedback, setFeedback] = useState<{ ton: 'succes' | 'erreur'; texte: string } | null>(null)
 
+  const [aConfirmer, setAConfirmer] = useState<'emission' | 'suppression' | null>(null)
+
   const estBrouillon = facture.statut === 'BROUILLON'
+  const statut = LIBELLES_STATUT[facture.statut]
+  const pdp = LIBELLES_PDP[facture.pdp_statut]
   const estEmise = !estBrouillon && facture.statut !== 'ANNULEE'
 
   function soumettreLigne(e: React.FormEvent) {
@@ -223,6 +229,24 @@ function DetailFacture({ facture }: { facture: FactureDetail }) {
     )
   }
 
+  function confirmerEmission() {
+    emettre.mutate(undefined, {
+      onSuccess: () => setFeedback({ ton: 'succes', texte: 'Facture émise avec succès.' }),
+      onError: (err) => setFeedback({ ton: 'erreur', texte: messageErreur(err.erreur, 'Émission impossible.') }),
+      onSettled: () => setAConfirmer(null),
+    })
+  }
+
+  function confirmerSuppression() {
+    supprimerBrouillon.mutate(undefined, {
+      onSuccess: () => navigate('/factures', { replace: true }),
+      onError: (err) => {
+        setAConfirmer(null)
+        setFeedback({ ton: 'erreur', texte: messageErreur(err.erreur, 'Suppression impossible.') })
+      },
+    })
+  }
+
   function telechargerPdf() {
     dlPdf.mutate(undefined, {
       onSuccess: (blob) => {
@@ -243,7 +267,7 @@ function DetailFacture({ facture }: { facture: FactureDetail }) {
     <div className="mx-auto min-h-dvh max-w-[480px] bg-bg md:max-w-3xl lg:max-w-5xl">
       <EnTeteEcran
         titre={facture.numero ?? 'Facture brouillon'}
-        sousTitre={`${facture.client_nom ?? 'Client non défini'} · ${facture.type_facture}`}
+        sousTitre={`${facture.client_nom ?? 'Client non défini'} · ${LIBELLES_TYPE[facture.type_facture]}`}
         retour="/factures"
       />
 
@@ -253,17 +277,21 @@ function DetailFacture({ facture }: { facture: FactureDetail }) {
 
           {estBrouillon && facture.blocages_emission.length > 0 && (
             <Alerte ton="alerte">
-              Éléments requis avant émission : {facture.blocages_emission.join(', ')}.
+              Éléments requis avant émission : {facture.blocages_emission.join(' ')}
             </Alerte>
           )}
 
           <Carte titre="Montants & état">
             <div className="flex items-center justify-between gap-2">
               <span className="text-corps font-bold">Statut</span>
-              <Badge ton={facture.statut === 'PAYEE' ? 'succes' : facture.statut === 'EN_RETARD' ? 'erreur' : 'accent'}>
-                {facture.statut}
-              </Badge>
+              <Badge ton={statut.ton}>{statut.libelle}</Badge>
             </div>
+            {Number(facture.remise_globale_ht) > 0 && (
+              <div className="flex items-center justify-between text-libelle">
+                <span className="text-secondary">Remise globale HT (déduite)</span>
+                <span className="font-bold">{formaterEuros(facture.remise_globale_ht)}</span>
+              </div>
+            )}
             <div className="flex items-center justify-between text-libelle">
               <span className="text-secondary">Total HT</span>
               <span className="font-bold">{formaterEuros(facture.total_ht)}</span>
@@ -282,6 +310,12 @@ function DetailFacture({ facture }: { facture: FactureDetail }) {
                 {formaterEuros(facture.montant_regle_ttc)} / {formaterEuros(facture.reste_a_payer_ttc)}
               </span>
             </div>
+            {Number(facture.montant_avoirs_ttc) > 0 && (
+              <div className="flex items-center justify-between text-libelle">
+                <span className="text-secondary">Avoirs émis</span>
+                <span className="font-bold">{formaterEuros(facture.montant_avoirs_ttc)}</span>
+              </div>
+            )}
             {facture.devis_id && (
               <Link to={`/devis/${facture.devis_id}`} className="text-meta font-bold text-accent underline">
                 Voir le devis d’origine
@@ -304,7 +338,7 @@ function DetailFacture({ facture }: { facture: FactureDetail }) {
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
                       <span className="text-corps font-extrabold">{formaterEuros(l.total_ligne_ht)}</span>
-                      {estBrouillon && (
+                      {estBrouillon && (!l.facture_deduite_id || facture.type_facture === 'AVOIR') && (
                         <button
                           type="button"
                           onClick={() => supprimerLigne.mutate(l.id)}
@@ -342,27 +376,36 @@ function DetailFacture({ facture }: { facture: FactureDetail }) {
               <p className="text-meta text-secondary">
                 L’émission attribue un numéro officiel continu (F-AAAA-NNN), fige les mentions légales et rend la facture immuable.
               </p>
-              <Bouton
-                pleineLargeur
-                enCours={emettre.isPending}
-                disabled={facture.blocages_emission.length > 0}
-                onClick={() =>
-                  emettre.mutate(undefined, {
-                    onSuccess: () => setFeedback({ ton: 'succes', texte: 'Facture émise avec succès.' }),
-                    onError: (err) => setFeedback({ ton: 'erreur', texte: messageErreur(err.erreur, 'Émission impossible.') }),
-                  })
-                }
-              >
-                Émettre la facture
-              </Bouton>
-              <Bouton
-                variante="secondaire"
-                pleineLargeur
-                enCours={supprimerBrouillon.isPending}
-                onClick={() => supprimerBrouillon.mutate(undefined, { onSuccess: () => navigate('/factures', { replace: true }) })}
-              >
-                Supprimer ce brouillon
-              </Bouton>
+              {aConfirmer === 'emission' ? (
+                <Confirmation
+                  message={`Émettre cette facture de ${formaterEuros(facture.total_ttc)} TTC\u00a0? Elle prendra un numéro définitif et ne pourra plus être modifiée ni supprimée\u00a0: seul un avoir pourra l’annuler.`}
+                  libelle="Oui, émettre"
+                  enCours={emettre.isPending}
+                  onAnnuler={() => setAConfirmer(null)}
+                  onConfirmer={confirmerEmission}
+                />
+              ) : aConfirmer === 'suppression' ? (
+                <Confirmation
+                  message="Supprimer ce brouillon et toutes ses lignes ?"
+                  libelle="Oui, supprimer"
+                  enCours={supprimerBrouillon.isPending}
+                  onAnnuler={() => setAConfirmer(null)}
+                  onConfirmer={confirmerSuppression}
+                />
+              ) : (
+                <>
+                  <Bouton
+                    pleineLargeur
+                    disabled={facture.blocages_emission.length > 0}
+                    onClick={() => setAConfirmer('emission')}
+                  >
+                    Émettre la facture
+                  </Bouton>
+                  <Bouton variante="secondaire" pleineLargeur onClick={() => setAConfirmer('suppression')}>
+                    Supprimer ce brouillon
+                  </Bouton>
+                </>
+              )}
             </Carte>
           ) : (
             <>
@@ -379,9 +422,7 @@ function DetailFacture({ facture }: { facture: FactureDetail }) {
                 <div className="flex flex-col gap-2 border-t border-border pt-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-libelle font-bold">Statut PDP</span>
-                    <Badge ton={facture.pdp_statut === 'REJETEE_PDP' ? 'erreur' : facture.pdp_statut === 'NON_TRANSMISE' ? 'neutre' : 'succes'}>
-                      {facture.pdp_statut}
-                    </Badge>
+                    <Badge ton={pdp.ton}>{pdp.libelle}</Badge>
                   </div>
                   {facture.pdp_reference && (
                     <p className="font-mono text-[11px] text-secondary">Référence PDP : {facture.pdp_reference}</p>
@@ -477,7 +518,7 @@ function DetailFacture({ facture }: { facture: FactureDetail }) {
                     {facture.reglements.map((r) => (
                       <li key={r.id} className="flex items-center justify-between py-2 text-meta">
                         <span>
-                          {r.date_reglement} · {r.mode_reglement}
+                          {r.date_reglement} · {LIBELLES_REGLEMENT[r.mode_reglement]}
                           {r.reference ? ` (${r.reference})` : ''}
                         </span>
                         <span className="font-bold text-success">{formaterEuros(r.montant_ttc)}</span>

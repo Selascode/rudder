@@ -64,6 +64,7 @@ class LigneFactureOut(BaseModel):
     taux_tva: Decimal
     remise: RemiseOut | None = None
     total_ligne_ht: Decimal
+    facture_deduite_id: UUID | None = None  # déduction d'une facture déjà émise (DEC-070)
 
 
 class FactureCreate(BaseModel):
@@ -107,9 +108,9 @@ class ReglementCreate(BaseModel):
     montant_ttc: PrixHT
     date_reglement: date | None = None
     mode_reglement: ModeReglement = "VIREMENT"
-    reference: (
-        Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] | None
-    ) = None
+    reference: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] | None = (
+        None
+    )
 
 
 class ReglementOut(BaseModel):
@@ -145,6 +146,7 @@ class FactureResume(BaseModel):
     total_tva: Decimal
     total_ttc: Decimal
     montant_regle_ttc: Decimal
+    montant_avoirs_ttc: Decimal  # avoirs émis sur cette facture
     reste_a_payer_ttc: Decimal
     pdp_statut: PdpStatut
     pdp_reference: str | None = None
@@ -158,6 +160,8 @@ class FactureDetail(FactureResume):
     penalites_retard: str | None = None
     mention_escompte: str | None = None
     pourcentage_acompte: Decimal | None = None
+    remise_globale: RemiseOut | None = None  # reprise du devis
+    remise_globale_ht: Decimal
     pdp_transmise_le: datetime | None = None
     pdp_erreur: str | None = None
     emise_le: datetime | None = None

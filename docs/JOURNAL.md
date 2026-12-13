@@ -352,3 +352,10 @@
   - **Partage & feedback collègues** : migration `0020_feedback_beta.py` (`FORCE RLS`), `POST/GET /feedback`, contrat back-office `lister_feedbacks_backoffice`, `GET /admin/feedbacks`, widget `BoutonFeedbackBeta.tsx` dans `RouteProtegee.tsx`, page back-office `/feedbacks`, script HTTPS `scripts/partager_demo.sh` (`cloudflared`, `allowedHosts: ['.trycloudflare.com']`) et guide `docs/PARTAGE_TESTS_FEEDBACK.md`.
 - Décisions : DEC-068, DEC-069.
 - Vérifié : `ruff` (0 erreur), `mypy` strict (171 fichiers, 0 erreur), `pytest` complet (**731 passed**, 28 skipped, 0 failed — dont `test_feedback_beta.py`, `test_socle_migrations.py`, `test_socle_rls.py`, `test_openapi_a_jour.py`), `tsc -b`, Vitest (**379 passed** sur 41 fichiers), `npm audit --omit=dev` (0 vulnérabilité), `npm run build` (PWA 31 entrées précache), `npm run build:backoffice` et `npm run cap:sync` verts.
+
+## 2026-12-13 — fix/facturation-signature-lot1 (audit, lot 1 : 9 défauts)
+- Fait : acomptes déduits du solde et remise globale reprise, sur le PDF et le XML ; avoirs déduits de l'encours ; filtre « En retard » aligné sur le compteur (`0021`) ; essais et demandes de code de signature limités (`0022`) ; simulateurs SMS, PDP et Stripe refusés hors développement ; écran facture sans valeur préremplie, avec confirmation avant émission et suppression, libellés français ; service Docker `relances`.
+- Décisions : DEC-070, DEC-071, DEC-072.
+- Vérifié : tests écrits d'abord (19 échecs avant correctif) ; 753 tests pytest, 383 tests Vitest, `ruff`, `mypy`, `tsc -b`, build ; parcours acompte → solde → émission dans Chromium à 400 px contre l'API du dépôt ; PDF du solde et de l'avoir relus.
+- Constats hors lot : la remise de ligne n'est pas traduite dans le XML Factur-X ; un avoir affiche « Net à payer » ; le bouton « Avis bêta » recouvre des montants et des boutons sur mobile ; la situation de travaux reprend tout le devis.
+- Reste : validation de DEC-070 par l'expert-comptable, reconstruction de l'image `api`, lots 2 à 5 de l'audit à arbitrer.

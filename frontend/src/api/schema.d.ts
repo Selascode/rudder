@@ -3341,6 +3341,8 @@ export interface components {
             lignes: components["schemas"]["LigneFactureOut"][];
             /** Mention Escompte */
             mention_escompte?: string | null;
+            /** Montant Avoirs Ttc */
+            montant_avoirs_ttc: string;
             /** Montant Regle Ttc */
             montant_regle_ttc: string;
             /** Numero */
@@ -3366,6 +3368,9 @@ export interface components {
             pourcentage_acompte?: string | null;
             /** Reglements */
             reglements: components["schemas"]["ReglementOut"][];
+            remise_globale?: components["schemas"]["RemiseOut"] | null;
+            /** Remise Globale Ht */
+            remise_globale_ht: string;
             /** Reste A Payer Ttc */
             reste_a_payer_ttc: string;
             /** Snapshot Legal */
@@ -3424,6 +3429,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Montant Avoirs Ttc */
+            montant_avoirs_ttc: string;
             /** Montant Regle Ttc */
             montant_regle_ttc: string;
             /** Numero */
@@ -3785,6 +3792,8 @@ export interface components {
         LigneFactureOut: {
             /** Designation */
             designation: string;
+            /** Facture Deduite Id */
+            facture_deduite_id?: string | null;
             /**
              * Id
              * Format: uuid

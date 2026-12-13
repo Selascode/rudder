@@ -152,7 +152,7 @@ async def simuler(
     s: AsyncSession, ctx: TenantContext, data: SimulerAbonnementIn
 ) -> AbonnementDetailOut:
     settings = get_settings()
-    if settings.APP_ENV == "production" or settings.STRIPE_MODE.strip().lower() != "simulateur":
+    if settings.APP_ENV != "development" or settings.STRIPE_MODE.strip().lower() != "simulateur":
         raise _http(status.HTTP_403_FORBIDDEN, "Simulation désactivée en mode Stripe réel.")
     if ctx.role != "PROPRIETAIRE":
         raise _http(status.HTTP_403_FORBIDDEN, "Réservé au propriétaire de l'entreprise.")
@@ -247,9 +247,9 @@ async def traiter_webhook_stripe(
             verifier_signature_stripe(payload, signature_header, secret)
         except StripeSignatureInvalide as exc:
             raise _http(status.HTTP_400_BAD_REQUEST, str(exc)) from None
-    elif settings.APP_ENV == "production":
+    elif settings.APP_ENV != "development":
         raise _http(
-            status.HTTP_503_SERVICE_UNAVAILABLE, "STRIPE_WEBHOOK_SECRET requis en production."
+            status.HTTP_503_SERVICE_UNAVAILABLE, "STRIPE_WEBHOOK_SECRET requis hors développement."
         )
 
     try:
