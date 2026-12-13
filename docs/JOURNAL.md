@@ -343,3 +343,12 @@
 - Décision : DEC-067.
 - Tests : `pytest` complet (**717 passed**, 28 skipped), `ruff` et `mypy` strict (168 fichiers) verts. Aucun changement d'API ni de frontend.
 - Reste : reconstruire l'image `api` ; validation des libellés par le juriste.
+
+## 2026-12-11 — Réconciliation Git/GitHub, finitions, multi-plateforme Web/App Store/Google Play et partage feedback collègues
+- Fait :
+  - **Git/GitHub** : fusion de `origin/main` dans `feat/v1.5-v2-frontend` et ouverture de la PR #45 vers `main` pour intégrer PR #44 et les commits `6010343..0d0a415`.
+  - **Finitions** : typage strict `RG_03` (`PrixHT`, `Quantite`, `TauxTva`, `MontantTexte`, `PourcentageTexte`, `PourcentageStrictPositifTexte` avec `WithJsonSchema` OpenAPI `string` + rejet des nombres sur `EntrepriseUpdate` et `FactureDepuisDevisCreate`) ; `REFRESH_COOKIE_SAMESITE` configurable + `"PUT"` dans `CORSMiddleware` ; `EtapeIdentite` (`forme_juridique` hors liste et `EI`) ; `Capture` PC 2 colonnes (`D03`, `>= 1024 px`).
+  - **Multi-plateforme (Web PWA, iOS, Android)** : intégration Capacitor (`capacitor.config.ts`, `CapacitorHttp`, `plateforme.ts`, `partage.ts` natif via `@capacitor/filesystem` + `@capacitor/share`, safe-areas `EnTeteEcran`/`EnTeteCompact`, `VitePWA` coupé sous `CAPACITOR=1`, `${API_BASE_URL}/public/devis/...` dans `ReponsePublique.tsx`, projets natifs `frontend/ios/` et `frontend/android/` générés et configurés, guide `docs/DEPLOIEMENT_MOBILE_STORES.md`).
+  - **Partage & feedback collègues** : migration `0020_feedback_beta.py` (`FORCE RLS`), `POST/GET /feedback`, contrat back-office `lister_feedbacks_backoffice`, `GET /admin/feedbacks`, widget `BoutonFeedbackBeta.tsx` dans `RouteProtegee.tsx`, page back-office `/feedbacks`, script HTTPS `scripts/partager_demo.sh` (`cloudflared`, `allowedHosts: ['.trycloudflare.com']`) et guide `docs/PARTAGE_TESTS_FEEDBACK.md`.
+- Décisions : DEC-068, DEC-069.
+- Vérifié : `ruff` (0 erreur), `mypy` strict (171 fichiers, 0 erreur), `pytest` complet (**731 passed**, 28 skipped, 0 failed — dont `test_feedback_beta.py`, `test_socle_migrations.py`, `test_socle_rls.py`, `test_openapi_a_jour.py`), `tsc -b`, Vitest (**379 passed** sur 41 fichiers), `npm audit --omit=dev` (0 vulnérabilité), `npm run build` (PWA 31 entrées précache), `npm run build:backoffice` et `npm run cap:sync` verts.

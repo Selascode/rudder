@@ -7,16 +7,18 @@ import type { ReactNode } from 'react'
 export function BandeauSombre({ titre, sousTitre }: { titre: ReactNode; sousTitre?: ReactNode }) {
   return (
     <header
-      className="px-6 pt-16 pb-14 text-on-ink"
+      className="px-6 pt-[max(4rem,calc(env(safe-area-inset-top)+2rem))] pb-14 text-on-ink lg:flex lg:flex-col lg:justify-center lg:px-14 lg:py-16"
       style={{
         backgroundImage:
           'linear-gradient(to right, rgb(255 255 255 / 0.05) 1px, transparent 1px), linear-gradient(to bottom, rgb(255 255 255 / 0.05) 1px, transparent 1px)',
         backgroundSize: '48px 44px',
       }}
     >
-      <img src="/assets/logo-rudder-full.svg" alt="Rudder" className="h-10 w-auto brightness-0 invert" />
-      <h1 className="mt-10 text-[28px] leading-tight font-bold whitespace-pre-line">{titre}</h1>
-      {sousTitre && <p className="mt-3 text-[15px] font-medium text-on-ink-muted">{sousTitre}</p>}
+      <div className="lg:mx-auto lg:w-full lg:max-w-md">
+        <img src="/assets/logo-rudder-full.svg" alt="Rudder" className="h-10 w-auto brightness-0 invert lg:h-12" />
+        <h1 className="mt-10 text-[28px] leading-tight font-bold whitespace-pre-line lg:text-[40px]">{titre}</h1>
+        {sousTitre && <p className="mt-3 text-[15px] font-medium text-on-ink-muted lg:text-base">{sousTitre}</p>}
+      </div>
     </header>
   )
 }

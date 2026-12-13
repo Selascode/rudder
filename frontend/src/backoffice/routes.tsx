@@ -1,6 +1,7 @@
 import { Navigate, Outlet, type RouteObject, useLocation } from 'react-router'
 import { Gabarit } from './composants/Gabarit'
 import { Connexion } from './pages/Connexion'
+import { Feedbacks } from './pages/Feedbacks'
 import { Journal } from './pages/Journal'
 import { NouveauPilote } from './pages/NouveauPilote'
 import { Parametres } from './pages/Parametres'
@@ -24,6 +25,7 @@ export const routesBackoffice: RouteObject[] = [
         element: <Gabarit />,
         children: [
           { path: '/pilotes', element: <Pilotes /> },
+          { path: '/feedbacks', element: <Feedbacks /> },
           { path: '/journal', element: <Journal /> },
           { path: '/parametres', element: <Parametres /> },
         ],

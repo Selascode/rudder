@@ -422,3 +422,47 @@ async def test_api_isolation_entre_deux_entreprises(
     me_b = (await client.get("/me", headers=b.auth)).json()["entreprise"]
     assert (me_a["code_ape"], me_a["decennale_date_validite"]) == ("4322A", "2027-12-31")
     assert (me_b["code_ape"], me_b["decennale_date_validite"]) == ("4321A", None)
+
+
+@pytest.mark.parametrize(
+    "corps",
+    [
+        {"capital_social": 10000},
+        {"capital_social": 10000.5},
+        {"taux_tva_defaut": 20},
+        {"taux_tva_defaut": 5.5},
+        {"acompte_pourcentage_defaut": 30},
+        {"capital_social": "-100.00"},
+        {"taux_tva_defaut": "120.00"},
+    ],
+)
+async def test_api_refuse_decimaux_numeriques_rg03(
+    client: AsyncClient,
+    outbox: OutboxEmailSender,
+    registre: RegistreComptes,
+    corps: dict[str, object],
+) -> None:
+    """RG_03 : champs décimaux de l'entreprise refusent les nombres JSON."""
+    compte = await _compte_verifie(client, outbox, registre)
+    resp = await client.patch("/entreprise", json=corps, headers=compte.auth)
+    assert resp.status_code == 422, resp.text
+
+
+async def test_api_accepte_decimaux_texte_rg03(
+    client: AsyncClient, outbox: OutboxEmailSender, registre: RegistreComptes
+) -> None:
+    compte = await _compte_verifie(client, outbox, registre)
+    resp = await client.patch(
+        "/entreprise",
+        json={
+            "capital_social": "10000.00",
+            "taux_tva_defaut": "10.00",
+            "acompte_pourcentage_defaut": "30.00",
+        },
+        headers=compte.auth,
+    )
+    assert resp.status_code == 200, resp.text
+    donnees = resp.json()
+    assert donnees["capital_social"] == "10000.00"
+    assert donnees["taux_tva_defaut"] == "10.00"
+    assert donnees["acompte_pourcentage_defaut"] == "30.00"

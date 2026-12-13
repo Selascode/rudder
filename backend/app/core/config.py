@@ -53,6 +53,7 @@ class Settings(BaseSettings):
     JWT_REFRESH_TOKEN_EXPIRE_DAYS: int = 30
     # Attribut `Secure` du cookie de refresh : False en local HTTP, True en production HTTPS.
     REFRESH_COOKIE_SECURE: bool = False
+    REFRESH_COOKIE_SAMESITE: Literal["lax", "strict", "none"] = "lax"
     PUBLIC_LINK_TOKEN_PEPPER: SecretStr | None = None
     # Secret dédié au hachage des IP (consentements RGPD), distinct des autres peppers.
     IP_HASH_PEPPER: SecretStr | None = None

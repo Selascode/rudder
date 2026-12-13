@@ -60,6 +60,7 @@ TABLES_RLS_LISIBLES = (
     "abonnement_stripe",
     "facture_abonnement",
     "journal_audit",
+    "feedback_beta",
 )
 # Tables totalement révoquées pour app_user (REVOKE ALL).
 TABLES_INTERDITES = ("jeton_authentification", "journal_administration", "stripe_webhook_event")

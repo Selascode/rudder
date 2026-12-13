@@ -158,3 +158,41 @@
     }
   }
 }
+
+/* Capture vocale (E08/D03) : ondes concentriques, respiration du micro et témoin REC actifs pendant l'enregistrement. */
+@theme {
+  --animate-onde-micro: onde-micro 1.8s cubic-bezier(0.2, 0.8, 0.4, 1) infinite;
+  --animate-micro-actif: micro-actif 1.15s ease-in-out infinite;
+  --animate-point-rec: point-rec 1s ease-in-out infinite;
+
+  @keyframes onde-micro {
+    0% {
+      opacity: 0.65;
+      transform: scale(0.74);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(1.18);
+    }
+  }
+
+  @keyframes micro-actif {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(1.12);
+    }
+  }
+
+  @keyframes point-rec {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.25;
+    }
+  }
+}

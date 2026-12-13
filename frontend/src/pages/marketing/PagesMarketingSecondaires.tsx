@@ -84,18 +84,24 @@ export function PageCommentCaMarche() {
           </div>
         </section>
 
-        <section className="py-16 sm:py-20">
+        <section className="py-12 sm:py-16 lg:py-20">
           <div className="mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-10">
             <RevealStagger
               staggerDelay={0.1}
-              className="grid grid-cols-1 gap-6 md:grid-cols-2"
+              className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2"
             >
               {ETAPES_PARCOURS.map((etape) => (
                 <RevealItem key={etape.numero}>
-                  <article className="h-full rounded-card border border-border bg-surface p-7 shadow-[0_8px_24px_rgb(23_36_58/0.04)]">
-                    <p className="text-xl font-extrabold text-accent tabular-nums">{etape.numero}</p>
-                    <h2 className="mt-2 text-xl font-bold text-text">{etape.titre}</h2>
-                    <p className="mt-3 text-sm leading-relaxed text-secondary">
+                  <article className="flex h-full flex-col rounded-card border border-border bg-surface p-5 shadow-[0_8px_24px_rgb(23_36_58/0.04)] sm:p-7">
+                    <div className="flex items-center gap-3">
+                      <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-sm font-extrabold text-accent tabular-nums">
+                        {etape.numero}
+                      </span>
+                      <h2 className="text-lg leading-snug font-bold text-text sm:text-xl">
+                        {etape.titre}
+                      </h2>
+                    </div>
+                    <p className="mt-3 text-sm leading-relaxed text-secondary sm:pl-12">
                       {etape.description}
                     </p>
                   </article>

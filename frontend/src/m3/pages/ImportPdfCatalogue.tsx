@@ -96,7 +96,7 @@ export function ImportPdfCatalogue() {
   }
 
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg">
+    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg md:max-w-3xl lg:max-w-5xl">
       <EnTeteEcran titre="Importer un PDF de tarifs" retour="/catalogue" />
       <main className="flex flex-col gap-4 px-6 pt-5 pb-36">
         <Carte titre="Choisir un document">

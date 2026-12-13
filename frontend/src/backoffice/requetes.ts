@@ -14,6 +14,8 @@ export type ResultatCatalogueMetierBo = components['schemas']['ResultatCatalogue
 export type MetierCatalogueBo = CatalogueMetierBo['code']
 export type EntreeJournal = components['schemas']['EntreeJournal']
 export type SignalementIA = components['schemas']['SignalementIAOut']
+export type FeedbackBetaBo = components['schemas']['FeedbackBetaBoOut']
+export type FiltreCategorieFeedback = 'BUG' | 'UX' | 'IDEE' | 'AUTRE'
 export type FiltreStatut = 'ACTIF' | 'SUSPENDU' | 'CLOTURE'
 export type FiltreActeur = 'EQUIPE' | 'UTILISATEUR' | 'SYSTEME'
 
@@ -324,5 +326,18 @@ export function useDesactiverMembreBo() {
       if (!response.ok) throw echec(response.status, error)
     },
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['bo', 'membres'] }),
+  })
+}
+
+export function useFeedbacksBeta(categorie: FiltreCategorieFeedback | null) {
+  return useQuery({
+    queryKey: ['bo', 'feedbacks', categorie],
+    queryFn: async () => {
+      const { data, error } = await apiBo.GET('/admin/feedbacks', {
+        params: { query: { categorie: categorie ?? undefined, limite: 100 } },
+      })
+      if (!data) throw new Error(messageErreur(error))
+      return data
+    },
   })
 }

@@ -7,7 +7,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
 
-from app.core.types_api import PrixHT, TexteNonVide
+from app.core.types_api import PourcentageStrictPositifTexte, PrixHT, TexteNonVide
 from app.modules.m3_catalogue.schemas import TypeLigne, Unite
 from app.modules.m5_devis.schemas import Quantite, RemiseIn, RemiseOut, TauxTva, TotalTvaOut
 
@@ -84,9 +84,7 @@ class FactureDepuisDevisCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     type_facture: Literal["ACOMPTE", "INTERMEDIAIRE", "SOLDE", "FINALE"] = "FINALE"
-    pourcentage_acompte: (
-        Annotated[Decimal, Field(gt=0, le=100, max_digits=5, decimal_places=2)] | None
-    ) = None
+    pourcentage_acompte: PourcentageStrictPositifTexte | None = None
     objet: Texte255 | None = None
     date_echeance: date | None = None
 

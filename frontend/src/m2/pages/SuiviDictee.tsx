@@ -76,7 +76,7 @@ export function SuiviDictee() {
   const d = demande.data
 
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg">
+    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg md:max-w-3xl lg:max-w-5xl">
       <EnTeteEcran
         titre="Suivi de la dictée"
         sousTitre={d ? `${d.type_source === 'VOCAL' ? 'Dictée vocale' : 'Saisie écrite'} du ${new Date(d.created_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}` : undefined}

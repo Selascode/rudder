@@ -86,6 +86,7 @@ describe('E09 — Saisie de texte', () => {
     GET.mockImplementation(getParChemin({ '/consentements': consentements }) as never)
     await ouvrir()
     expect(screen.getByLabelText('Description des travaux')).toHaveAttribute('maxLength', '2000')
+    expect(screen.getByLabelText('Guide de dictée sur ordinateur')).toBeInTheDocument()
   })
 
   it('sans réseau : la dictée attend sur le téléphone, « Réessayer » la renvoie avec la même clé', async () => {
@@ -192,6 +193,33 @@ describe('E08 — Capture vocale', () => {
     expect(corps.get('duree_secondes')).toBe('1') // jamais 0 : le serveur exige une durée
     expect(corps.get('fichier')).toBeInstanceOf(Blob)
     expect(piste.stop).toHaveBeenCalled() // micro libéré
+  })
+
+  it('anime le bouton micro pendant l’enregistrement et arrête l’animation en pause ou à la fin', async () => {
+    getUserMedia.mockResolvedValue({ getTracks: () => [piste] })
+    rendreApplication('/devis/nouveau', connecte)
+
+    const demarrer = await screen.findByRole('button', { name: 'Démarrer l’enregistrement' })
+    expect(demarrer).toHaveAttribute('data-animation', 'arret')
+    expect(screen.queryByTestId('onde-enregistrement-1')).not.toBeInTheDocument()
+
+    await userEvent.click(demarrer)
+    const arreter = await screen.findByRole('button', { name: 'Arrêter l’enregistrement' })
+    expect(arreter).toHaveAttribute('data-animation', 'active')
+    expect(screen.getByTestId('onde-enregistrement-1')).toBeInTheDocument()
+    expect(screen.getByTestId('onde-enregistrement-2')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Pause' }))
+    expect(screen.getByRole('button', { name: 'Arrêter l’enregistrement' })).toHaveAttribute('data-animation', 'arret')
+    expect(screen.queryByTestId('onde-enregistrement-1')).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Reprendre' }))
+    expect(screen.getByRole('button', { name: 'Arrêter l’enregistrement' })).toHaveAttribute('data-animation', 'active')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Arrêter l’enregistrement' }))
+    expect(await screen.findByText('Enregistrement terminé')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Démarrer l’enregistrement' })).toHaveAttribute('data-animation', 'arret')
+    expect(screen.queryByTestId('onde-enregistrement-1')).not.toBeInTheDocument()
   })
 
   it('« Recommencer » efface l’enregistrement sans rien envoyer', async () => {

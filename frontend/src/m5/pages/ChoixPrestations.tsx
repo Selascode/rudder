@@ -56,9 +56,9 @@ export function ChoixPrestations() {
 
   const nombre = choisies.length
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg">
+    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg md:max-w-3xl lg:max-w-5xl">
       <EnTeteCompact titre={id ? 'Ajouter des lignes' : 'Nouveau devis'} statut="Sans dictée" retour={annuler} />
-      <main className="px-6 pt-5 pb-36">
+      <main className="px-6 pt-5 pb-36 lg:px-8">
         <section className="flex flex-col gap-4 rounded-card border border-border bg-surface p-5 shadow-[0_2px_8px_rgb(23_36_58/0.04)]">
           <div><Badge>Catalogue</Badge></div>
           <h1 className="text-carte leading-tight font-extrabold">Ajoutez vos prestations</h1>
@@ -73,7 +73,7 @@ export function ChoixPrestations() {
             </p>
           )}
           {prestations.data && prestations.data.length > 0 && (
-            <div role="group" aria-label="Prestations du catalogue" aria-busy={prestations.isFetching} className="flex flex-col gap-2">
+            <div role="group" aria-label="Prestations du catalogue" aria-busy={prestations.isFetching} className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-3">
               {prestations.data.map((p) => (
                 <Choix
                   key={p.id}

@@ -99,7 +99,7 @@ export function Equipe() {
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col bg-bg lg:max-w-5xl">
+    <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col bg-bg md:max-w-3xl lg:max-w-5xl">
       <EnTeteEcran
         titre="Équipe &amp; accès"
         sousTitre="Membres rattachés à votre entreprise"

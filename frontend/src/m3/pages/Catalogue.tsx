@@ -131,7 +131,7 @@ export function Catalogue() {
   }
 
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg lg:max-w-5xl">
+    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg md:max-w-3xl lg:max-w-5xl">
       <EnTeteEcran
         titre="Catalogue de prix"
         retour="/accueil"

@@ -28,6 +28,7 @@ __all__ = [
     "CompteCree",
     "EmailDejaUtilise",
     "EntrepriseIntrouvable",
+    "FeedbackBetaBo",
     "Pilote",
     "ProfilIncoherent",
     "SiretDejaUtilise",
@@ -39,6 +40,7 @@ __all__ = [
     "creer_jeton_activation",
     "deposer_logo_pilote",
     "lire_pilote",
+    "lister_feedbacks_backoffice",
     "lister_pilotes",
     "purger_fichiers_entreprise_s3",
     "statistiques_comptes",
@@ -343,3 +345,61 @@ async def statistiques_comptes(s: AsyncSession) -> StatistiquesComptes:
         text("SELECT count(*) FROM utilisateur WHERE supprime_le IS NULL")
     )
     return StatistiquesComptes(par_statut, int(utilisateurs or 0))
+
+
+@dataclass(frozen=True, slots=True)
+class FeedbackBetaBo:
+    id: UUID
+    entreprise_id: UUID
+    entreprise_nom: str | None
+    utilisateur_email: str | None
+    categorie: str
+    note: int | None
+    page: str
+    plateforme: str
+    viewport: str | None
+    message: str
+    created_at: datetime
+
+
+async def lister_feedbacks_backoffice(
+    s: AsyncSession, *, categorie: str | None = None, limite: int = 100
+) -> list[FeedbackBetaBo]:
+    """Retours bêta envoyés par les testeurs (sans contenu métier devis/clients)."""
+    clauses = ["true"]
+    params: dict[str, Any] = {"lim": max(1, min(limite, 200))}
+    if categorie is not None:
+        clauses.append("f.categorie = :cat")
+        params["cat"] = categorie
+    lignes = (
+        await s.execute(
+            text(
+                "SELECT f.id, f.entreprise_id, e.nom_commercial AS entreprise_nom, "
+                "       u.email AS utilisateur_email, f.categorie, f.note, f.page, "
+                "       f.plateforme, f.viewport, f.message, f.created_at "
+                "FROM feedback_beta f "
+                "JOIN entreprise e ON e.id = f.entreprise_id "
+                "JOIN utilisateur u ON u.id = f.utilisateur_id "
+                f"WHERE {' AND '.join(clauses)} "
+                "ORDER BY f.created_at DESC "
+                "LIMIT :lim"
+            ),
+            params,
+        )
+    ).all()
+    return [
+        FeedbackBetaBo(
+            id=lg.id,
+            entreprise_id=lg.entreprise_id,
+            entreprise_nom=lg.entreprise_nom,
+            utilisateur_email=lg.utilisateur_email,
+            categorie=lg.categorie,
+            note=lg.note,
+            page=lg.page,
+            plateforme=lg.plateforme,
+            viewport=lg.viewport,
+            message=lg.message,
+            created_at=lg.created_at,
+        )
+        for lg in lignes
+    ]

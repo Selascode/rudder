@@ -4,7 +4,7 @@ import { useSession } from '../auth/contexte'
 import { lireSessionConnue } from '../auth/sessionConnue'
 import { pourcentageProfil } from '../m1/onboarding/progression'
 import { dateFr } from '../m1/onboarding/validation'
-import { useMoi } from '../m1/requetes'
+import { useApercuLogo, useMoi } from '../m1/requetes'
 import { useCaptures } from '../m2/file'
 import { useNombreClients } from '../m4/requetes'
 import { useCompteursDevis } from '../m5/requetes'
@@ -33,8 +33,8 @@ export function Accueil() {
   const navigate = useNavigate()
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col bg-bg lg:max-w-none">
-      <EnTete prenom={prenom} entreprise={moi.data?.entreprise} />
+    <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col bg-bg md:max-w-3xl lg:max-w-none">
+      <EnTete prenom={prenom} entreprise={moi.data?.entreprise} horsLigne={horsLigne} />
       <div className="relative z-10 -mt-12 grid grid-cols-2 gap-3 px-6 lg:px-8">
         <CarteChiffre
           vers="/devis"
@@ -75,7 +75,7 @@ export function Accueil() {
         {!horsLigne && <BandeauPrix />}
       </main>
       {/* /devis/nouveau décide : E27 sans consentement, dictée sinon. */}
-      <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-[480px] bg-linear-to-t from-bg via-bg to-transparent px-6 pt-6 pb-6 lg:static lg:mx-0 lg:max-w-none lg:bg-none lg:px-8 lg:pt-0 lg:pb-8">
+      <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-[480px] bg-linear-to-t from-bg via-bg to-transparent px-6 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:max-w-3xl lg:static lg:mx-0 lg:max-w-none lg:bg-none lg:px-8 lg:pt-0 lg:pb-8">
         <Bouton pleineLargeur onClick={() => navigate('/devis/nouveau')}>
           <Icone nom="plus" className="size-5 text-text" />
           Nouveau devis
@@ -102,16 +102,18 @@ const STATUTS_ABONNEMENT: Record<string, { libelle: string; pastille: string; te
 // « MERCREDI 25 NOVEMBRE » : la date du jour, à Paris.
 const aujourdhui = () => new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' })
 
-function EnTete({ prenom, entreprise }: {
+function EnTete({ prenom, entreprise, horsLigne }: {
   prenom: string | null | undefined
-  entreprise: { nom_commercial: string | null; statut_abonnement: string } | undefined
+  entreprise: { nom_commercial: string | null; statut_abonnement: string; logo_url?: string | null } | undefined
+  horsLigne: boolean
 }) {
   const [menuOuvert, setMenuOuvert] = useState(false)
   const idMenu = useId()
   const abonnement = entreprise ? STATUTS_ABONNEMENT[entreprise.statut_abonnement] : undefined
+  const apercuLogo = useApercuLogo(horsLigne ? null : (entreprise?.logo_url ?? null))
   return (
     <header
-      className="bg-ink px-6 pt-12 pb-20 text-on-ink"
+      className="bg-ink px-6 pt-[max(3rem,calc(env(safe-area-inset-top)+1rem))] pb-20 text-on-ink lg:px-8"
       style={{
         backgroundImage:
           'linear-gradient(to right, rgb(255 255 255 / 0.05) 1px, transparent 1px), linear-gradient(to bottom, rgb(255 255 255 / 0.05) 1px, transparent 1px)',
@@ -119,8 +121,22 @@ function EnTete({ prenom, entreprise }: {
       }}
     >
       <div className="flex items-center gap-3">
-        <span className="flex size-12 shrink-0 items-center justify-center rounded-field bg-on-ink-surface">
-          <Icone nom="entreprise" className="size-6 text-on-ink" />
+        <span
+          className={
+            apercuLogo.data
+              ? 'flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-field bg-surface p-1'
+              : 'flex size-12 shrink-0 items-center justify-center rounded-field bg-on-ink-surface'
+          }
+        >
+          {apercuLogo.data ? (
+            <img
+              src={apercuLogo.data}
+              alt={`Logo ${entreprise?.nom_commercial ?? 'de l’entreprise'}`}
+              className="size-full object-contain"
+            />
+          ) : (
+            <Icone nom="entreprise" className="size-6 text-on-ink" />
+          )}
         </span>
         <div className="min-w-0 flex-1">
           {entreprise && <p className="truncate text-section font-bold">{entreprise.nom_commercial ?? 'Entreprise à configurer'}</p>}
@@ -230,7 +246,7 @@ function AccesRapides({ horsLigne }: { horsLigne: boolean }) {
       <h2 id="titre-acces-rapides" className="text-section font-extrabold">
         Accès rapides
       </h2>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <Raccourci vers="/clients" icone="repertoire" titre="Clients">
           {nombreClients === undefined ? 'Coordonnées et chantiers' : pluriel(nombreClients, 'contact', 'Aucun contact')}
         </Raccourci>

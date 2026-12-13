@@ -213,7 +213,7 @@ function CarteStatut({ prestation }: { prestation: Prestation }) {
 
 function Gabarit({ titre, enCours, children }: { titre: string; enCours: boolean; children: ReactNode }) {
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg">
+    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg md:max-w-2xl lg:max-w-4xl">
       <EnTeteEcran titre={titre} retour={RETOUR} />
       <main className="flex flex-col gap-4 px-6 pt-5 pb-36">{children}</main>
       <BarreActions>

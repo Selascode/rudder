@@ -136,7 +136,7 @@ export function Parametres() {
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col bg-bg lg:max-w-5xl">
+    <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col bg-bg md:max-w-3xl lg:max-w-5xl">
       <EnTeteEcran
         titre="Paramètres"
         sousTitre="Entreprise, équipe, relances automatiques et facturation électronique"

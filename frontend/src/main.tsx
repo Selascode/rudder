@@ -10,6 +10,9 @@ import { createRoot } from 'react-dom/client'
 import { queryClient } from './api/queryClient'
 import App from './App.tsx'
 import { FournisseurSession } from './auth/FournisseurSession'
+import { initialiserAppNative } from './plateforme'
+
+initialiserAppNative()
 
 const racine = document.getElementById('root')
 if (!racine) throw new Error('Élément #root introuvable')

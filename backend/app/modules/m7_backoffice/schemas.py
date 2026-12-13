@@ -277,3 +277,19 @@ class ProfilEquipeUpdate(_Requete):
     nouveau_mot_de_passe: (
         Annotated[str, StringConstraints(min_length=10, max_length=128)] | None
     ) = None
+
+
+class FeedbackBetaBoOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    entreprise_id: UUID
+    entreprise_nom: str | None = None
+    utilisateur_email: str | None = None
+    categorie: Literal["BUG", "UX", "IDEE", "AUTRE"]
+    note: int | None = None
+    page: str
+    plateforme: Literal["web", "ios", "android"]
+    viewport: str | None = None
+    message: str
+    created_at: datetime

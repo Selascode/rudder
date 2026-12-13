@@ -60,7 +60,7 @@ export function AccepterInvitation() {
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col justify-center bg-bg px-6 py-10">
+    <div className="mx-auto flex min-h-dvh max-w-[480px] flex-col justify-center bg-bg px-6 py-10 md:max-w-xl">
       <Carte className="p-6">
         <div className="mb-4 flex items-center gap-3">
           <img src="/assets/logo-rudder-icon.svg" alt="" className="size-10 rounded-lg border border-border bg-surface p-1" />

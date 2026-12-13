@@ -67,9 +67,17 @@ IA locale de test (PR #29, DEC-048, DEC-049) fusionnée. Parcours téléphone (`
   - Vérification : **712 passed** (`pytest`, 28 skipped IA live, 0 failed), **373 passed** (`vitest`, 38 fichiers), `ruff`, `mypy` strict (167 fichiers), `tsc -b` et builds Vite PWA + back-office verts.
 - [x] Outillage : graphe de connaissances graphify (DEC-066), local et non versionné (`graphify update .`), `.graphifyignore`, règles et limites dans CLAUDE.md, hooks Claude Code portables, mode d'emploi dans `backend/README.md`. Aucun code applicatif modifié.
 - [x] Mentions légales des factures (RG_07, DEC-067) : migration `0019` (`emettre_facture` fige l'assurance décennale dans `snapshot_legal`), décennale affichée sur le PDF, indemnité de 40 € réservée aux clients professionnels. 717 tests verts. Libellés à faire valider par le juriste avec ceux des devis.
+- [x] Finitions techniques & produit, multi-plateforme Web/App Store/Google Play et partage bêta collègues (DEC-068, DEC-069) :
+  - **Réconciliation GitHub** : PR #45 ouvrant `feat/v1.5-v2-frontend` (PR #44 + commits `6010343..0d0a415`) directement sur `main`.
+  - **Typage strict `RG_03` & OpenAPI** : `WithJsonSchema` sur `PrixHT`, `Quantite`, `TauxTva`, `MontantTexte`, `PourcentageTexte`, `PourcentageStrictPositifTexte` ; rejet des nombres JSON sur `capital_social`, `taux_tva_defaut`, `acompte_pourcentage_defaut` et `pourcentage_acompte` (`openapi.json` et `schema.d.ts` exposent strictement `string`).
+  - **Finitions UI (`E03`, `D03`)** : `EtapeIdentite` conserve toute `forme_juridique` hors liste et traite `EI` sans capital social ; `Capture.tsx` dispose d'un espace PC 2 colonnes (`>= 1024 px`) sans modifier la capture terrain mobile.
+  - **Packaging multi-plateforme (Web PWA + iOS App Store + Android Google Play)** : Capacitor intégré (`capacitor.config.ts`, `CapacitorHttp`, projets natifs `frontend/ios/` via Swift Package Manager et `frontend/android/`, permissions micro/caméra/photos, safe-areas, partage natif PDF via `@capacitor/filesystem` + `@capacitor/share`, `VitePWA` désactivé sous `CAPACITOR=1`, `API_BASE_URL` unifié sur `ReponsePublique.tsx`, `REFRESH_COOKIE_SAMESITE` + `PUT` CORS, guide `docs/DEPLOIEMENT_MOBILE_STORES.md`).
+  - **Partage collègues & feedback bêta** : migration `0020_feedback_beta.py` (`FORCE RLS`), endpoints `POST/GET /feedback` + `GET /admin/feedbacks`, bouton flottant `BoutonFeedbackBeta.tsx`, page back-office `/feedbacks`, script HTTPS instantané `scripts/partager_demo.sh` (`cloudflared`, `allowedHosts: ['.trycloudflare.com']`) et guide `docs/PARTAGE_TESTS_FEEDBACK.md`.
+  - Vérification : **731 passed** (`pytest`, 28 skipped IA live, 0 failed), **379 passed** (`vitest`, 41 fichiers), `ruff`, `mypy` strict (171 fichiers), `tsc -b`, `npm audit --omit=dev` (0 vulnérabilité), builds PWA, mobile (`cap:sync`) et back-office verts.
 
 ## Prochaine tâche
-1. En recette Scaleway : `alembic upgrade head`, image à reconstruire, conteneurs `purge` et `relances` à lancer, vérification DPA Scaleway Generative APIs et configuration des clés réelles (`STRIPE_*`, `SMS_*`, `PDP_*`).
+1. Fusionner les PR sur `main` puis en recette Scaleway : `alembic upgrade head`, image à reconstruire, conteneurs `purge` et `relances` à lancer, vérification DPA Scaleway Generative APIs et configuration des clés réelles (`STRIPE_*`, `SMS_*`, `PDP_*`).
+2. Partager aux collègues via `./scripts/partager_demo.sh` (test immédiat) puis TestFlight / Google Play Tests internes (`docs/DEPLOIEMENT_MOBILE_STORES.md`, `docs/PARTAGE_TESTS_FEEDBACK.md`).
 
 ## Prérequis notés (décision du porteur de projet)
 - **Avant de brancher une vraie clé d'IA en recette** (DEC-044, décision du porteur de projet du 2026-12-04) :
@@ -78,7 +86,7 @@ IA locale de test (PR #29, DEC-048, DEC-049) fusionnée. Parcours téléphone (`
 
   Le point « hors UE » reste ouvert ; la règle stricte est conservée (`hors_ue` refusé hors `development`).
 - **Reportés de 4b** (DEC-039, décision du porteur de projet) : notifications « Prêt » / « Erreur » (US-11) et signalement d'erreur IA (US-12, table `signalement_ia` prête) ; client détecté par l'IA (le brouillon arrive sans client).
-- **Hors ligne** (DEC-040, DEC-042, DEC-060) : l'application s'ouvre sans réseau pour dicter et consulter en lecture seule les devis, clients et prestations en cache Dexie (`rudder-cache-hors-ligne`). D03 (dictée sur PC) non fait.
+- **Hors ligne & PC** (DEC-040, DEC-042, DEC-060, DEC-069) : l'application s'ouvre sans réseau pour dicter et consulter en lecture seule les devis, clients et prestations en cache Dexie (`rudder-cache-hors-ligne`). D03 (dictée sur PC) et E03 (`forme_juridique` hors liste) désormais faits.
 - **Worker IA et `.env`** : `AI_PROVIDER_BASE_URL` et `AI_API_KEY` ne sont plus lues ; `AI_STT_MODEL` est ignorée par `whisper_cpp` et le simulateur. Une configuration invalide empêche le worker de démarrer (DEC-044).
 - **Worker et purge Docker, et tests** : les services `worker` (profil `ia`) et `purge` (profil `jobs`) travaillent sur la même base que `pytest` ; les arrêter avant les tests (`docker compose --profile ia --profile jobs stop worker purge`).
 - **Logos remplacés ou retirés** (DEC-034) : les objets S3 restent (devis validés) ; leur suppression doit accompagner la clôture du compte (`medias/{entreprise_id}/`), aujourd'hui sans purge S3.
@@ -88,8 +96,7 @@ IA locale de test (PR #29, DEC-048, DEC-049) fusionnée. Parcours téléphone (`
 - **Back-office** (DEC-046) : ajouter `BACKOFFICE_JWT_SECRET` (32 caractères au moins, différent de `JWT_SECRET_KEY`) au `.env` avant `docker compose --profile backoffice up -d backoffice` ; créer les membres par `python -m app.modules.m7_backoffice.membres creer`. Aucune limite d'essais de connexion dans l'application : à poser au proxy en recette.
 - **Migrations `0005` à `0010` à appliquer** sur toute base existante (`alembic upgrade head`) : sans elles, « Nouvelle version » (DEC-032), toute consultation d'un lien public (DEC-036), toute recherche (DEC-038), le worker IA (DEC-039) et la purge (DEC-041) échouent. Appliquées sur la base Docker locale.
 - **Image Docker `api` à reconstruire** : nouvelles dépendances `python-multipart`, `openpyxl`, `defusedxml`, `pillow` (3c), `weasyprint` et `jinja2` avec Pango / HarfBuzz (3d) (`docker compose up -d --build api`). Le service `api` exige désormais les variables S3 et `PUBLIC_LINK_TOKEN_PEPPER` dans `.env`. Ne jamais définir `OPENPYXL_DEFUSEDXML=False` : l'API refuse alors de démarrer.
-- **Type OpenAPI du prix en entrée** : `openapi.json` annonce `prix_unitaire_ht` en `number | string` (entrée de `PrixHT`), alors que l'API refuse les nombres. Le frontend envoie toujours du texte (testé) ; corriger le schéma exporté côté backend pour que les types générés l'imposent.
-- **Montants en texte dans `PATCH /entreprise`** (DEC-020, RG_03) : `capital_social` et `taux_tva_defaut` acceptent encore un nombre JSON ; à aligner sur le type `PrixHT` (refus des nombres) avec le frontend M1.
+- **Type OpenAPI & montants texte (`RG_03`, DEC-069)** : résolu — `PrixHT`, `Quantite`, `TauxTva`, `MontantTexte` (`capital_social`), `PourcentageTexte` et `PourcentageStrictPositifTexte` refusent tous les nombres JSON (`422`) et s'exportent en `string` strict dans `openapi.json` / `schema.d.ts`.
 
 ## Points bloquants / à trancher
 - **Maquette Figma, points ouverts** :
@@ -103,10 +110,9 @@ IA locale de test (PR #29, DEC-048, DEC-049) fusionnée. Parcours téléphone (`
 - **Purge des dictées (m8, DEC-041)** : faite ; le conteneur `purge` doit tourner en recette et en production avant la première dictée réelle (E27 et E29 annoncent « effacés sous 7 jours »).
 - **Mentions légales du PDF provisoires (RG_07, DEC-035)** : rétractation, médiation, pénalités et indemnité de 40 €, art. 293 B, déchets : textes codés en dur à faire valider par un juriste avant les pilotes.
 - **Texte RGPD provisoire (RG_07)** : la mention « Données personnelles » et l'encart « Information RGPD incluse » (E12, E13, D05), ainsi que les textes d'information de E27 et E29, sont provisoires. Ils doivent être validés par un professionnel (juriste ou DPO) avant la mise en production.
-- **`npm audit`** : 4 vulnérabilités modérées dans l'outillage de build (`minimatch` via `workbox-build`) ; à réévaluer à chaque mise à jour de `vite-plugin-pwa` (DEC-014).
+- **`npm audit`** : `npm audit --omit=dev` remonte **0 vulnérabilité** en production ; 4 modérées restent uniquement dans l'outillage de dev (`workbox-build` / `glob` via `vite-plugin-pwa`, DEC-014).
 - **Vérification visuelle du frontend** : le serveur Playwright MCP attend un Chrome système, absent de la machine (`npx playwright install chrome` pour l'activer). En attendant, les parcours sont vérifiés par un script Playwright hors dépôt, avec le Chromium déjà en cache.
-- **Forme juridique hors liste** : une valeur enregistrée qui ne figure pas dans la liste de E03 (par exemple « EI » saisi par l'API) s'affiche vide et doit être re-sélectionnée. Ne se produit pas avec une saisie par l'interface.
-- **Écarts de mise en page assumés (E03, E04)** : code APE sous la forme juridique et « Valable jusqu'au » sous le n° de contrat, au lieu de côte à côte : en demi-colonne à 390 px, la forme juridique et la date étaient tronquées.
+- **Écarts de mise en page assumés (E03, E04)** : code APE sous la forme juridique et « Valable jusqu'au » sous le n° de contrat, au lieu de côte à côte : en demi-colonne à 390 px, la forme juridique et la date étaient tronquées. E03 gère désormais toute `forme_juridique` hors liste et `EI` sans blocage.
 - **Écrans sans US** : E06 et ses équivalents (gestion des accès), D02 (tableau de bord PC ; E07 fait avec ses chiffres sans story en « Bientôt », DEC-053), E22 / D09 (planning).
 - `docs/03_Architecture_et_Stack.md` indique « PostgreSQL 15+ » ; PostgreSQL 16 imposé par CLAUDE.md (doc non modifiée).
 - Politiques `owner_access` non exercées en local (owner superutilisateur, DEC-011) : à valider sur une recette Scaleway.

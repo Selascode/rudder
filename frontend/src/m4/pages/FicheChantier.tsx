@@ -56,7 +56,7 @@ function Formulaire({ chantier, prerempli = AUCUN_PREREMPLI, enregistrer }: {
 function Gabarit({ titre, clientId, enCours, children }: { titre: string; clientId: string; enCours: boolean; children: ReactNode }) {
   const retour = `/clients/${clientId}`
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg">
+    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg md:max-w-2xl lg:max-w-4xl">
       <EnTeteEcran titre={titre} retour={retour} />
       <main className="flex flex-col gap-4 px-6 pt-5 pb-36">{children}</main>
       <BarreActions>

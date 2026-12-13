@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { Alerte } from '../../ui/Alerte'
 import { Bouton } from '../../ui/Bouton'
 import { cx } from '../../ui/classes'
+import { Carte } from '../../ui/Carte'
 import { EnTeteEcran } from '../../ui/EnTeteEcran'
 import { Icone } from '../../ui/Icone'
 import { LigneInfo } from '../../ui/LigneInfo'
@@ -127,23 +128,66 @@ function PanneauVocal({ onTerminer, onEcrit }: { onTerminer: (e: Enregistrement)
   }
 
   const terminer = () => (enr.etat === 'termine' && enr.resultat ? onTerminer(enr.resultat) : enr.arreter(onTerminer))
+  const enCours = enr.etat === 'enregistrement'
 
   return (
     <div className="flex flex-col items-center gap-5">
       <div className="relative flex size-56 items-center justify-center">
-        <span aria-hidden="true" className={cx('absolute inset-0 rounded-full', actif || enr.etat === 'termine' ? 'border-[10px] border-primary/25' : 'bg-primary/15')} />
+        {enCours && (
+          <>
+            <span
+              aria-hidden="true"
+              data-testid="onde-enregistrement-1"
+              className="pointer-events-none absolute inset-0 rounded-full border-4 border-primary/50 bg-primary/10 motion-safe:animate-onde-micro"
+            />
+            <span
+              aria-hidden="true"
+              data-testid="onde-enregistrement-2"
+              style={{ animationDelay: '600ms' }}
+              className="pointer-events-none absolute inset-0 rounded-full border-2 border-primary/40 motion-safe:animate-onde-micro"
+            />
+          </>
+        )}
+        <span
+          aria-hidden="true"
+          className={cx(
+            'absolute inset-2 rounded-full transition-all duration-300',
+            enCours
+              ? 'border-[8px] border-primary/35 shadow-[0_0_28px_rgb(67_191_162/0.35)]'
+              : actif || enr.etat === 'termine'
+                ? 'border-[10px] border-primary/25'
+                : 'bg-primary/15',
+          )}
+        />
         <button
           type="button"
+          data-animation={enCours ? 'active' : 'arret'}
           onClick={() => (actif ? enr.arreter() : enr.etat === 'repos' ? void enr.demarrer() : undefined)}
           disabled={enr.etat === 'demarrage' || enr.etat === 'termine'}
           aria-label={actif ? 'Arrêter l’enregistrement' : 'Démarrer l’enregistrement'}
           className={cx(
-            'relative flex size-40 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-border-focus disabled:cursor-default',
-            actif || enr.etat === 'termine' ? 'border-4 border-primary bg-ink' : 'bg-primary shadow-[0_8px_20px_rgb(67_191_162/0.4)]',
+            'relative flex size-40 items-center justify-center rounded-full transition-transform duration-200 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-border-focus disabled:cursor-default',
+            enCours
+              ? 'border-4 border-primary bg-ink shadow-[0_0_0_8px_rgb(67_191_162/0.2)]'
+              : actif || enr.etat === 'termine'
+                ? 'border-4 border-primary bg-ink'
+                : 'bg-primary shadow-[0_8px_20px_rgb(67_191_162/0.4)] hover:scale-[1.03] active:scale-[0.98]',
           )}
         >
-          <Icone nom="micro" className={cx('size-14', actif || enr.etat === 'termine' ? 'text-primary' : 'text-surface')} />
-          {enr.etat === 'enregistrement' && <span aria-hidden="true" className="absolute top-3 right-5 size-3.5 rounded-full border-2 border-surface bg-error" />}
+          <Icone
+            nom="micro"
+            className={cx(
+              'size-14 transition-transform',
+              actif || enr.etat === 'termine' ? 'text-primary' : 'text-surface',
+              enCours && 'motion-safe:animate-micro-actif',
+            )}
+          />
+          {enCours && (
+            <span
+              aria-hidden="true"
+              className="absolute top-3 right-5 size-3.5 rounded-full border-2 border-surface bg-error motion-safe:animate-point-rec"
+            />
+          )}
         </button>
       </div>
 
@@ -155,19 +199,19 @@ function PanneauVocal({ onTerminer, onEcrit }: { onTerminer: (e: Enregistrement)
       ) : (
         <>
           <p className="flex items-center gap-2" role="status">
-            {enr.etat === 'enregistrement' && <span aria-hidden="true" className="size-2.5 rounded-full bg-error" />}
+            {enCours && <span aria-hidden="true" className="size-2.5 rounded-full bg-error motion-safe:animate-point-rec" />}
             <span className="text-carte font-extrabold tabular-nums" aria-hidden="true">
               {minutage(enr.secondes)}
             </span>
             <span className="text-corps font-medium text-secondary">
-              {enr.etat === 'enregistrement' ? 'Enregistrement en cours' : enr.etat === 'pause' ? 'En pause' : 'Enregistrement terminé'}
+              {enCours ? 'Enregistrement en cours' : enr.etat === 'pause' ? 'En pause' : 'Enregistrement terminé'}
               <span className="sr-only"> ({minutage(enr.secondes)})</span>
             </span>
           </p>
           {enr.niveaux.length > 0 && (
             <div aria-hidden="true" className="flex h-8 items-center gap-[3px]">
               {enr.niveaux.map((n, i) => (
-                <span key={i} className="w-[3px] rounded-full bg-primary" style={{ height: `${Math.max(4, n * 32)}px` }} />
+                <span key={i} className="w-[3px] rounded-full bg-primary transition-[height] duration-100" style={{ height: `${Math.max(4, n * 32)}px` }} />
               ))}
             </div>
           )}
@@ -297,7 +341,7 @@ export function Capture() {
   }, [envoyeeEntreTemps, navigate])
 
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg">
+    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg md:max-w-3xl lg:max-w-5xl">
       <EnTeteEcran
         titre={mode === 'VOCAL' ? 'Capture vocale' : 'Saisie de texte'}
         sousTitre={mode === 'VOCAL' ? 'Décrivez le chantier, Rudder rédige le devis' : 'Écrivez librement, Rudder structure le devis'}
@@ -306,19 +350,47 @@ export function Capture() {
       />
       <main className="flex flex-col gap-5 px-6 pt-5 pb-10">
         {capture ? (
-          <SuiviLocal capture={capture} envoiEnCours={envoiEnCours} onEnvoyer={() => void envoyer(capture.cle)} onNouvelle={() => setCle(null)} />
+          <div className="lg:mx-auto lg:w-full lg:max-w-2xl">
+            <SuiviLocal capture={capture} envoiEnCours={envoiEnCours} onEnvoyer={() => void envoyer(capture.cle)} onNouvelle={() => setCle(null)} />
+          </div>
         ) : (
-          <>
-            <Onglets mode={mode} onChange={setMode} />
-            {mode === 'VOCAL' ? (
-              <PanneauVocal onTerminer={(e) => void confier({ type_source: 'VOCAL', audio: e.audio, duree_secondes: e.duree_secondes })} onEcrit={() => setMode('ECRIT')} />
-            ) : (
-              <PanneauEcrit onEnregistrer={(texte) => confier({ type_source: 'ECRIT', texte })} />
-            )}
-            <Link to="/devis/catalogue" className="block rounded-cta focus-visible:outline-2 focus-visible:outline-border-focus">
-              <LigneInfo encadree icone="liste" titre="Créer depuis mon catalogue" sousTitre="Ligne par ligne, sans dictée" droite={<Icone nom="chevron" className="size-5 text-secondary" />} />
-            </Link>
-          </>
+          <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[1.25fr_0.75fr] lg:items-start lg:gap-6">
+            <div className="flex flex-col gap-5">
+              <Onglets mode={mode} onChange={setMode} />
+              {mode === 'VOCAL' ? (
+                <PanneauVocal onTerminer={(e) => void confier({ type_source: 'VOCAL', audio: e.audio, duree_secondes: e.duree_secondes })} onEcrit={() => setMode('ECRIT')} />
+              ) : (
+                <PanneauEcrit onEnregistrer={(texte) => confier({ type_source: 'ECRIT', texte })} />
+              )}
+              <Link to="/devis/catalogue" className="block rounded-cta focus-visible:outline-2 focus-visible:outline-border-focus">
+                <LigneInfo encadree icone="liste" titre="Créer depuis mon catalogue" sousTitre="Ligne par ligne, sans dictée" droite={<Icone nom="chevron" className="size-5 text-secondary" />} />
+              </Link>
+            </div>
+
+            <aside aria-label="Guide de dictée sur ordinateur" className="hidden flex-col gap-4 lg:flex">
+              <Carte titre="Espace de rédaction ordinateur">
+                <p className="text-corps leading-relaxed text-secondary">
+                  {mode === 'VOCAL'
+                    ? 'Utilisez le microphone de votre ordinateur ou passez à l’onglet Écrit pour coller directement un email ou un message client.'
+                    : 'Collez un email, un SMS ou vos notes de métré : l’IA extrait le client, les postes et les quantités de votre catalogue.'}
+                </p>
+                <ul className="flex flex-col gap-2 text-meta text-secondary">
+                  <li className="rounded-field bg-bg px-3 py-2">
+                    <strong className="text-text">Client & adresse :</strong> nom, commune ou chantier
+                  </li>
+                  <li className="rounded-field bg-bg px-3 py-2">
+                    <strong className="text-text">Postes & quantités :</strong> surfaces en m², unités, forfaits
+                  </li>
+                  <li className="rounded-field bg-bg px-3 py-2">
+                    <strong className="text-text">Précisions :</strong> accès, contraintes, remise souhaitée
+                  </li>
+                </ul>
+                <Link to="/devis/dictees" className="text-corps font-bold text-accent hover:underline">
+                  Voir l’historique des dictées →
+                </Link>
+              </Carte>
+            </aside>
+          </div>
         )}
       </main>
     </div>

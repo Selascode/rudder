@@ -3,6 +3,7 @@ import { useParams } from 'react-router'
 import { api } from '../../api/client'
 import { messageErreur } from '../../api/erreurs'
 import type { components } from '../../api/schema'
+import { API_BASE_URL } from '../../config'
 import { formaterEuros } from '../../montants'
 import { Alerte } from '../../ui/Alerte'
 import { Badge } from '../../ui/Badge'
@@ -175,7 +176,7 @@ export function ReponsePublique() {
   }
 
   return (
-    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg lg:max-w-3xl">
+    <div className="mx-auto min-h-dvh max-w-[480px] bg-bg md:max-w-2xl lg:max-w-3xl">
       <header className="bg-ink px-6 pt-12 pb-8 text-on-ink">
         <p className="text-libelle font-semibold text-on-ink-muted">{info?.entreprise_nom ?? 'Rudder'}</p>
         <h1 className="mt-1 text-ecran leading-tight font-extrabold">
@@ -206,7 +207,7 @@ export function ReponsePublique() {
               )}
               {info.client_nom && <p className="text-libelle text-secondary">Client : {info.client_nom}</p>}
               <a
-                href={`/api/public/devis/${encodeURIComponent(jeton)}`}
+                href={`${API_BASE_URL}/public/devis/${encodeURIComponent(jeton)}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex h-12 items-center justify-center rounded-cta border-[1.5px] border-border-control bg-surface px-4 text-corps font-bold text-accent"
@@ -344,7 +345,7 @@ export function ReponsePublique() {
                 )}
                 {info.pdf_signe_disponible && (
                   <a
-                    href={`/api/public/devis/${encodeURIComponent(jeton)}/pdf-signe`}
+                    href={`${API_BASE_URL}/public/devis/${encodeURIComponent(jeton)}/pdf-signe`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex h-12 items-center justify-center rounded-cta bg-primary px-4 text-corps font-bold text-text"
